@@ -1,0 +1,55 @@
+.mbhome{width:100%;max-width:820px;container-type:inline-size;min-width:0;margin:0 auto;user-select:none;-webkit-user-select:none;color:#59422f;font:600 14px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:5px}
+.mbhome,.mbhome *{box-sizing:border-box}
+.mbhome .mbhome-layout{display:grid;grid-template-columns:minmax(0,1fr) 224px;align-items:stretch;gap:11px}
+.mbhome .mbhome-art{display:grid;align-items:center;border-radius:21px;min-width:0;background:radial-gradient(ellipse at 53% 20%,#fffbdf 4%,#ecf2ce 41%,#c5e6cf 74%,#a9d7c6 100%);overflow:hidden;box-shadow:inset 0 0 0 1px #8ebba34a}
+.mbhome .mbhome-art>svg{display:block;width:100%;height:auto;overflow:visible}
+.mbhome button,.mbhome [data-room]{-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation}
+.mbhome button{display:inline-flex;align-items:center;justify-content:center;min-width:0;min-height:0;border:0;letter-spacing:0;box-shadow:none;font:inherit;padding:0;margin:0;color:#216656;background:#e2f0de}
+.mbhome button:focus-visible{outline:3px solid #ab743a;outline-offset:2px}
+.mbhome button:disabled{cursor:default;opacity:.66}
+.mbhome .mbhome-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mbhome .mbhome-list button{flex-direction:column;position:relative;border-radius:14px;font-size:13px;line-height:1.36;padding:3px 1px 6px;background:#fff9e9;color:#664833;box-shadow:inset 0 0 0 1.5px #e7d7b7,0 2px #dfcba7}
+.mbhome .mbhome-list button>svg{width:100%;height:52px;max-width:100%;overflow:visible}
+.mbhome .mbhome-list button>i,.mbhome .mbhome-list button>small{position:absolute;top:3px;right:4px;font-style:normal;color:white;background:#38866b;padding:0 3px;border-radius:10px;font-size:10px;line-height:15px}
+.mbhome .mbhome-list button>small{background:#846447}
+.mbhome .mbhome-list button:disabled>svg{filter:grayscale(.7);opacity:.6}
+.mbhome .mbhome-list button[aria-pressed=true]{background:#deefd2;box-shadow:inset 0 0 0 2px #2a775f,0 2px #267b5f}
+.mbhome .mbhome-info{padding:12px 4px 8px;text-align:center;font-size:14px;color:#645038;line-height:1.55}
+.mbhome .mbhome-actions{display:flex;align-items:center;justify-content:center;gap:7px 10px;flex-wrap:wrap;font-size:14px}
+.mbhome .mbhome-actions button{min-height:40px;border-radius:22px;box-shadow:0 3px #a6c9ab;padding:6px 16px}
+.mbhome .mbhome-actions .mbhome-primary{color:#fffae9;background:#216656;box-shadow:0 3px #114d3c}
+.mbhome .mbhome-actions span{color:#795c43;font-size:13px}
+.mbhome .mbhome-current{filter:drop-shadow(0 1px 3px #fff9cd) drop-shadow(0 0 5px #ffef3f)}
+.mbhome .mbhome-current>g{opacity:.85}
+.mbhome .mbhome-target:hover path:first-child{fill:#e2ffc6;fill-opacity:1;stroke:#266954}
+@media (hover:hover){.mbhome .mbhome-item:hover{filter:drop-shadow(0 0 5px #fff4b0)}.mbhome button:not(:disabled):hover{transform:translateY(-2px)}}
+@container(max-width:640px){
+ .mbhome .mbhome-layout{grid-template-columns:minmax(0,1fr);gap:8px}
+ .mbhome .mbhome-list{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ .mbhome .mbhome-art>svg{max-height:302px}
+ .mbhome .mbhome-list button{padding:1px 1px 4px}
+ .mbhome .mbhome-list button>svg{height:40px}
+ .mbhome .mbhome-actions button{padding:6px 12px}
+}
+@container(max-width:390px){
+ .mbhome .mbhome-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mbhome .mbhome-list button>svg{height:35px}
+ .mbhome .mbhome-info{font-size:13px;padding:9px 1px 6px}
+ .mbhome .mbhome-actions{gap:5px;font-size:13px}
+ .mbhome .mbhome-actions button{padding:5px 10px}
+}
+.mbhome .mbhome-photo{cursor:zoom-in}
+.mbhome .mbhome-photo:hover,.mbhome .mbhome-photo:focus-visible{outline:none;filter:drop-shadow(0 0 5px #ffea98)}
+.mbhome .mbhome-photo:focus-visible rect:nth-of-type(2){stroke:#115f50;stroke-width:5px}
+.mbhome-expanded .mbhome-list button>svg{height:44px}
+.mbhome-expanded .mbhome-list button>span{white-space:nowrap}
+@container(max-width:640px){
+ .mbhome-expanded .mbhome-art>svg{max-height:262px}
+ .mbhome-expanded .mbhome-list{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .mbhome-expanded .mbhome-list button>svg{height:35px}
+ .mbhome-expanded .mbhome-list button>span{font-size:12px}
+}
+@container(max-width:325px){
+ .mbhome-expanded .mbhome-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mbhome-expanded .mbhome-list button>svg{height:31px}
+}

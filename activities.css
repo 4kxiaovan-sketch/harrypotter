@@ -1,0 +1,79 @@
+/* Fully scoped activity panels. */
+.fga {
+  --fga-ink:#563e2b; --fga-green:#216656; --fga-gold:#f3bb4c;
+  width:100%; max-width:622px; min-width:0; margin:auto; padding:2px 0 4px;
+  position:relative; user-select:none; -webkit-user-select:none; outline:none;
+  font:600 15px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--fga-ink); text-align:center; container-type:inline-size;
+}
+.fga *, .fga { box-sizing:border-box; }
+.fga button {
+  display:inline-flex; align-items:center; justify-content:center; color:inherit;
+  font:inherit; border:0; margin:0; padding:0; outline-offset:3px; box-shadow:none;
+  text-shadow:none; letter-spacing:normal; background:none; cursor:pointer;
+  appearance:none; -webkit-tap-highlight-color:transparent; text-transform:none;
+}
+.fga button:focus-visible {outline:3px solid #b06127}
+.fga svg { display:block; max-width:100%; overflow:visible; pointer-events:none; }
+.fga .fga-bar {display:flex; text-align:left; align-items:center; justify-content:space-between; gap:8px; margin:0 2px 10px;}
+.fga .fga-goal {font-size:16px; font-weight:750; line-height:1.4;}
+.fga .fga-score {flex:none; padding:4px 13px; border-radius:99px; background:#e2f1d6; color:#216656; font-weight:800; font-size:14px; letter-spacing:.04em;}
+.fga .fga-board {position:relative; width:100%; max-width:580px; margin:0 auto; border-radius:22px; box-shadow:0 3px 0 #dad6b9;}
+.fga .fga-board:has(.fga-cards) {box-shadow:none;}
+.fga .fga-scene {width:100%; height:auto; border-radius:inherit; overflow:hidden;}
+.fga .fga-info {font-size:14px; line-height:1.8; margin:11px 0 2px; min-height:36px; color:#634c35; text-wrap:pretty;}
+.fga .fga-controls {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:9px; margin:5px 0 0;}
+.fga .fga-controls:empty {display:none}
+.fga .fga-voice {display:inline-flex; gap:4px; vertical-align:middle; line-height:1.25; padding:5px 10px; border-radius:20px; font:750 15px/1.45 ui-rounded,"Trebuchet MS",sans-serif; color:#185e4e; background:#dbefe3;}
+.fga .fga-voice svg {width:19px; height:19px; flex:none;}
+.fga .fga-dir, .fga .fga-action, .fga .fga-box span {border-radius:40px; color:#fff9e9; padding:8px 19px; min-height:38px; background:#287969; box-shadow:0 3px 0 #184c42; font-weight:750;}
+.fga .fga-dir {border-radius:13px; padding:8px 15px; min-width:52px; background:#e4f2dc; color:#216656; box-shadow:0 3px #a3c7a2;}
+.fga .fga-dir svg {width:24px; height:24px;}
+.fga .fga-dir:active, .fga .fga-action:active, .fga .fga-box:active span {transform:translateY(2px); box-shadow:0 1px 0 #184c42;}
+.fga .fga-complete {color:var(--fga-green); font-size:16px; display:inline-flex; align-items:center; gap:6px;}
+.fga .fga-complete svg {background:var(--fga-green); color:#fff; border-radius:50%; padding:2px; width:23px; height:23px;}
+.fga .fga-box {display:flex; width:100%; border-radius:inherit; flex-direction:column; padding:3px 0 18px; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 60%,#fff3b8 3%,#d9eeb6 48%,#9fdac5 100%);}
+.fga .fga-box svg {width:100%; height:auto; max-width:482px;}
+.fga .fga-box span {padding:7px 30px; margin-top:-5px;}
+.fga .fga-float {animation:fga-bob 2.8s ease-in-out infinite;}
+.fga .fga-cards {width:100%; max-width:490px; padding:4px 3px; margin:0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;}
+.fga .fga-card {touch-action:none; position:relative; display:flex; padding:4px 2px 6px; gap:1px; flex-direction:column; background:var(--fga-paper); border-radius:18px; border:4px solid #fffdf4; box-shadow:0 3px 0 #d4bd91,0 0 0 1px #e7d6ac; cursor:grab; animation:fga-pop .25s ease-out;}
+.fga .fga-card svg {width:76%; max-width:94px; aspect-ratio:1; height:auto;}
+.fga .fga-card span {display:block; color:#58442d; font:750 15px/1.35 ui-rounded,"Trebuchet MS",sans-serif; pointer-events:none;}
+.fga .fga-card b {display:none; position:absolute; right:4px; top:4px; padding:2px; border-radius:50%; background:#348470; color:#fff; width:23px; height:23px;}
+.fga .fga-card b svg {width:100%; height:100%;}
+.fga .fga-card[aria-pressed="true"] {border-color:#ffca55; box-shadow:0 3px 0 #be7b2f,0 0 0 2px #b2732d; transform:translateY(-2px);}
+.fga .fga-card:disabled {opacity:1; border-color:#9bcfb4; cursor:default; box-shadow:0 3px 0 #79ac91;}
+.fga .fga-card:disabled b {display:block; animation:fga-pop .2s ease-out;}
+.fga .fga-card.fga-moving {pointer-events:none; z-index:4; opacity:.85; box-shadow:0 7px 14px #56423140; cursor:grabbing; animation:none;}
+.fga [data-spot] {position:absolute; border-radius:40%; transform:translate(-50%,-50%); min-width:28px; min-height:28px; touch-action:manipulation;}
+.fga [data-spot]:focus-visible {outline:3px dashed #fff9e9; background:#fff9e92a;}
+.fga [data-spot].fga-here::after {position:absolute; top:0; left:50%; content:""; width:15px; height:15px; border:solid #fff; border-width:0 4px 4px 0; border-radius:3px; transform:translate(-50%,-50%) rotate(45deg); filter:drop-shadow(1px 2px 0 #806348); animation:fga-tip 1.25s ease-in-out infinite;}
+.fga .fga-air {pointer-events:auto; touch-action:none; cursor:crosshair;}
+.fga .fga-spin {animation:fga-spin 12s linear infinite; transform-origin:0 0;}
+.fga .fga-destination circle {animation:fga-track 6s linear infinite;}
+.fga.fga-won .fga-board {pointer-events:none;}
+@keyframes fga-bob {50%{transform:translateY(-6px)}}
+@keyframes fga-pop {from{opacity:.25; transform:scale(.86)}to{opacity:1; transform:scale(1)}}
+@keyframes fga-tip {50%{top:-6px}}
+@keyframes fga-track {to{stroke-dashoffset:-98}}
+@keyframes fga-spin {to{transform:rotate(360deg)}}
+@container (max-width:410px) {
+  .fga .fga-bar {gap:5px; margin-bottom:8px;}
+  .fga .fga-goal {font-size:14px}
+  .fga .fga-score {padding:4px 8px; font-size:12px;}
+  .fga .fga-info {font-size:13px; line-height:1.8;}
+  .fga .fga-board {border-radius:15px;}
+  .fga .fga-cards {gap:9px;}
+  .fga .fga-card {border-width:3px; border-radius:13px; padding:7px 0;}
+  .fga .fga-card span {font-size:13px;}
+  .fga .fga-card b {width:17px; height:17px; top:1px; right:1px;}
+  .fga .fga-dir {min-width:45px; padding:8px 12px;}
+  .fga .fga-action {padding:7px 13px; font-size:14px;}
+  .fga .fga-voice {font-size:14px;}
+  .fga .fga-box {padding-top:16px; padding-bottom:23px;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .fga .fga-float, .fga .fga-spin, .fga .fga-destination circle, .fga .fga-card, .fga .fga-card:disabled b, .fga [data-spot].fga-here::after {animation:none;}
+}

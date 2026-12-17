@@ -1,0 +1,41 @@
+'use strict';
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const file=path.resolve(process.argv[2]||'index.html');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true});
+ page.setDefaultTimeout(12000);
+ fs.mkdirSync('work/tests',{recursive:true});
+ const errs=[];page.on('pageerror',e=>{console.error(e.message);errs.push(e.message)});
+ const get=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mistbell.save.v1'))),btn=text=>page.locator('#overlay button').filter({hasText:text}).first().click(),click=sel=>page.locator(sel).first().click(),esc=()=>page.keyboard.press('Escape'),wait=n=>page.waitForTimeout(n);
+ const shot=async n=>{await wait(320);await page.screenshot({path:'work/tests/life-'+n+'.jpg',quality:88})};
+ const visit=async t=>{await click('#navmap');await btn(t)};
+ const until=key=>page.waitForFunction(k=>JSON.parse(localStorage.getItem('mistbell.save.v1')).inv[k]>0,key);
+ try{
+ await page.goto('file://'+file);await page.locator('#boot').waitFor({state:'hidden'});await wait(450);
+ assert(await page.evaluate(()=>getComputedStyle(document.querySelector('.stamp')).backgroundImage!=='none'));
+ await page.mouse.click(969,552);await until('apple');assert.equal((await get()).inv.apple,2);console.log('PASS apple tree and inventory');
+ await page.keyboard.down('a');await wait(560);await page.keyboard.up('a');await wait(200);
+ let old=(await get()).position;await page.mouse.move(510,373);await page.mouse.down();await page.mouse.move(610,340,{steps:6});await wait(510);await page.mouse.up();await wait(250);assert.notDeepEqual((await get()).position,old);
+ await page.keyboard.press('b');await btn('苹果');await btn('送给朋友');await btn('栗栗');assert.equal((await get()).inv.apple,1);await esc();
+ console.log('PASS keyboard, touch-style drag, gift');
+ await click('#money');await btn('南瓜坐垫');assert.equal((await get()).coins,5);await btn('南瓜坐垫');
+ await click('.mbhome-list [data-room="pick:pumpkin"]');await click('[data-room="put"]');
+ const p=(await get()).room.positions.pumpkin;assert(Number.isInteger(p));await shot('room');await esc();
+ await page.reload();await page.locator('#boot').waitFor({state:'hidden'});await click('#room');assert.equal((await get()).room.positions.pumpkin,p);await esc();
+ console.log('PASS purchased new furniture, placed, persisted');
+ await click('#navmap');await page.locator('.mapart img').evaluate(e=>e.decode());await shot('map');await btn('花圃');await btn('播种');await btn('浇水');await esc();
+ assert((await get()).garden.plot1.ready>0);console.log('PASS plant and water');
+ await visit('钓鱼');await click('#cast');await page.locator('.pond.bite').waitFor();await click('#cast');await until('fish');await esc();console.log('PASS fishing');
+ await visit('海岸');await until('shell');console.log('PASS seashell');await shot('beach');
+ await click('#prefs');const down=page.waitForEvent('download');await btn('导出存档');const d=await down;const decoded=JSON.parse(fs.readFileSync(await d.path(),'utf8'));assert.equal(decoded.room.positions.pumpkin,p);await esc();
+ await click('#clock');assert.equal((await get()).evening,true);await click('#clock');
+ const still=(await get()).garden.plot1.ready-Date.now();if(still>0)await wait(still+150);await visit('花圃');await btn('收获雏菊');await until('daisy');console.log('PASS harvest, clock and export');
+ await page.setViewportSize({width:390,height:844});await click('#quest');await page.locator('.talkbox').waitFor();await shot('chat-mobile');await btn('聊聊《');await btn('听听这个故事');await shot('clue-mobile');await esc();await wait(700);await shot('mobile');
+ await page.keyboard.press('j');await btn('单词');await btn('collect');await shot('words');await esc();await click('#bag');await shot('inventory');
+ await esc();await click('#prefs');const picker=page.waitForEvent('filechooser');await btn('导入存档');const chooser=await picker;await chooser.setFiles({name:'archive.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(decoded))});
+ await Promise.all([page.waitForEvent('load'),btn('确认导入')]);await page.locator('#boot').waitFor({state:'hidden'});
+ const restored=await get();assert.equal(restored.coins,decoded.coins);assert.deepEqual(restored.room,decoded.room);assert.deepEqual(restored.inv,decoded.inv);console.log('PASS imported previous save');
+ assert.deepEqual(errs,[]);console.log('PASS all life simulation checks');
+ }catch(e){console.error(e);console.error((await page.locator('body').innerText()).slice(-500));await shot('error');process.exitCode=1}finally{await browser.close()}
+})();

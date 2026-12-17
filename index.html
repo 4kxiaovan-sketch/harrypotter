@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#8ec55e"><title>雾铃岛 · 故事邮局</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="activities.css"><link rel="stylesheet" href="extras.css"><link rel="stylesheet" href="room.css">
+</head><body>
+<canvas id="world" aria-label="雾铃岛三维小岛。点地面走动，点击居民交谈，也可以用方向键走动、E 键互动。"></canvas>
+<div id="stick" hidden><i></i></div>
+<div id="ui">
+ <div class="nw">
+  <button id="clock" class="paper" aria-label="切换白天或黄昏"><span id="weather"></span><span class="clocktext"><small id="date"></small><strong id="hour"></strong></span><i></i><span id="zone">邮局广场</span></button>
+  <button id="quest" class="paper" aria-label="前往当前委托"></button>
+ </div>
+ <div class="ne"><button id="money" class="paper" aria-label="打开岛上市集"></button><button class="paper circle" id="sound" aria-label="开关音效"></button><button id="prefs" class="paper circle" aria-label="设置与玩法"></button></div>
+ <button id="questPin" aria-label="去找委托人"><span>!</span></button>
+ <button id="navmap" aria-label="打开地图"><canvas id="mini" width="320" height="280"></canvas><span>地图</span></button>
+ <div id="dock"></div>
+ <div id="playbar"><button id="act"></button><div id="guidance"></div></div>
+</div>
+<div role="status" id="toast" hidden></div>
+<div id="overlay" hidden></div>
+<div id="boot"><b>雾铃岛</b><span>邮差正在整理第一封信…</span><i></i></div>
+<noscript>请开启浏览器的 JavaScript 后再次打开游戏。</noscript>
+<script src="vendor/three.min.js"></script><script src="data/season.js"></script><script src="icons.js"></script><script src="item-icons.js"></script><script src="audio-data.js"></script><script src="voice.js"></script><script src="villagers.js"></script><script src="buildings.js"></script><script src="world.js"></script><script src="activities.js"></script><script src="extras.js"></script><script src="room.js"></script><script src="game.js"></script>
+</body></html>

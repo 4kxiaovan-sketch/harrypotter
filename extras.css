@@ -1,0 +1,94 @@
+/* Local styles only, so these activities can also appear on the town map. */
+.mbe {
+  --mbe-ink:#563f2d; --mbe-green:#216656; --mbe-mint:#dcefdc;
+  --mbe-gold:#ffca61; --mbe-warm:#fff9e9;
+  position:relative; width:100%; max-width:622px; min-width:0; margin:0 auto;
+  font:600 15px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--mbe-ink); text-align:center; user-select:none; -webkit-user-select:none;
+  padding:2px 0 5px; container-type:inline-size;
+}
+.mbe,.mbe * {box-sizing:border-box}
+.mbe svg {display:block;width:100%;height:auto;pointer-events:none}
+.mbe button {
+  display:inline-flex;align-items:center;justify-content:center;appearance:none;cursor:pointer;
+  white-space:normal; min-width:0; margin:0;padding:0;border:0;box-shadow:none;
+  font:inherit; line-height:1.35; letter-spacing:normal; text-shadow:none;
+  background:none;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.mbe button:disabled {opacity:1;cursor:default}
+.mbe button:focus-visible {outline:3px solid #ba632b;outline-offset:2px;z-index:10}
+.mbe .mbe-head,.mbe .mbe-tools,.mbe .mbe-bgs {display:flex;gap:9px;align-items:center}
+.mbe .mbe-head {text-align:left;justify-content:space-between;margin:0 2px 10px}
+.mbe .mbe-head strong {font-size:16px;line-height:1.4;font-weight:750}
+.mbe .mbe-head>span {flex:none;padding:4px 13px;background:#e2f1d6;color:var(--mbe-green);font-size:14px;border-radius:30px;font-weight:800}
+.mbe .mbe-window {position:relative;margin:auto;max-width:580px}
+.mbe .mbe-tools,.mbe .mbe-bgs {flex-wrap:wrap;justify-content:center}
+.mbe .mbe-bgs {width:100%;margin-bottom:3px}
+.mbe .mbe-msg {min-height:36px;line-height:1.65;font-size:14px;padding:4px 3px;margin:7px auto 4px;max-width:530px;text-wrap:pretty}
+.mbe .mbe-soft,.mbe .mbe-btn,.mbe .mbe-say {min-height:40px;border-radius:32px;padding:8px 17px;font-weight:700;transition:transform .16s}
+.mbe .mbe-btn,.mbe .mbe-soft[aria-pressed=true]{color:var(--mbe-warm);background:#287969;box-shadow:0 3px #184c42}
+.mbe .mbe-soft {background:#e4f2dc;color:var(--mbe-green);box-shadow:0 3px #a3c7a2}
+.mbe .mbe-say {display:inline-flex;min-height:31px;gap:4px;vertical-align:middle;font:700 15px/1.25 ui-rounded,"Trebuchet MS",sans-serif;background:#dcefe3;color:#185e4e;padding:5px 10px}
+.mbe .mbe-say svg {width:18px;height:18px}
+.mbe .mbe-btn:not(:disabled):active,.mbe .mbe-soft:active {box-shadow:none;transform:translateY(2px)}
+.mbe .mbe-port {display:block;overflow:hidden;width:100%;aspect-ratio:1/1;background:#fff3d4;border-radius:50%}
+.mbe .mbe-port>span {display:block;margin:0 !important}
+.mbe .mbe-awning {border-radius:18px 18px 0 0;background:repeating-linear-gradient(90deg,#e77a60 0% 8.3333%,#fff4ce 8.3333% 16.6666%);height:27px;box-shadow:inset 0 -6px #944e3520}
+.mbe .mbe-shop {display:flex;align-items:center;justify-content:center;gap:9%;height:clamp(143px,32cqi,186px);padding:14px 12px 8px;background:radial-gradient(ellipse at 53% 44%,#fffae0 5%,#feebb5 65%,#fbda92 95%);border-bottom:10px solid #d89457;box-shadow:inset 0 -7px #fff2bf}
+.mbe .mbe-shop>.mbe-treat {width:39%;display:grid;place-items:center;height:100%}
+.mbe .mbe-treat svg {height:100%;max-height:clamp(100px,25cqi,147px);max-width:100%}
+.mbe .mbe-shop>div:first-child {width:clamp(77px,21cqi,118px);position:relative}
+.mbe .mbe-shop .mbe-port,.mbe .mbe-person .mbe-port {box-shadow:0 3px #855a3838,0 0 0 3px #fff9e8}
+.mbe .mbe-shop b,.mbe .mbe-person>span:last-child {font-size:14px;position:relative;display:inline-block;background:#fff9e9;padding:2px 13px;border-radius:18px;color:#685035;box-shadow:0 2px #58331e20;margin-top:-10px;vertical-align:top}
+.mbe .mbe-ledger {display:flex;min-height:40px;align-items:center;justify-content:center;gap:5px 16px;flex-wrap:wrap;color:#7a562d;font-size:13px;background:#fae5be;padding:7px 6px;border-radius:0 0 18px 18px}
+.mbe .mbe-shake {animation:mbe-shake .13s ease-in-out 4}
+@keyframes mbe-shake{0%,100%{transform:rotate(0)}25%{transform:translateX(-4px) rotate(-11deg)}75%{transform:translateX(4px) rotate(11deg)}}
+.mbe .mbe-grid {width:min(100%,270px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:3px;margin:auto;aspect-ratio:1;background:#c5864f;padding:8px;border-radius:18px;box-shadow:0 3px #855d39,inset 0 0 0 3px #e4ad66}
+.mbe .mbe-grid .mbe-tile {position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:7px;background:#ffe8b5;box-shadow:inset 0 -3px #62431e13}
+.mbe .mbe-grid .mbe-tile:nth-child(2n){background:#efc187}
+.mbe .mbe-grid .mbe-tile svg{width:90%;height:90%}
+.mbe .mbe-grid.mbe-trail {background:#7fb182;box-shadow:0 3px #43764f,inset 0 0 0 3px #a3cf8f;border-radius:23px}
+.mbe .mbe-trail .mbe-tile {background:#e0edb3;border-radius:28% 35% 30% 40%}
+.mbe .mbe-trail .mbe-tile:nth-child(2n) {background:#c6e19d;border-radius:33% 22% 36% 29%}
+.mbe .mbe-grid .mbe-tile.mbe-walked:empty {background:#fce4b2}
+.mbe .mbe-grid .mbe-tile.mbe-walked:empty:before {content:'';position:absolute;width:21%;aspect-ratio:1;border-radius:50%;border:2px solid #bc8e55}
+.mbe .mbe-grid .mbe-tile.mbe-can {background:#e7f5cb;box-shadow:inset 0 0 0 2px #4d9773}
+.mbe .mbe-grid .mbe-tile.mbe-can:empty:after {content:'';display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#3c8a64;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 4px #4d97731f;z-index:2}
+.mbe .mbe-grid .mbe-tile.mbe-hint {box-shadow:inset 0 0 0 4px #e69c25;background:#fff9b4;transform:scale(1.04)}
+.mbe .mbe-grid .mbe-tile.mbe-oops {animation:mbe-shake .2s ease-in-out 2;box-shadow:inset 0 0 0 3px #c47148;background:#ffddc9}
+.mbe .mbe-picture,.mbe .mbe-camera {width:100%;position:relative;border-radius:19px;background:#e3f2db;overflow:hidden;box-shadow:0 3px #d0c5a8;isolation:isolate}
+.mbe .mbe-picture {max-width:468px;margin:auto;aspect-ratio:600/280}
+.mbe .mbe-camera {max-width:542px;margin:auto;aspect-ratio:600/280}
+.mbe .mbe-picture>svg,.mbe .mbe-camera>svg {position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
+.mbe .mbe-picture>svg {background:#82bf76}
+.mbe .mbe-camera>svg {background:#a7dde4}
+.mbe .mbe-picture.mbe-print {box-shadow:0 0 0 5px #fffcf2,0 4px 0 5px #c8b893}
+.mbe .mbe-group {position:absolute;display:flex;align-items:flex-end;justify-content:space-around;bottom:12%;left:3%;width:94%}
+.mbe .mbe-person {width:17%;flex-direction:column;position:relative;transition:transform .16s}
+.mbe .mbe-person:nth-child(2n){transform:translateY(-11%)}
+.mbe .mbe-person:nth-child(3){width:19%}
+.mbe .mbe-person>span:last-child {font-size:13px;padding:2px 7px;line-height:1.35;align-self:center;margin-top:-3px;white-space:nowrap}
+.mbe .mbe-person[aria-pressed=true] .mbe-port {box-shadow:0 0 0 4px #ffce49,0 0 0 6px #95582a}
+.mbe .mbe-person[aria-pressed=true] {transform:translateY(-19%)}
+.mbe .mbe-counter:not(:empty) {position:absolute;top:36%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;background:#174a38de;color:#fff8db;width:64px;height:64px;border-radius:50%;font:800 36px/1 system-ui}
+.mbe .mbe-flash:after {content:'';position:absolute;inset:0;z-index:8;pointer-events:none;background:#fff;animation:mbe-flash .36s ease-out both}
+@keyframes mbe-flash{from{opacity:.94}to{opacity:0}}
+.mbe .mbe-corners {position:absolute;inset:6%;pointer-events:none;opacity:.92;background:linear-gradient(#fff,#fff) top left/22px 3px,linear-gradient(#fff,#fff) top left/3px 22px,linear-gradient(#fff,#fff) top right/22px 3px,linear-gradient(#fff,#fff) top right/3px 22px,linear-gradient(#fff,#fff) bottom left/22px 3px,linear-gradient(#fff,#fff) bottom left/3px 22px,linear-gradient(#fff,#fff) bottom right/22px 3px,linear-gradient(#fff,#fff) bottom right/3px 22px;background-repeat:no-repeat}
+.mbe .mbe-aim {position:absolute;top:39.5%;width:21%;height:48%;border-radius:19%;border:2.5px dashed #fff;box-shadow:0 0 0 2px #724d3973;background:#fff9df34;transform:translate(-50%,-50%);pointer-events:none}
+.mbe .mbe-aim.mbe-ready {border:3px solid #247c51;background:#cdfda558;box-shadow:0 0 0 3px #fff9df}
+.mbe .mbe-aim.mbe-ready:after{content:'✓';position:absolute;top:-11px;right:-12px;background:#216656;color:white;width:25px;height:25px;display:grid;place-items:center;line-height:1;border:2px solid #fff;border-radius:50%}
+.mbe .mbe-fly {position:absolute;width:clamp(46px,14%,74px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(#fff3a3eb 8%,#fff6a799 40%,transparent 73%);filter:drop-shadow(0 3px 2px #72572e47)}
+.mbe .mbe-fly svg {width:92%}
+@media (hover:hover){.mbe .mbe-tile.mbe-can:hover,.mbe .mbe-btn:not(:disabled):hover,.mbe .mbe-soft:hover {filter:brightness(1.045);transform:translateY(-2px)}}
+@container(max-width:390px){
+  .mbe .mbe-head {gap:6px}
+  .mbe .mbe-head strong {font-size:14px}
+  .mbe .mbe-head>span {font-size:12px;padding:4px 9px}
+  .mbe .mbe-tools,.mbe .mbe-bgs {gap:7px}
+  .mbe .mbe-soft,.mbe .mbe-btn {font-size:14px;padding:8px 11px;min-height:43px}
+  .mbe .mbe-msg {font-size:14px}
+  .mbe .mbe-person>span:last-child {font-size:12px;padding:2px 5px}
+  .mbe .mbe-bgs .mbe-soft {font-size:13px;padding:8px 10px}
+  .mbe .mbe-trail .mbe-tile {border-radius:13px}
+}
+@media (prefers-reduced-motion:reduce){.mbe *,.mbe :before,.mbe :after {animation:none !important;transition:none !important}.mbe .mbe-flash:after{display:none}}

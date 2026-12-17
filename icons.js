@@ -1,0 +1,30 @@
+(() => {
+const shapes={
+sun:'<g stroke="#ec9c2f" stroke-width="3.5"><path d="M24 3v4m0 34v4M3 24h4m34 0h4M9 9l3 3m24 24 3 3M9 39l3-3m24-24 3-3"/><circle cx="24" cy="24" r="12" fill="#ffcf48" stroke-width="2"/></g><path d="M16 23q1-7 8-7" stroke="#fff7a8" stroke-width="3"/>',
+moon:'<path d="M33 38A17 17 0 0 1 16 8a18 18 0 1 0 23 25z" fill="#ffce5b" stroke="#de9840"/><path d="m31 5 2 8 7 2-7 2-2 7-3-7-7-2 7-2z" fill="#f7b743" stroke="#e7a43c"/>',
+coin:'<circle cx="24" cy="26" r="19" fill="#dc8029" stroke="#ad6729"/><circle cx="24" cy="23" r="19" fill="#ffda59" stroke="#eb992c"/><circle cx="24" cy="23" r="14.6" fill="#ffc03f" stroke="#fff1a0"/><path d="M24 10l3.7 8 9 1-6.5 6.5 1.8 9-8-4.5-8 4.5 1.8-9L11 19l9-1Z" fill="#fff7b5" stroke="#e89b28" stroke-width="1.65"/>',
+bag:'<g stroke="#804a32" stroke-width="2.2"><path d="M17 14V8Q17 1 25 2t7 12" stroke-width="3.5"/><rect x="3" y="24" width="42" height="17" rx="6" fill="#a76534"/><rect x="7" y="9" width="34" height="35" rx="9" fill="#d28643"/><path d="M7 21Q5 8 16 8h16q11 0 9 13l-17 6z" fill="#f1b355"/><rect x="13" y="28" width="22" height="12" rx="4" fill="#fec975"/><rect x="20" y="19" width="8" height="10" rx="2" fill="#ffed96"/></g><path d="M13 15q1-3 6-3" stroke="#ffe098" stroke-width="3"/>',
+book:'<g stroke="#68492f" stroke-width="2"><rect x="8" y="7" width="33" height="37" rx="5" fill="#965531"/><rect x="8" y="4" width="32" height="36" rx="4" fill="#fff2c7"/><rect x="7" y="4" width="33" height="32" rx="4" fill="#449478"/><path d="M12 4h4v32h-4" fill="#82c3a0"/><path d="M28 36v9l4-2 4 2v-9" fill="#f08751"/><path d="M28 11l2 6 6 2-6 2-2 7-3-7-5-2 5-2z" fill="#ffe98f" stroke="#ad793d" stroke-width="1.3"/></g>',
+home:'<path d="M8 22v20h32V21L24 8Z" fill="#ffe3a3" stroke="#935130"/><path d="M6 27Q0 25 5 20L21 5q3-3 6 0l16 15q5 5-1 7L24 11Z" fill="#f28751" stroke="#a84d31"/><path d="M18 42V31a6 6 0 0 1 12 0v11" fill="#539574" stroke="#805129"/><circle cx="26" cy="34" r="1.2" fill="#fbdf62" stroke="none"/>',
+mail:'<g transform="rotate(-8 24 24)" stroke="#995629"><rect x="3" y="9" width="42" height="30" rx="5" fill="#ffe5ae"/><path d="M6 35l16-13q2-2 4 0l16 13" fill="#fff0c9" stroke="#eaae63"/><path d="M4 13l17 13q3 2 6 0l17-13" fill="#fff8d8" stroke="#c78749"/><circle cx="24" cy="25" r="5" fill="#eb6341" stroke="#bc512c"/></g>',
+map:'<path d="M4 10l14-5 13 5 13-5v33l-13 5-13-5-14 5Z" fill="#ffe6aa" stroke="#94663a"/><path d="M18 5v33l13 5V10Z" fill="#9ac996" stroke="#94663a"/><path d="M8 32Q20 18 28 30" fill="none" stroke-dasharray="3 4" stroke="#96744a"/><path d="M34 30s-9-10-9-15a9 9 0 1 1 18 0q0 5-9 15" fill="#f5794e" stroke="#a34630"/><circle cx="34" cy="15" r="3" fill="#fff" stroke="none"/>',
+audio:'<path d="M6 17h8l10-8v30l-10-8H6Z" fill="currentColor"/><path d="M31 16q8 8 0 16m5-23q15 15 0 30" stroke-width="3.6"/>',
+mute:'<path d="M5 17h8l10-8v30l-10-8H5Z" fill="currentColor"/><path d="m31 18 12 12m0-12L31 30" stroke-width="4"/>',
+gear:'<path stroke-width="3.6" d="M20 5h8l1 5 4 2 5-2 4 7-4 3v7l4 3-4 7-5-2-4 2-1 6h-8l-1-6-5-2-4 2-4-7 4-3v-7l-4-3 4-7 4 2 5-2Z"/><circle cx="24" cy="24" r="6.4" stroke-width="3.6"/>',
+close:'<path d="m13 13 22 22M35 13 13 35" stroke-width="4.3"/>',
+arrow:'<path d="m19 12 12 12-12 12" stroke-width="4.5"/>',
+tick:'<path d="m8 24 11 11L40 13" stroke-width="5"/>',
+chat:'<path d="M5 20c0-19 38-19 38 0 0 11-10 15-20 15l-11 7 2-9Q5 30 5 20Z" fill="currentColor" stroke-width="2.5"/><g fill="#2f826d" stroke="none"><circle cx="15" cy="21" r="2.2"/><circle cx="24" cy="21" r="2.2"/><circle cx="33" cy="21" r="2.2"/></g>',
+pin:'<path d="M24 43S9 26 9 17a15 15 0 0 1 30 0c0 9-15 26-15 26Z" fill="#db7046" stroke="#9c542d"/><circle cx="24" cy="17" r="6" fill="#fff5d5" stroke="none"/>',
+heart:'<path d="M24 40C-16 13 16-3 24 14 32-3 64 13 24 40" fill="#eb7a69" stroke="#b75843"/>',
+star:'<path d="M24 3l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 18l14-2z" fill="#ffcc51" stroke="#d89331"/>',
+leaf:'<path d="M11 35C-1 8 26 11 41 5Q43 40 15 37" fill="#7cbd64" stroke="#43845c"/><path d="M7 43q12-19 25-27" stroke="#43845c"/>',
+fish:'<path d="M11 24C20 9 37 9 46 24Q31 46 11 24L3 34V14Z" fill="#68bdc3" stroke="#32787a"/><circle cx="36" cy="22" r="1.8" fill="#225564" stroke="none"/><path d="M27 15Q19 23 28 33" stroke="#fff3d1"/>',
+apple:'<path d="M23 13C1 2-2 34 18 42l6-2 6 2C50 37 48 3 23 13Z" fill="#f67551" stroke="#ab5037"/><path d="M24 15Q24 6 17 4" stroke="#6a472a" stroke-width="3"/><path d="M24 11Q27 1 39 4Q36 15 24 11Z" fill="#6ba349" stroke="#458049"/><path d="M11 24q0-5 4-6" stroke="#ffa88a" stroke-width="4"/>',
+shell:'<path d="M23 42Q-7 24 8 15 10 6 18 9 24 1 29 9 38 6 40 15 55 24 25 42Z" fill="#ffbc9b" stroke="#bf6b4b"/><path d="M23 38 9 16m15 21L18 10m7 28 4-28m-2 28 13-22" stroke="#fff3d6"/>',
+daisy:'<g fill="#fffcf0" stroke="#d1a663">'+Array.from({length:6},(_,i)=>'<ellipse cx="24" cy="13" rx="6.3" ry="10" transform="rotate('+i*60+' 24 24)"/>').join('')+'</g><circle cx="24" cy="24" r="8" fill="#ffc955" stroke="#daa03c"/>',
+butterfly:'<path d="M23 24C-2-18-5 31 12 26 0 35 18 49 23 29 30 49 48 35 36 26 53 31 50-18 23 24Z" fill="#f7ac68" stroke="#b66536"/><path d="M24 20v14m-5-22 5 8 5-8" stroke="#764734" stroke-width="3"/>',
+rod:'<path d="M7 40Q19 6 34 6L39 30q-2 11-10 5" stroke="#72513a" stroke-width="3"/><path d="M6 40l7-15" stroke="#ca8240" stroke-width="6"/><ellipse cx="38" cy="29" rx="5" ry="8" fill="#fff5ce" stroke="#397976"/><path d="M33 28h10v3H33" fill="#f17a52" stroke="none"/>',
+}
+window.icon=(key)=>'<svg class="ico i-'+key+'" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(shapes[key]||shapes.star)+'</svg>'
+})();
