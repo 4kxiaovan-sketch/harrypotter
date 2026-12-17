@@ -268,8 +268,8 @@ function photoHTML(){
 
 
 function map(){
- const spots=[['木子','格兰芬多飞行坡',22,29],['淼大爷','拉文克劳观星塔',73,29],['阿禾','赫奇帕奇暖阳花园',21,73],['泡泡','斯莱特林月影湖湾',80,73],['咕噜','雾铃邮局',50,55],['train','南岸车站',49,79]];
- let marks=spots.map(([n,l,x,y])=>b('<span>'+l+'</span>',()=>goto(n),'map-spot '+(n===target()?'active':''),'aria-label="前往'+l+'" style="left:'+x+'%;top:'+y+'%"')).join('');
+ const spots=[['木子','格兰芬多飞行坡',22,29],['淼大爷','拉文克劳观星塔',74,29],['阿禾','赫奇帕奇暖阳花园',21,73],['泡泡','斯莱特林月影湖湾',80,73],['咕噜','雾铃邮局',50,55],['train','南岸车站',50,85]];
+ let marks=spots.map(([n,l,x,y],i)=>b('<span>'+['格兰芬多','拉文克劳','赫奇帕奇','斯莱特林','雾铃邮局','南岸车站'][i]+'</span>',()=>goto(n),'map-spot '+(n===target()?'active':''),'aria-label="前往'+l+'" style="left:'+x+'%;top:'+y+'%"')).join('');
  let menu=[...['stall','chess','picnic','frame','display'].filter(id=>world.things.get(id)?.model.visible).map(id=>[id,world.things.get(id).name,'star']),['home','小屋','home'],['post','信箱','mail'],['train','市集','coin'],['fish0','钓鱼','rod'],['plot1','花圃','daisy'],['shell1','海岸','shell']].map(([a,l,k])=>b(icon(k)+l,()=>goto(a),'shortcut')).join('');
  panel('雾铃岛地图','<div class="mapart"><img src="assets/island.webp" alt="四学院、中央邮局和南岸车站">'+marks+'</div><div class="row places">'+menu+'</div><p class="note">点地图上的地名或下方地点，绵绵就会沿路过去。</p>','map-panel')
 }
