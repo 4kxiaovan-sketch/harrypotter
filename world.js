@@ -5,7 +5,7 @@ const T=THREE, PI=Math.PI, TAU=2*PI, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), d
 window.startIsland=function(opt){
  const canvas=document.querySelector('#world'), S=opt.state;
  const gl=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false});
- gl.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ const compact=matchMedia('(max-width: 760px), (pointer: coarse)').matches;gl.setPixelRatio(Math.min(devicePixelRatio,compact?1.35:1.7));
  gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;
  const sc=new T.Scene(),cam=new T.OrthographicCamera(-9,9,5,-5,.1,105);
  sc.background=new T.Color(0x88ded6);
@@ -13,7 +13,7 @@ window.startIsland=function(opt){
  const sun=new T.DirectionalLight(0xffedd1,2.1), sky=new T.HemisphereLight(0xfff9ed,0xcbe5cc,1.92);
  sun.position.set(-16,26,12); sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-31,right:31,bottom:-29,top:29,near:1,far:79});
- sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.028;sun.shadow.bias=-.00032;sun.shadow.radius=3;
+ sun.shadow.mapSize.setScalar(compact?1024:2048);sun.shadow.normalBias=.028;sun.shadow.bias=-.00032;sun.shadow.radius=3;
  sc.add(sun,sky);
  const fill=new T.DirectionalLight(0xffeabc,.35);fill.position.set(3,6,-8);sc.add(fill);
  let seed=4831; function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -38,7 +38,7 @@ window.startIsland=function(opt){
  }
  const shadowMat=new T.MeshBasicMaterial({map:diskTexture(),transparent:true,depthWrite:false});
  function shade(g,x,z,w,d,y=.047){let m=new T.Mesh(geo.flat,shadowMat);m.rotation.x=-PI/2;m.scale.set(w,d,1);m.position.set(x,y,z);g.add(m);return m}
- const houses=[['post',-1,-3.72,'雾铃邮局','栗栗'],['home',-10.5,-1.05,'我的小屋','家'],['lion',-13,-12,'格兰芬多 · 飞行坡','阿焰'],['eagle',12.1,-12.4,'拉文克劳 · 观星塔','星羽'],['badger',-13.6,7,'赫奇帕奇 · 暖阳花园','阿禾'],['snake',12.6,7.2,'斯莱特林 · 月影湖湾','泡泡'],['train',-.7,12.2,'南岸车站','车站']];
+ const houses=[['post',-1,-3.72,'雾铃邮局','咕噜'],['home',-10.5,-1.05,'我的小屋','家'],['lion',-13,-12,'格兰芬多 · 飞行坡','木子'],['eagle',12.1,-12.4,'拉文克劳 · 观星塔','淼大爷'],['badger',-13.6,7,'赫奇帕奇 · 暖阳花园','阿禾'],['snake',12.6,7.2,'斯莱特林 · 月影湖湾','泡泡'],['train',-.7,12.2,'南岸车站','车站']];
  const paths=[
  [[-19,1.7],[-14,1.7],[-9,2.5],[-5.8,1.65],[0,1.55],[5,1.7],[8,1.7],[13,1.4],[18.7,2.4]],
  [[-1,-2],[-1,2],[.1,5],[0,8],[-4.6,11],[-4.6,14.25],[.2,15],[5,14.4],[6.8,12.9]],
@@ -56,7 +56,7 @@ window.startIsland=function(opt){
  function creek(x,z){return Math.abs(x-waterX(z))<1.29}
  function coast(x,z){return Math.pow(Math.abs(x)/21.65,4)+Math.pow(Math.abs(z)/17.8,4)}
  function ground(){
-  const size=3072,c=document.createElement('canvas');c.width=c.height=size;let v=c.getContext('2d');v.scale(size/50,size/50);v.translate(25,25);
+  const size=compact?1536:3072,c=document.createElement('canvas');c.width=c.height=size;let v=c.getContext('2d');v.scale(size/50,size/50);v.translate(25,25);
   const oval=(x,z,w,h,col,r=0)=>{v.beginPath();v.ellipse(x,z,w,h,r,0,TAU);v.fillStyle=col;v.fill()};
   function land(w,h,col){v.fillStyle=col;v.beginPath();for(let i=0;i<=400;i++){let a=TAU*i/400,k=1+.009*Math.sin(23*a)+.007*Math.cos(13*a),f=t=>Math.sign(t)*Math.sqrt(Math.abs(t));v.lineTo(w*k*f(Math.cos(a)),h*k*f(Math.sin(a)))}v.closePath();v.fill()}
   land(22.9,19.03,'#c3f0db');land(22.78,18.86,'#fff5db');land(22.55,18.57,'#e7c181');land(22.38,18.36,'#ffe0a6');land(20.88,16.86,'#bd9e61');land(20.86,16.69,'#a6c956');land(20.55,16.52,'#92c957');
@@ -271,8 +271,8 @@ window.startIsland=function(opt){
   if(!player){const a=thing(name,x,z,name,'聊一聊',1.91,2.18,{npc:true,model:g,ox:x,oz:z,sh:shadow});people.push(a)}
   return {g,shadow}
  }
- const pos=S.position||[-.53,2.68],player=actor('小邮差',pos[0],pos[1],true);
- actor('栗栗',1.13,1.69);actor('阿焰',-12.06,-8.32);actor('星羽',11.85,-8.26);actor('泡泡',11.85,10.61);actor('阿禾',-12.73,10.64);
+ const pos=S.position||[-.53,2.68],player=actor('绵绵',pos[0],pos[1],true);
+ actor('咕噜',1.13,1.69);actor('木子',-12.06,-8.32);actor('淼大爷',11.85,-8.26);actor('泡泡',11.85,10.61);actor('阿禾',-12.73,10.64);
  player.g.rotation.y=-.24;
  const P=player.g.position, keys=new Set(), cameraPos=new T.Vector3(P.x,0,P.z-2.28);
  let path=[], destination=null,joy=null,auto=false,waiting=0,lastZone='',lastNear=null,runKey=false,first=true;

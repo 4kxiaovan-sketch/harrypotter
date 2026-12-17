@@ -149,13 +149,13 @@
   }
 
   window.makeVillager=function(name) {
-    const bunny=name==='栗栗', lion=name==='阿焰', eagle=name==='星羽';
+    const bunny=name==='咕噜', lion=name==='木子', eagle=name==='淼大爷';
     const badger=name==='阿禾', snake=name==='泡泡';
     const fox=!(bunny||lion||eagle||badger||snake), post=fox||bunny;
     const fur=fox?0xef672b:bunny?0xc48658:lion?0xffab3f:eagle?0xfff2d9:badger?0xffe9c8:0x8ece64;
     const uniform=post?teal:lion?0xb52632:eagle?0x344b97:badger?0xffb829:0x177962;
     const root=new T.Group(), body=group(root), skull=group(body,0,snake?1.066:1.037,.023);
-    root.name=name||'小邮差'; skull.name='head'; body.name='rig';
+    root.name=name||'绵绵'; skull.name='head'; body.name='rig';
     const eyes=[],ears=[],arms=[],legs=[];
     let tail, cape, carried, tuft;
     const sides=[-1,1];

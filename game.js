@@ -4,13 +4,16 @@
 const $=q=>document.querySelector(q),UI=$('#ui'),ov=$('#overlay'),D=window.SEASON,chapters=D.chapters,main=chapters.slice(0,7),side=chapters.slice(7);
 const lookup=(arr,key='id')=>Object.fromEntries(arr.map(x=>[x[key],x]));
 const C=lookup(chapters),O=lookup(D.objects),Q=lookup(D.questions),V=lookup(D.vocabulary,'word'),R=D.questions.filter(q=>q.audioCue);
-const names=['栗栗','阿焰','星羽','阿禾','泡泡'],hosts={M6:'星羽'},hues=['#317866','#af542c','#426aa1','#a06b2d','#27765d'];
+const names=['咕噜','木子','淼大爷','阿禾','泡泡'],hosts={M6:'淼大爷'},hues=['#317866','#af542c','#426aa1','#a06b2d','#27765d'];
 const SHOP={apple:['苹果','apple',5],shell:['彩纹贝壳','shell',12],daisy:['雏菊','daisy',4],fish:['溪鱼','fish',14],butterfly:['蝴蝶画片','butterfly',8]};
 const prizes={M1:'拆盒配对',M2:'试味小摊',M3:'失物侦探',M4:'空中邮路',M5:'花园棋局',M6:'无声小径',M7:'心愿合照',S3:'追光摄影'};
+function readSave(raw){
+ return JSON.parse(raw.replaceAll('栗栗','咕噜').replaceAll('阿焰','木子').replaceAll('星羽','淼大爷').replaceAll('小邮差','绵绵'))
+}
 const storageKey='mistbell.save.v1';
 const init=()=>({version:1,position:[-.53,2.68],coins:30,inv:{},used:{},friends:{},quests:{},items:[],done:[],events:{},replay:{},words:{},mail:[],book:[],listened:{},garden:{},room:null,evening:false,sound:true,music:false,lastDay:'',welcomed:false,learned:[],visits:0,decor:[],worn:'teal',notes:{},collectCount:0,chapterActive:'',dayReview:0});
 let saved=false,safeStore=true,S=init();
-try{let raw=localStorage.getItem(storageKey);if(raw){const v=JSON.parse(raw);if(v.version===1){S=Object.assign(S,v);saved=true}}}catch(e){safeStore=false}
+try{let raw=localStorage.getItem(storageKey);if(raw){const v=readSave(raw);if(v.version===1){S=Object.assign(S,v);saved=true}}}catch(e){safeStore=false}
 let world,ctx,musicTimer,themeStep=0,cleanup=null,mode='',toastID=0,bindID=0,prevFocus,booted=false;
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const storageOK=()=>{try{localStorage.setItem(storageKey,JSON.stringify(S));safeStore=true;return true}catch(e){safeStore=false;return false}};
@@ -21,8 +24,8 @@ function mail(from,title,text){S.mail.unshift({from,title,text,date:dateKey(),re
 function newDay(){
  if(S.lastDay!==dateKey()){
    S.lastDay=dateKey();S.visits++;S.dayReview=0;S.notes={};
-   if(S.visits>1){S.coins+=10;mail('栗栗','又见面啦','新的一天，送你 10 枚星币。今天想先去桥边钓鱼，还是去找朋友？')}
-   else mail('栗栗','欢迎来雾铃岛','给新来的小邮差\n\n我在邮局门前等你。今天有五张请柬，可是只有四个学院。我已经把能找到的线索放在第一封信里了。\n\n走累了就去小屋看看吧！\n栗栗')
+   if(S.visits>1){S.coins+=10;mail('咕噜','又见面啦','新的一天，送你 10 枚星币。今天想先去桥边钓鱼，还是去找朋友？')}
+   else mail('咕噜','欢迎来雾铃岛','给见习邮差绵绵\n\n我在邮局门前等你。今天有五张请柬，可是只有四个学院。我已经把能找到的线索放在第一封信里了。\n\n走累了就去小屋看看吧！\n咕噜')
    save();
  }
 }
@@ -81,12 +84,12 @@ const cont=(label,fn)=>b(label+icon('arrow'),fn,'btn primary');
 function toggleSound(){S.sound=!S.sound;sync();sfx();save();toast(S.sound?'岛上音效已打开':'已关音效，仍可点英文听读')}
 function toggleTime(){S.evening=!S.evening;world.refresh();sync();sfx('good');save();toast(S.evening?'切换到黄昏时光':'切换到白天时光')}
 function clock(){
- let d=new Date();$('#date').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日  周'+'日一二三四五六'[d.getDay()];
+ let d=new Date();$('#clock').title='见习邮差 · 绵绵';$('#date').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日  周'+'日一二三四五六'[d.getDay()];
  $('#hour').textContent=[d.getHours(),d.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':');
 }
 function current(){return main.find(c=>!S.done.includes(c.id))}
 function quest(){let c=C[S.chapterActive];return c&&!S.done.includes(c.id)?c:current()}
-function chief(c){return hosts[c?.id]||c?.host||'栗栗'}
+function chief(c){return hosts[c?.id]||c?.host||'咕噜'}
 function questHost(c){
  let p=S.quests[c?.id];if(c?.id==='M6'&&p?.stage==='questions'&&p.n>=2&&p.n<=3){if(p.order==='garden')return p.n===2?'阿禾':'泡泡';return p.n===2?'泡泡':'阿禾'}
  return chief(c)
@@ -128,7 +131,7 @@ function hud(o){
  const tag=$('#questPin'),p=o.screen;
  if(p){let l=innerWidth,h=innerHeight;const vis=p.x>17&&p.x<l-17&&p.y>65&&p.y<h-12;tag.hidden=!vis||o.auto;
    if(vis){let str='translate('+Math.round(p.x)+'px,'+Math.round(p.y-8)+'px)';if(lastPin!==str)tag.style.transform=lastPin=str}}
- if(lastZone!==o.zone){lastZone=o.zone;$('#zone').textContent=o.zone}
+ if(lastZone!==o.zone){lastZone=o.zone;$('#zone').textContent='绵绵 · '+o.zone}
  let k=Math.round(o.player.x*3)+','+Math.round(o.player.z*3);if(k!==lastMini){miniature(o.player);lastMini=k}
 }
 function popText(msg){toast(msg);sync();save();world?.refresh()}
@@ -150,7 +153,7 @@ function interact(a){
  if(a.id==='stall')return activity('M2');
  if(a.id==='picnic')return talk('阿禾','值班的朋友收到了点心，大家都到齐了。一起在这里听听老朋友的声音吧。',cont('听语音明信片',()=>journal(3))+b('再坐一会儿',close),'小岛野餐');
  if(a.id==='frame')return panel('灯会纪念合照',photoHTML());
- if(a.id==='display')return talk('星羽','这张画片我认得！翻到背面去看看，能找到最初的线索。',cont('再玩画片配对',()=>activity('M1'))+b('收好',close),'画片小展览');
+ if(a.id==='display')return talk('淼大爷','这张画片我认得！翻到背面去看看，能找到最初的线索。',cont('再玩画片配对',()=>activity('M1'))+b('收好',close),'画片小展览');
  if(mode)return;
  if(a.npc)return chat(a.name);
  if(a.kind==='plot')return garden(a);
@@ -163,16 +166,16 @@ function interact(a){
 }
 function chat(name){
  const active=quest(),line=main.find(c=>!S.done.includes(c.id)),available=[...main,...side].filter(c=>!S.done.includes(c.id)&&(!c.afterChapter||S.done.includes(c.afterChapter))&&(c.id[0]==='S'||c===line)&&questHost(c)===name);
- const hello={栗栗:'你来得正好！我把今天的信都按颜色排好了。',阿焰:'刚才我从风车顶飞过。那儿能看见整座小岛！',星羽:'我正给星星画地图。要把你的家也标上去吗？',阿禾:'温室旁的花圃有空位，来种一朵自己的花吧。',泡泡:'嘘，听到了吗？有条小鱼在桥下打了一个喷嚏。'};
+ const hello={咕噜:'绵绵，你来得正好！我把今天的信都按颜色排好了。',木子:'刚才我从风车顶飞过。那儿能看见整座小岛！',淼大爷:'我正给星星画地图。要把你的家也标上去吗？',阿禾:'温室旁的花圃有空位，来种一朵自己的花吧。',泡泡:'嘘，听到了吗？有条小鱼在桥下打了一个喷嚏。'};
  if(active&&available.includes(active))available.splice(0,0,...available.splice(available.indexOf(active),1));
  const greetings=S.notes['gift'+name]?'你送来的'+S.notes['gift'+name]+'还在我家里呢。今天也一起散步吧！':hello[name];
  let actions=available.map(c=>cont((S.quests[c.id]?'继续':'聊聊')+'《'+c.name+'》',()=>launch(c.id))).join('');
  const casual=()=>{if(!S.notes[name]){S.notes[name]=true;friendship(name);save()}
- const clues={栗栗:'我最喜欢拆信时纸张沙沙的声音。我也很想收到一封写给自己的信。',阿焰:'你摇过那几棵红苹果树吗？拿到车站的摊位就能换星币。',星羽:'地图上有通往四座学院的小路。点一位伙伴的名字，小邮差就能自己找到路。',阿禾:'花圃就在暖阳花园北边。播种、浇水，等一会儿就开花啦。',泡泡:'沿着小溪找画着鱼的木牌，等浮标下沉的时候再收竿。'};
+ const clues={咕噜:'我最喜欢拆信时纸张沙沙的声音。我也很想收到一封写给自己的信。',木子:'你摇过那几棵红苹果树吗？拿到车站的摊位就能换星币。',淼大爷:'地图上有通往四座学院的小路。点一位伙伴的名字，绵绵就能自己找到路。',阿禾:'花圃就在暖阳花园北边。播种、浇水，等一会儿就开花啦。',泡泡:'沿着小溪找画着鱼的木牌，等浮标下沉的时候再收竿。'};
  talk(name,clues[name],cont('回头见',close),icon('heart')+' 友好度 '+(S.friends[name]||0))};
  actions+=b('随便聊聊',casual)+b('送个礼物',()=>gifts(name));
- if(name==='阿禾')actions+=b('去花圃',()=>goto('plot1'));if(name==='泡泡')actions+=b('去钓鱼',()=>goto('fish0'));if(name==='栗栗')actions+=b('看看来信',inbox);
- if(name==='栗栗'&&!S.welcomed){S.welcomed=true;save()}
+ if(name==='阿禾')actions+=b('去花圃',()=>goto('plot1'));if(name==='泡泡')actions+=b('去钓鱼',()=>goto('fish0'));if(name==='咕噜')actions+=b('看看来信',inbox);
+ if(name==='咕噜'&&!S.welcomed){S.welcomed=true;save()}
  talk(name,greetings,actions,icon('heart')+' 友好度 '+(S.friends[name]||0));
 }
 function launch(id){
@@ -189,7 +192,7 @@ function advance(c){
  if(p.stage==='intro')return talk(name,esc(c.kickoff)+'<br>'+esc(c.reading.prompt),cont('听听这个故事',()=>clue(c,()=>{p.stage='questions';save();advance(c)}))+b('我知道，直接聊',()=>{p.stage='questions';save();advance(c)}),c.name+' · '+c.location);
  if(p.stage==='reward')return reward(c);
  if(p.stage==='play')return activity(id,true);
- if(p.stage==='order')return talk('星羽','做花灯需要灯芯和灯罩。我们先去哪里？',b('湖湾找泡泡',()=>routeM6('lake'))+b('花园找阿禾',()=>routeM6('garden')),'花灯彩排');
+ if(p.stage==='order')return talk('淼大爷','做花灯需要灯芯和灯罩。我们先去哪里？',b('湖湾找泡泡',()=>routeM6('lake'))+b('花园找阿禾',()=>routeM6('garden')),'花灯彩排');
  function routeM6(order){p.order=order;p.stage='questions';save();goto(questHost(c))}
  if(p.stage==='end'||p.n>=c.questionIds.length)return complete(c);
  let ix=p.n;
@@ -226,7 +229,7 @@ function ask(c,q,p){
  const hint=p.tried?'<div class="nudge">'+esc(q.hint)+'</div>':'';
  talk(who,replay+labelled(q.prompt)+hint,choices,c.name+'　·　'+(q.freeChoice?'随你挑选':q.stage),side)
 }
-const startLines={M1:'先拆一盒，在岛上图案中找出三对相同的画片。',M2:'摇出一颗糖，看看试吃者的反应，再帮朋友选喜欢的味道。',M3:'先在花园用花匠的钥匙练习，再回来找泡泡的信箱钥匙。',M4:'先从空中飞一趟练习邮路，再帮阿焰送彩带。',M5:'先试走两局，挑一处临时棋位。稍后再决定棋桌长久摆在哪里。',M6:'先在小地图上排练一次，记住怎样绕开铃铛，之后再去湖湾和花园。',M7:'先排一排心愿合照里大家的位置，再用车票邀请栗栗出发。',S3:'试着让金色飞贼和风车同框。可以暂停，再一点一点移动镜头。'};
+const startLines={M1:'先拆一盒，在岛上图案中找出三对相同的画片。',M2:'摇出一颗糖，看看试吃者的反应，再帮朋友选喜欢的味道。',M3:'先在花园用花匠的钥匙练习，再回来找泡泡的信箱钥匙。',M4:'先从空中飞一趟练习邮路，再帮木子送彩带。',M5:'先试走两局，挑一处临时棋位。稍后再决定棋桌长久摆在哪里。',M6:'先在小地图上排练一次，记住怎样绕开铃铛，之后再去湖湾和花园。',M7:'先排一排心愿合照里大家的位置，再用车票邀请咕噜出发。',S3:'试着让金色飞贼和风车同框。可以暂停，再一点一点移动镜头。'};
 function reward(c){
  const obj=O[c.award.itemId],p=S.quests[c.id];
  const next=()=>{p.stage='play';save();advance(c)};
@@ -248,15 +251,15 @@ function complete(c){
  if(!S.done.includes(c.id)){
   S.done.push(c.id);S.chapterActive='';S.coins+=c.track==='主线'?20:12;friendship(chief(c),2);
   const ev=S.events[c.id+'-5']||S.events[c.id+'-3'];mail(chief(c),c.name+' · 纪念信',c.outcome+(ev?.effect?'\n\n'+ev.effect:''));
-  if(c.id==='M1'&&ev?.choice==='寄给星羽')mail('星羽','给你的观星塔速写','谢谢你的画片。蓝色穹顶下面，我画了一只戴邮差帽的小狐狸。');
+  if(c.id==='M1'&&ev?.choice==='寄给淼大爷')mail('淼大爷','给你的观星塔速写','谢谢你的画片。蓝色穹顶下面，我画了一只戴邮差帽的小狐狸。');
   if(c.id==='M1'&&ev?.choice==='寄给阿禾')mail('阿禾','画片有了新家','它现在就在温室的窗台上。等下一朵花开，我也要画下来寄给你。');
-  if(c.id==='M4'&&ev?.effect)mail('阿焰',ev.effect.replace('收到','').replace('。',''),'我把你选的回程拍下来了。'+ev.choice+'，原来从天上看小岛这么美！');
-  if(c.id==='M7'){mail('栗栗','给我最亲爱的小邮差','你把一封没有署名的请柬送到了我的手里。谢谢你让我也能站进照片。以后，每当你回到岛上，邮局的灯都会为你亮着。');S.evening=true}
+  if(c.id==='M4'&&ev?.effect)mail('木子',ev.effect.replace('收到','').replace('。',''),'我把你选的回程拍下来了。'+ev.choice+'，原来从天上看小岛这么美！');
+  if(c.id==='M7'){mail('咕噜','给我最亲爱的绵绵','你把一封没有署名的请柬送到了我的手里。谢谢你让我也能站进照片。以后，每当你回到岛上，邮局的灯都会为你亮着。');S.evening=true}
   save();sync();sfx('win');
  }
  const next=current(),final=c.id==='M7';
  const photo=final?photoHTML():'';
- panel(final?'第五张请柬，终于送到了':'委托完成','<div class="win">'+(photo||stamp(c.id[0]==='M'?+c.id[1]:6))+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.outcome)+'</p><strong>星币 +'+(c.id[0]==='M'?20:12)+'　·　'+chief(c)+' 友好度 +2</strong><div class="row">'+(next?cont('去找'+questHost(next),()=>goto(questHost(next))):cont('读栗栗的回信',inbox))+b('自由逛逛',close)+'</div></div>','reward')
+ panel(final?'第五张请柬，终于送到了':'委托完成','<div class="win">'+(photo||stamp(c.id[0]==='M'?+c.id[1]:6))+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.outcome)+'</p><strong>星币 +'+(c.id[0]==='M'?20:12)+'　·　'+chief(c)+' 友好度 +2</strong><div class="row">'+(next?cont('去找'+questHost(next),()=>goto(questHost(next))):cont('读咕噜的回信',inbox))+b('自由逛逛',close)+'</div></div>','reward')
 }
 function photoHTML(){
  const pic=S.events.gameM7;if(!pic)return '';
@@ -265,10 +268,10 @@ function photoHTML(){
 
 
 function map(){
- const spots=[['阿焰','格兰芬多飞行坡',22,29],['星羽','拉文克劳观星塔',73,29],['阿禾','赫奇帕奇暖阳花园',21,73],['泡泡','斯莱特林月影湖湾',80,73],['栗栗','雾铃邮局',50,55],['train','南岸车站',49,79]];
+ const spots=[['木子','格兰芬多飞行坡',22,29],['淼大爷','拉文克劳观星塔',73,29],['阿禾','赫奇帕奇暖阳花园',21,73],['泡泡','斯莱特林月影湖湾',80,73],['咕噜','雾铃邮局',50,55],['train','南岸车站',49,79]];
  let marks=spots.map(([n,l,x,y])=>b('<span>'+l+'</span>',()=>goto(n),'map-spot '+(n===target()?'active':''),'aria-label="前往'+l+'" style="left:'+x+'%;top:'+y+'%"')).join('');
  let menu=[...['stall','chess','picnic','frame','display'].filter(id=>world.things.get(id)?.model.visible).map(id=>[id,world.things.get(id).name,'star']),['home','小屋','home'],['post','信箱','mail'],['train','市集','coin'],['fish0','钓鱼','rod'],['plot1','花圃','daisy'],['shell1','海岸','shell']].map(([a,l,k])=>b(icon(k)+l,()=>goto(a),'shortcut')).join('');
- panel('雾铃岛地图','<div class="mapart"><img src="assets/island.png" alt="四学院、中央邮局和南岸车站">'+marks+'</div><div class="row places">'+menu+'</div><p class="note">点地图上的地名或下方地点，小邮差就会沿路过去。</p>','map-panel')
+ panel('雾铃岛地图','<div class="mapart"><img src="assets/island.webp" alt="四学院、中央邮局和南岸车站">'+marks+'</div><div class="row places">'+menu+'</div><p class="note">点地图上的地名或下方地点，绵绵就会沿路过去。</p>','map-panel')
 }
 function room(){
  panel('我的小屋','<div id="roomMount"></div>','room-panel');
@@ -321,7 +324,7 @@ function inboxList(){
  return '<div class="letters">'+S.mail.map((m,i)=>b(icon('mail')+'<span class="info"><b>'+esc(m.title)+'</b><small>'+esc(m.from)+'　'+esc(m.date)+'</small></span>'+(m.read?'':'<i class="dot"></i>')+icon('arrow'),()=>letter(i),'listrow')).join('')+'</div>'
 }
 function inbox(){panel('雾铃信箱',inboxList()+'<div class="row">'+b('听语音明信片',()=>journal(3))+'</div>')}
-function letter(i){const m=S.mail[i];m.read=true;save();panel(m.title,'<article class="prose letter"><small>'+esc(m.from)+'　·　'+esc(m.date)+'</small><p>'+esc(m.text)+'</p>'+(m.title==='给我最亲爱的小邮差'?photoHTML():'')+'</article><div class="row">'+cont('去找'+m.from,()=>goto(m.from))+'</div>','',inbox)}
+function letter(i){const m=S.mail[i];m.read=true;save();panel(m.title,'<article class="prose letter"><small>'+esc(m.from)+'　·　'+esc(m.date)+'</small><p>'+esc(m.text)+'</p>'+(m.title==='给我最亲爱的绵绵'?photoHTML():'')+'</article><div class="row">'+cont('去找'+m.from,()=>goto(m.from))+'</div>','',inbox)}
 function bag(t=0){
  let html=tabs(['随身口袋','魔法图鉴','自然记录'],t,bag);
  if(t===0){
@@ -374,14 +377,14 @@ function fishing(){
  cleanup=()=>clearTimeout(timer)
 }
 function settings(){
- panel('岛上设置','<div class="list">'+[[S.sound?'音效已开启':'音效已关闭',()=>{toggleSound();settings()}],[S.music?'音乐已开启':'音乐已关闭',()=>{S.music=!S.music;makeCtx();tune();save();settings()}],[S.evening?'切换白天':'切换黄昏',()=>{toggleTime();settings()}],['回到邮局广场',()=>goto('栗栗')]].map(([n,fn])=>b(n+icon('arrow'),fn,'listrow')).join('')+'</div><article class="prose"><h3>小邮差指南</h3><p>点地面走动，或按住拖动。点居民、树上的苹果或花丛会自动走近。点左上角的委托可以带路。</p><p>电脑也可以用方向键或 WASD 移动，按住 Shift 跑步。E 互动，M 地图，B 背包，J 手帐，Esc 返回。</p><p>故事可回看，英文可点读。岛上的一天跟着设备日期走，切换光线不会影响任务。小屋里可以移动家具。</p></article><div class="row">'+b('导出存档',exportSave)+b('导入存档',importSave)+'</div><p class="note">'+(safeStore?'进度自动保存在当前浏览器。换设备前请导出存档。':'浏览器不支持本地存档，请离开前手动导出。')+'</p>','settings')
+ panel('岛上设置','<div class="list">'+[[S.sound?'音效已开启':'音效已关闭',()=>{toggleSound();settings()}],[S.music?'音乐已开启':'音乐已关闭',()=>{S.music=!S.music;makeCtx();tune();save();settings()}],[S.evening?'切换白天':'切换黄昏',()=>{toggleTime();settings()}],['回到邮局广场',()=>goto('咕噜')]].map(([n,fn])=>b(n+icon('arrow'),fn,'listrow')).join('')+'</div><article class="prose"><h3>绵绵的邮差指南</h3><p>点地面走动，或按住拖动。点居民、树上的苹果或花丛会自动走近。点左上角的委托可以带路。</p><p>电脑也可以用方向键或 WASD 移动，按住 Shift 跑步。E 互动，M 地图，B 背包，J 手帐，Esc 返回。</p><p>故事可回看，英文可点读。岛上的一天跟着设备日期走，切换光线不会影响任务。小屋里可以移动家具。</p></article><div class="row">'+b('导出存档',exportSave)+b('导入存档',importSave)+'</div><p class="note">'+(safeStore?'进度自动保存在当前浏览器。换设备前请导出存档。':'浏览器不支持本地存档，请离开前手动导出。')+'</p>','settings')
 }
 function exportSave(){
  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='雾铃岛存档-'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 function importSave(){
  const f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=async()=>{try{
-  const data=JSON.parse(await f.files[0].text());if(data.version!==1||!Array.isArray(data.done)||!Array.isArray(data.position)||data.position.length!==2||data.position.some(n=>!Number.isFinite(n)||Math.abs(n)>23)||!Array.isArray(data.items)||!data.quests||!data.used||!data.garden||!Array.isArray(data.mail)||!Array.isArray(data.decor)||typeof data.coins!=='number')throw new Error();
+  const data=readSave(await f.files[0].text());if(data.version!==1||!Array.isArray(data.done)||!Array.isArray(data.position)||data.position.length!==2||data.position.some(n=>!Number.isFinite(n)||Math.abs(n)>23)||!Array.isArray(data.items)||!data.quests||!data.used||!data.garden||!Array.isArray(data.mail)||!Array.isArray(data.decor)||typeof data.coins!=='number')throw new Error();
   if(!['friends','inv','events','replay','words','listened','notes','quests','used','garden'].every(k=>data[k]&&typeof data[k]==='object'&&!Array.isArray(data[k]))||!Array.isArray(data.book))throw new Error();
   if(Object.entries(data.quests).some(([id,p])=>!Object.hasOwn(C,id)||!p||!Number.isInteger(p.n)||p.n<0||p.n>C[id].questionIds.length||!['intro','reward','play','questions','order','end'].includes(p.stage)))throw new Error();
   if(data.events.gameM7&&(!Array.isArray(data.events.gameM7.order)||data.events.gameM7.order.length!==5||data.events.gameM7.order.some(n=>!names.includes(n))))throw new Error();

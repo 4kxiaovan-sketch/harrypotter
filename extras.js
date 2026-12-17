@@ -76,7 +76,7 @@
     // Blind tasting. The bean colour is intentionally unrelated to the flavour.
     function tasting(){
       const tastes=[['甜甜的','sweet','苹果味','“像刚摘的苹果，甜得我眯起眼！”'],['酸酸的','sour','柠檬味','“哇，酸得我把嘴都噘起来了！”'],['辣辣的','spicy','辣椒味','“舌尖热乎乎的，快给我一杯水！”']];
-      const prefs={阿焰:0,星羽:0,泡泡:1,阿禾:2};
+      const prefs={木子:0,淼大爷:0,泡泡:1,阿禾:2};
       const queue=shuffle(Object.keys(prefs)).slice(0,3),flavours=shuffle([0,1,2]),log=[];
       let round=0,mode='bag',taste,customer,colour;
       const bean=(c,x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-16-12C-40-2-14 29 12 12C35-1 20-24 6-15Q-3-10-16-12Z" fill="${c}" stroke="#91523f"/><path d="M-14-4q5 5 13 3" stroke="#fff" opacity=".74" stroke-width="5"/></g>`;
@@ -217,14 +217,14 @@
     }
     function photo(){
       const backgrounds=['灯会广场','暖阳花园','月影湖湾'];
-      let order=['阿焰','星羽','栗栗','阿禾','泡泡'],bg=0,selected=-1,mode='edit';
+      let order=['木子','淼大爷','咕噜','阿禾','泡泡'],bg=0,selected=-1,mode='edit';
       function render(){
         const edit=mode==='edit';
         const people=order.map((name,i)=>btn('who:'+i,face(name)+`<span>${name}</span>`,'person',`aria-label="${name}，第${i+1}位" aria-pressed="${i===selected}" ${edit?'':'disabled'}`)).join('');
         board.innerHTML=`<div class="mbe-picture ${edit?'':'mbe-print'}">${scene(bg)}<div class="mbe-group">${people}</div><div class="mbe-counter" aria-live="polite"></div></div>`;
-        goal('把栗栗请进大家的合照',backgrounds[bg]);
+        goal('把咕噜请进大家的合照',backgrounds[bg]);
         if(edit){
-          text(selected<0?`点两位朋友互换位置。栗栗的 ${voice('wish')} 是站在正中间。`:`选中了${order[selected]}。再点另一位朋友就能换位置。`);
+          text(selected<0?`点两位朋友互换位置。咕噜的 ${voice('wish')} 是站在正中间。`:`选中了${order[selected]}。再点另一位朋友就能换位置。`);
           tools.innerHTML=`<div class="mbe-bgs">${backgrounds.map((v,i)=>btn('bg:'+i,v,'soft',`aria-pressed="${bg===i}"`)).join('')}</div>`+btn('rotate','队伍移一格','soft')+btn('shoot','倒计时拍照');
         }else if(mode==='preview'){
           text('这回五位朋友都入镜了！喜欢这张照片吗？');
@@ -243,7 +243,7 @@
       handle=k=>{
         if(mode==='count')return;
         if(mode==='preview'){
-          if(k==='keep')win(`你和栗栗约好，留住这张${backgrounds[bg]}的合照。`,{background:backgrounds[bg],order:[...order]});
+          if(k==='keep')win(`你和咕噜约好，留住这张${backgrounds[bg]}的合照。`,{background:backgrounds[bg],order:[...order]});
           else if(k==='edit'){mode='edit';render();}
           return;
         }
@@ -254,7 +254,7 @@
           else{[order[selected],order[i]]=[order[i],order[selected]];selected=-1;}
         }else if(k.startsWith('bg:')){bg=Number(k.slice(3));selected=-1;}
         else if(k==='shoot'){
-          if(order[2]!=='栗栗'){api.sfx('tap');text('栗栗想站中间，点一下栗栗，再点正中间的朋友吧。');selected=-1;board.querySelectorAll('[aria-pressed]').forEach(el=>el.setAttribute('aria-pressed','false'));return;}
+          if(order[2]!=='咕噜'){api.sfx('tap');text('咕噜想站中间，点一下咕噜，再点正中间的朋友吧。');selected=-1;board.querySelectorAll('[aria-pressed]').forEach(el=>el.setAttribute('aria-pressed','false'));return;}
           selected=-1;mode='count';render();tools.replaceChildren();text('看镜头，笑一笑！');countdown(3);return;
         }else return;
         api.sfx('tap');render();

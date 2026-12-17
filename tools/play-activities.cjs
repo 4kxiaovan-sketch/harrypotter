@@ -99,8 +99,8 @@ module.exports=async function solve(page,id){
       await x('who:0');
       await x('who:1');
       const names=await stage.locator('.mbe-person').allTextContents();
-      const centre=names.findIndex(name=>name.includes('栗栗'));
-      if(centre===-1)throw Error('栗栗 is missing from the photograph');
+      const centre=names.findIndex(name=>name.includes('咕噜'));
+      if(centre===-1)throw Error('咕噜 is missing from the photograph');
       if(centre!==2){await x('who:'+centre);await x('who:2');}
       await x('shoot');
       await x('keep');

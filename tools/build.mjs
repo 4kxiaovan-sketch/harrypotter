@@ -11,18 +11,18 @@ if (data.questions.length!==57 || data.chapters.length!==11 || new Set(data.ques
 const byId=Object.fromEntries(data.questions.map(q=>[q.id,q]));
 for(const c of data.chapters)for (const id of c.questionIds){const q=byId[id];if(q?.chapter!==c.id||(!q.freeChoice&&!q.options.includes(q.answer)))throw Error('题目与章节不匹配 '+id)}
 writeFileSync(path.join(root,'data/season.js'),'window.SEASON='+JSON.stringify(data)+';\n');
-const img=p=>'data:image/png;base64,'+readFileSync(path.join(root,p)).toString('base64');
-let html=read('index.html');
+const img=p=>'data:image/webp;base64,'+readFileSync(path.join(root,p)).toString('base64');
+let html=read('index.html').replaceAll('?v=2','').replaceAll('<script defer src=', '<script src=').replace('src="clips.js"','src="audio-data.js"');
 html=html.replace(/<link rel="stylesheet" href="([^"]+)"\s*\/?>/g,(_,file)=>{
  let css=read(file);
- if(file==='style.css')css=css.replace(/url\("(assets\/[^"]+\.png)"\)/g,(_,name)=>'url("'+img(name)+'")');
+ if(file==='style.css')css=css.replace(/url\("(assets\/[^"]+\.webp)"\)/g,(_,name)=>'url("'+img(name)+'")');
  return '<style>'+css+'</style>';
 });
 html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>{
  let code=read(file);
- if(file==='game.js')code=code.replace('assets/island.png',()=>img('assets/island.png'));
+ if(file==='game.js')code=code.replace('assets/island.webp',()=>img('assets/island.webp'));
  if(file==='vendor/three.min.js')code='/*\n'+read('vendor/THREE-LICENSE.txt')+'\n*/\n'+code;
  return '<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</script>';
 });
-if (/<script src=|<link rel="stylesheet"|["']assets\/[a-z]+\.png/.test(html))throw Error('有外部依赖未嵌入');
+if (/<script src=|<link rel="stylesheet"|["']assets\/[a-z]+\.webp/.test(html))throw Error('有外部依赖未嵌入');
 const filename=path.join(dir,'雾铃岛-故事邮局.html');writeFileSync(filename,html);console.log(filename,Buffer.byteLength(html),'bytes');

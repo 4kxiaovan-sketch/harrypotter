@@ -29,9 +29,9 @@ body[data-mode] #ui{opacity:0;visibility:hidden}
 #quest{gap:10px;text-align:left;border-radius:22px;padding:7px 12px 8px 8px;min-width:217px;box-shadow:var(--shade),inset 0 -3px 0 #eddbb5;position:relative}
 .questpic{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:#f5e0b8;overflow:hidden}
 .stamp,.face{display:block;background-repeat:no-repeat;background-color:#fff8eb;width:100%;height:100%;overflow:hidden}
-.stamp,.face.face0{background-image:url("assets/stamps.png")}.stamp{background-size:400% 200%;background-position:var(--px) var(--py);background-blend-mode:multiply}
+.stamp,.face.face0{background-image:url("assets/stamps.webp")}.stamp{background-size:400% 200%;background-position:var(--px) var(--py);background-blend-mode:multiply}
 .questpic .stamp{height:110%;align-self:start}
-.face{background-image:url("assets/residents.png");border-radius:50%;background-size:406% auto}
+.face{background-image:url("assets/residents.webp");border-radius:50%;background-size:406% auto}
 .face0{background-size:440% auto;background-position:2% 0}
 .face1{background-position:0 0}.face2{background-position:34.5% 0}.face3{background-position:67.5% 3%}.face4{background-position:100% 8%}.allfaces{background-size:cover;background-position:center}
 #quest small{display:block;color:#9c6639;letter-spacing:.02em;font-size:12px}#quest strong{display:block;margin-top:1px;color:#256d58;font-size:17px;font-weight:800}
@@ -189,3 +189,5 @@ body[data-mode] #ui{opacity:0;visibility:hidden}
 .pickup{position:fixed;top:-18px;left:-29px;display:flex;align-items:center;gap:3px;padding:6px 11px 6px 7px;background:#fff9df;color:#20664e;border-radius:24px;box-shadow:var(--shade);pointer-events:none}.pickup .ico{width:32px;height:32px}
 .game-tip{background:#f5ebd3;padding:9px 12px;border-radius:17px;font-size:14px!important}
 .allfaces{background-size:cover;background-position:center top}
+
+@media(max-width:760px){#zone{max-width:110px}}

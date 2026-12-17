@@ -17,7 +17,7 @@ const file=path.resolve(process.argv[2]||'index.html');
  await page.mouse.click(969,552);await until('apple');assert.equal((await get()).inv.apple,2);console.log('PASS apple tree and inventory');
  await page.keyboard.down('a');await wait(560);await page.keyboard.up('a');await wait(200);
  let old=(await get()).position;await page.mouse.move(510,373);await page.mouse.down();await page.mouse.move(610,340,{steps:6});await wait(510);await page.mouse.up();await wait(250);assert.notDeepEqual((await get()).position,old);
- await page.keyboard.press('b');await btn('苹果');await btn('送给朋友');await btn('栗栗');assert.equal((await get()).inv.apple,1);await esc();
+ await page.keyboard.press('b');await btn('苹果');await btn('送给朋友');await btn('咕噜');assert.equal((await get()).inv.apple,1);await esc();
  console.log('PASS keyboard, touch-style drag, gift');
  await click('#money');await btn('南瓜坐垫');assert.equal((await get()).coins,5);await btn('南瓜坐垫');
  await click('.mbhome-list [data-room="pick:pumpkin"]');await click('[data-room="put"]');

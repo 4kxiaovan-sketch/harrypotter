@@ -4,7 +4,7 @@
 
 ## 开始玩
 
-用启用了 WebGL 和硬件加速的浏览器打开 `index.html`。也可以直接打开发布目录中的单文件 HTML。运行不需要联网、注册或安装依赖。建议先点兔子栗栗，再选「聊聊《生日邮包》」。
+用启用了 WebGL 和硬件加速的浏览器打开 `index.html`。也可以直接打开发布目录中的单文件 HTML。运行不需要联网、注册或安装依赖。建议先点兔子咕噜，再选「聊聊《生日邮包》」。
 
 - 点地面行走，按住拖动可以连续走。点人物、苹果树、花、蝴蝶和鱼牌会先走近再互动。
 - 方向键或 WASD 移动，按住 Shift 跑步，E 或空格互动。M 打开地图，B 打开背包，J 打开手帐，H 打开小屋，Esc 关闭当前窗口。
@@ -39,3 +39,5 @@ node tools/play-activities.cjs --mobile --reduced-motion
 ```
 
 前两条可在命令末尾追加要测试的单文件 HTML 路径。测试使用临时浏览器上下文，截图保存在 `work/tests`。
+
+网页版通过 clips.js 按需加载 115 段英语语音。更新语音或图片原件后，在装有 sharp 的 Node 环境运行 `node tools/web-assets.cjs`，再运行 `node tools/build.mjs` 同步离线版。

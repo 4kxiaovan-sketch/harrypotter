@@ -34,7 +34,7 @@
   const titles=Object.fromEntries([...catalogue,...market].map(([key,title])=>[key,title]));
   // A miniature of the saved group photo in its actual left-to-right order.
   function wallPhoto(photo){
-    const people=['阿焰','星羽','栗栗','阿禾','泡泡'];
+    const people=['木子','淼大爷','咕噜','阿禾','泡泡'];
     const portraits=[
       '<circle r="12" fill="#b2542d"/><circle r="8.5" fill="#ffbe65"/>',
       '<circle r="10" fill="#477797"/><path d="M-9-5 0 2 9-5Q6 13-6 7Z" fill="#fff1cf"/><path d="M-3 2h6L0 6Z" fill="#d99643"/>',
