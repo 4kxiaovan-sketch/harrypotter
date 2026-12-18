@@ -10,6 +10,7 @@
   const pot='<path d="M-20-30h40L15-3Q0 5-15-3Z" fill="#da7956"/><rect x="-24" y="-35" width="48" height="9" rx="4" fill="#efa873"/><path d="M-12-21q-1 6 2 13" stroke="#ffcb9e" stroke-width="3"/>';
   const garden=group(0,-34,'<path d="M0 2-15-31m16 30 12-24M0 1V-42" stroke="#488b54" fill="none" stroke-width="3"/>'+group(0,-4,sprig)+group(-22,-27,flower,.8)+group(20,-23,flower,.78)+group(1,-44,flower))+pot;
   const art={
+    locket:'<path d="M-46-86H46V-7L38 0H-38L-46-7Z" fill="#693f31"/><rect x="-42" y="-82" width="84" height="65" rx="6" fill="#224e52" stroke="#dda753" stroke-width="4"/><path d="M-21-78V-53M21-78V-53" stroke="#fdcf6e"/><ellipse cx="-21" cy="-45" rx="13" ry="18" fill="#ffca51"/><ellipse cx="21" cy="-45" rx="13" ry="18" fill="#dba778"/><path d="M-21-57L-14-45L-21-33L-28-45Z" fill="#279375"/><rect x="14" y="-53" width="14" height="16" fill="#fff2bd"/><path d="M-49-86H49M-47-11H47" stroke="#db994e" stroke-width="7"/>',
     flight:'<ellipse rx="36" ry="11" fill="#975938"/><path d="M-25-5H25L19-19H-19Z" fill="#cc8053"/><path d="M0-19V-56" stroke="#bf8025" stroke-width="7"/><path fill="#fff2bc" d="M0-54Q-31-45-54-89Q-22-92 0-66Q28-92 54-89Q30-45 0-54Z"/><circle cy="-58" r="21" fill="#ffc14d"/>'+group(0,-58,star,.62),
     lunar:'<ellipse rx="33" ry="10" fill="#895539"/><path d="M-21-2L-32-62M21-2L32-62" stroke="#87502e" stroke-width="7"/><ellipse cy="-54" rx="38" ry="50" fill="#e7ae50"/><ellipse cy="-54" rx="31" ry="42" fill="#92d5de"/><path d="M-15-50L9-77M-7-41L14-64" stroke="#fff" stroke-width="6"/>'+group(0,-99,star,.5),
     hours:'<path fill="#d9f1ee" d="M-26-87Q-26-58 0-47Q26-36 26-6H-26Q-26-36 0-47Q26-58 26-87Z"/><path d="M-19-72H19L0-47V-26L21-9H-21L0-26V-47Z" fill="#f2b444"/><path d="M-31-86V-6M31-86V-6" stroke-width="6"/><ellipse cy="-87" rx="39" ry="9" fill="#cc814c"/><ellipse cy="-5" rx="39" ry="9" fill="#b77144"/>',
@@ -34,7 +35,7 @@
     ['shelf','书柜'],['table','圆桌'],['chair','沙发'],['plant','盆花'],['lamp','台灯'],['rug','花毯'],['chest','木箱'],['cushion','坐垫'],
     ['picture','星画',1],['orange','橘树',3],['magic','星灯',5],['globe','地球仪',8]
   ];
-  const market=[['flight','飞翼奖杯'],['lunar','月光镜'],['hours','铜沙漏'],['pumpkin','南瓜坐垫'],['fern','窗边绿植'],['glow','玻璃风灯']];
+  const market=[['locket','双盒展柜'],['flight','飞翼奖杯'],['lunar','月光镜'],['hours','铜沙漏'],['pumpkin','南瓜坐垫'],['fern','窗边绿植'],['glow','玻璃风灯']];
   const titles=Object.fromEntries([...catalogue,...market].map(([key,title])=>[key,title]));
   // A miniature of the saved group photo in its actual left-to-right order.
   function wallPhoto(photo){

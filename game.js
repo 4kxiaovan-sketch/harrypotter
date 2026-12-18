@@ -99,7 +99,7 @@ function sync(){
  clock();$('#weather').innerHTML=icon(S.evening?'moon':'sun');$('#sound').innerHTML=icon(S.sound?'audio':'mute');$('#prefs').innerHTML=icon('gear');
  $('#money').innerHTML=icon('coin')+'<b>'+S.coins+'</b><span>+</span>';
  const c=quest();let q=$('#quest');
- q.innerHTML=(c?'<span class="questpic">'+(c.id[0]==='M'?stamp(+c.id[1]):face(chief(c)))+'</span><span><small>'+(c.id[0]==='M'?'第 '+c.id[1]+' 封信':'学院支线')+' · '+c.name+'</small><strong>去找'+questHost(c)+'</strong></span>':'<span class="questpic">'+icon('mail')+'</span><span><small>七封信已送达</small><strong>查看岛上来信</strong></span>')+icon('arrow');
+ q.innerHTML=(c?'<span class="questpic">'+(c.id[0]==='M'?stamp(+c.id[1]):face(chief(c)))+'</span><span><small>'+(c.id[0]==='M'?'邮局 '+c.id[1]+'号':'学院支线')+' · '+c.name+'</small><strong>去找'+questHost(c)+'</strong></span>':'<span class="questpic">'+icon('mail')+'</span><span><small>七封信已送达</small><strong>查看岛上来信</strong></span>')+icon('arrow');
  $('#dock').innerHTML=[['book','手帐','journal'],['bag','背包','bag'],['home','小屋','room']].map(([k,l,id])=>'<button id="'+id+'" aria-label="'+l+'"><span>'+icon(k)+'</span><b>'+l+'</b></button>').join('');
  $('#journal').onclick=()=>journal();$('#bag').onclick=()=>bag();$('#room').onclick=room;
  $('#questPin').setAttribute('aria-label',c?'前往'+target():'前往邮局');
@@ -169,7 +169,7 @@ function chat(name){
  const hello={咕噜:'绵绵，你来得正好！我把今天的信都按颜色排好了。',木子:'刚才我从风车顶飞过。那儿能看见整座小岛！',淼大爷:'我正给星星画地图。要把你的家也标上去吗？',小谷子:'温室旁的花圃有空位，来种一朵自己的花吧。',白白:'嘘，听到了吗？有条小鱼在桥下打了一个喷嚏。'};
  if(active&&available.includes(active))available.splice(0,0,...available.splice(available.indexOf(active),1));
  const greetings=S.notes['gift'+name]?'你送来的'+S.notes['gift'+name]+'还在我家里呢。今天也一起散步吧！':hello[name];
- let actions=available.map(c=>cont((S.quests[c.id]?'继续':'聊聊')+'《'+c.name+'》',()=>launch(c.id))).join('');
+ let actions=academy.inquiry(name)+available.map(c=>cont((S.quests[c.id]?'继续':'聊聊')+'《'+c.name+'》',()=>launch(c.id))).join('');
  const casual=()=>{if(!S.notes[name]){S.notes[name]=true;friendship(name);save()}
  const clues={咕噜:'我最喜欢拆信时纸张沙沙的声音。我也很想收到一封写给自己的信。',木子:'你摇过那几棵红苹果树吗？拿到车站的摊位就能换星币。',淼大爷:'地图上有通往四座学院的小路。点一位伙伴的名字，绵绵就能自己找到路。',小谷子:'花圃就在暖阳花园北边。播种、浇水，等一会儿就开花啦。',白白:'沿着小溪找画着鱼的木牌，等浮标下沉的时候再收竿。'};
  talk(name,clues[name],cont('回头见',close),icon('heart')+' 友好度 '+(S.friends[name]||0))};

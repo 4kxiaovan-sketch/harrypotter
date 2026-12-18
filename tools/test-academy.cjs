@@ -20,15 +20,15 @@ for(let i=0;i<4;i++){
 console.log('40 inspections, 4 seals');assert.equal((await load()).coins,base+200);
 const answers=[['发现扫帚失控 撞倒奇洛 点燃袍角','奇洛 斯内普 赫敏','奇洛也被撞倒 斯内普施反咒'],['相机 积水 幽灵','','水面倒影与镜面反射 透过相机与幽灵'],['带走巴克比克 在湖边施咒 抵达塔窗','砍中篱笆 未来的自己施咒 乘巴克比克离开','他曾见过成功的结果 他认出了对岸的自己']];
 for(let i of [0,1,2,0]){
- await tap('.folio',i);
- await click(i===0&&(await load()).archive.steps[0]===3?'重演谜题':'开始推理');
+ await click(['失控的飞天扫帚','没有死亡的受害者','重复的三个小时'][i]);
+ await click('旧谜题');
  for(let s of answers[i]){
  if(s){for(let t of s.split(' '))await click(t)}else{await tap('.m0');await tap('.m1')}
  await click('验证推理');
  }
  await click('返回档案馆');console.log('PASS puzzle',i)
 }
-await tap('.folio');await click('词语手册');for(const t of ['扫帚','在后面','跟随'])await p.locator('button.pale').filter({hasText:t}).first().evaluate(e=>e.click());
+await click('失控的飞天扫帚');await click('词语手册');for(const t of ['扫帚','在后面','跟随'])await p.locator('button.pale').filter({hasText:t}).first().evaluate(e=>e.click());
 await p.reload();await p.tap('#cases');let d=await load();assert.equal(d.coins,base+350);assert.deepEqual(d.archive.steps,[3,3,3]);assert.deepEqual(d.archive.notes,[0]);assert.ok(['flight','lunar','hours'].every(k=>d.decor.includes(k)));
 await tap('.academy .xbtn');await p.tap('#room');await tap('[data-room="pick:lunar"]');await tap('[data-room="put"]');assert.ok(Number.isInteger((await load()).room.positions.lunar));assert.deepEqual(errors,[]);console.log('PASS words, reload, no duplicate rewards')
 }finally{await browser.close()}
