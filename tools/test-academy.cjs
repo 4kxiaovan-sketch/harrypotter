@@ -8,8 +8,8 @@ const errors=[];p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url
 const load=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mistbell.save.v1')));
 const tap=async(sel,n=0)=>p.locator(sel).nth(n).evaluate(el=>el.click());
 const click=async(label)=>p.locator('.academy button').filter({hasText:label}).first().evaluate(el=>el.click());
-await p.goto(require('url').pathToFileURL(require('path').resolve(process.argv[2]||'index.html')).href);
-await p.tap('#cases');const base=(await load()).coins;
+await p.addInitScript(()=>{const key='mistbell.save.v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1}))});await p.goto(require('url').pathToFileURL(require('path').resolve(process.argv[2]||'index.html')).href);
+await p.tap('#journal');await p.tap('#cases');const base=(await load()).coins;
 for(let i=0;i<4;i++){
  await tap('.hall',i);
  for(let n=0;n<10;n++)await tap('.objects button',n);
@@ -29,7 +29,7 @@ for(let i of [0,1,2,0]){
  await click('返回档案馆');console.log('PASS puzzle',i)
 }
 await click('失控的飞天扫帚');await click('词语手册');for(const t of ['扫帚','在后面','跟随'])await p.locator('button.pale').filter({hasText:t}).first().evaluate(e=>e.click());
-await p.reload();await p.tap('#cases');let d=await load();assert.equal(d.coins,base+350);assert.deepEqual(d.archive.steps,[3,3,3]);assert.deepEqual(d.archive.notes,[0]);assert.ok(['flight','lunar','hours'].every(k=>d.decor.includes(k)));
+await p.reload();await p.tap('#journal');await p.tap('#cases');let d=await load();assert.equal(d.coins,base+350);assert.deepEqual(d.archive.steps,[3,3,3]);assert.deepEqual(d.archive.notes,[0]);assert.ok(['flight','lunar','hours'].every(k=>d.decor.includes(k)));
 await tap('.academy .xbtn');await p.tap('#room');await tap('[data-room="pick:lunar"]');await tap('[data-room="put"]');assert.ok(Number.isInteger((await load()).room.positions.lunar));assert.deepEqual(errors,[]);console.log('PASS words, reload, no duplicate rewards')
 }finally{await browser.close()}
 })()

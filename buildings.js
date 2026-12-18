@@ -282,8 +282,10 @@
       const a=i*PI/6;
       box(g,wood,.762*Math.sin(a),.762*Math.cos(a),.248,.074,.153,.042).rotation.z=-a;
     }
-    line(g,dark,[0,0,.284],[.342,.414,.284],.057);
-    line(g,dark,[0,0,.284],[-.366,.176,.284],.072);
+    for(const [k,length] of [['minute',.69],['hour',.46]]){
+      const hand=group(g,0,0,.284);hand.name='station-'+k;
+      line(hand,dark,[0,0,0],[0,length,0],.057).userData.clockHand=true;
+    }
     ball(g,brass,0,0,.301,.097);
   }
   function cottage(p,train) {

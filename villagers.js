@@ -381,6 +381,17 @@
       daisy(tail,.107,.113,.1,.84).rotation.y=.42;
     }
     const offset=fox?0:bunny?1.58:lion?2.3:eagle?4.25:badger?3.1:5.66;
+    if(fox){
+      const flight=group(skull,0,.01,.005);
+      for(const side of [-1,1]){
+        ring(flight,brass,side*.18,.022,.441,.154,.025).rotation.y=side*.29;
+      }
+      ball(flight,gold,0,.036,.49,.044,.026,.021);
+      const mantle=group(body,0,.026,-.12);
+      ball(mantle,0x343a81,0,.358,-.11,.344,.308,.145);
+      for(const s of [-1,1])ball(mantle,0xffd260,.29*s,.484,.154,.053,.051,.037);
+      root.userData.dress=(glasses,cloak)=>{flight.visible=glasses;mantle.visible=cloak}
+    }
     root.userData.animate=function(t,moving){
       const s=t+offset, breath=Math.sin(s*2.54), step=Math.sin(s*10.8);
       const pace=moving?1:0;

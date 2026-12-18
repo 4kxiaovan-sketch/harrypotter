@@ -17,7 +17,7 @@ async function openTask(c){
 async function run(c){
  console.log('Visiting',c.id,c.name);
  if(c.id[0]==='S'){await click('#journal');await button(c.name);await openTask(c)}
- else {await click('#quest');await openTask(c)}
+ else {await click('#journal');await click('#quest');await openTask(c)}
  if(c.id==='M1'){await photo('intro');await button('听听这个故事');await photo('clue');await button('读懂了')}else await button('直接聊');
  const ids=c.questionIds.slice();if(c.id==='M6')[ids[2],ids[3]]=[ids[3],ids[2]];
  for(let n=0;n<ids.length;n++){
@@ -27,7 +27,7 @@ async function run(c){
    let i=q.freeChoice?0:q.options.indexOf(q.answer);
    await click('[data-option="'+i+'"]');
    if(q.awardAfter){
-    if(c.id==='M1'){await photo('item');await page.reload();await click('#quest');await openTask(c)}
+    if(c.id==='M1'){await photo('item');await page.reload();await click('#journal');await click('#quest');await openTask(c)}
     await button('去玩');await photo('game'+c.id);await solve(page,c.id);
     await button('继续故事');
     if(c.id==='M6'){await button('花园找小谷子');await openTask(c)}
@@ -37,7 +37,7 @@ async function run(c){
  }
  const s=await save();assert(s.done.includes(c.id),'completion: '+c.id);console.log('PASS',c.id,s.done.length,s.items.length,s.coins);
 }
-try{fs.mkdirSync('work/tests',{recursive:true});await page.goto('file://'+file);await page.locator('#boot').waitFor({state:'hidden'});await wait(500);
+try{fs.mkdirSync('work/tests',{recursive:true});await page.addInitScript(()=>{const key='mistbell.save.v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1}))});await page.goto('file://'+file);await page.locator('#boot').waitFor({state:'hidden'});await wait(500);
 for(let c of D.chapters)await run(c);
 await click('#room');await click('[data-room="photo"]');await page.locator('.photo').waitFor();await page.keyboard.press('Escape');
 await click('#navmap');await photo('map-done');await button('巫师棋桌');await page.locator('.mbe-grid').waitFor();await page.keyboard.press('Escape');

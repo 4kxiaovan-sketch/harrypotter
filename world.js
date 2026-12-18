@@ -252,7 +252,7 @@ window.startIsland=function(opt){
  function batch(){
    geoStatic.updateMatrixWorld(true);const buckets=new Map();
    geoStatic.traverse(m=>{
-     if(!m.isMesh||Array.isArray(m.material)||m.isInstancedMesh)return;
+     if(m.userData.clockHand||!m.isMesh||Array.isArray(m.material)||m.isInstancedMesh)return;
      const key=m.geometry.uuid+'-'+m.material.uuid;
      if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(m)
    });
@@ -264,6 +264,15 @@ window.startIsland=function(opt){
    }
  }
  batch();gl.shadowMap.needsUpdate=true;
+ const minute=sc.getObjectByName('station-minute'),hour=sc.getObjectByName('station-hour');
+ const letter=group(sc,.55,.85,15.15);
+ box(letter,0xfff2cb,0,0,0,.72,.46,.085);
+ for(let sign of [-1,1])log(letter,0xde9953,sign*.165,.077,.052,.018,.41,-sign*.92);
+ ball(letter,0xbf4637,0,-.04,.07,.09,.09,.04);
+ thing('arrival',.55,15.15,'入学信','捡起入学信',1.04,1.62);
+ const chimes=group(sc,-.7,2.79,14.12);
+ for(let i=0;i<12;i++)dot(chimes,0xffdf6c,.56*Math.sin(i*PI/6),.56*Math.cos(i*PI/6),0,.043,.043,.043);
+
  function actor(name,x,z,player=false){
   const g=window.makeVillager(name);g.position.set(x,.03,z);sc.add(g);
   g.traverse(m=>{if(m.isMesh)m.castShadow=false});
@@ -306,7 +315,7 @@ window.startIsland=function(opt){
    let result=[],px=P.x,pz=P.z;
    for(let i=0;i<back.length;){let j=back.length-1;while(j>i&&!walkable(px,pz,...back[j]))j--;[px,pz]=back[j];result.push(back[j]);i=j+1}return result;
  }
- function available(a){if(a.kind==='memory')return a.model.visible;return !a.kind||a.kind==='plot'||a.kind==='fish'||!until(a.id)}
+ function available(a){if(a.id==='arrival')return S.journey.intro===1;if(a.kind==='memory')return a.model.visible;return !a.kind||a.kind==='plot'||a.kind==='fish'||!until(a.id)}
  function near(a){return a&&available(a)&&dist(P.x-a.x,P.z-a.z)<=a.reach}
  function nearest(){
   let best=null,d=99;for(let a of things.values()){let r=dist(P.x-a.x,P.z-a.z);
@@ -366,6 +375,8 @@ window.startIsland=function(opt){
   return true
  }
  function refresh(){
+  letter.visible=S.journey.intro===1;chimes.visible=S.journey.finished===7;
+  if(player.g.userData.dress)player.g.userData.dress(S.journey.wear&&S.journey.finished>=4,opt.level()>=8);
   party.visible=S.done.includes('M7');
   keeps.forEach(a=>{
    const ev=S.events[a.q];let i=ev?opt.choiceIndex(a.q,ev.choice):-1;const pt=a.locations[i];a.model.visible=!!pt;
@@ -402,6 +413,11 @@ window.startIsland=function(opt){
   const dt=clamp(t-then,.001,.049);then=t;
   const paused=opt.paused();
   if(paused&&!first&&opt.covered())return;
+  if(letter.visible){letter.position.y=.86+.13*Math.sin(t*2.2);letter.rotation.z=Math.sin(t)*.12}
+  if(chimes.visible&&minute&&hour){
+   minute.rotation.z=-t*.63;hour.rotation.z=-t*.0525;
+   chimes.rotation.z=t*.22;
+  }
   const moving=!paused&&drive(dt,t);
   if((wasMoving&&(!moving||t-savedAt>1.25))){S.position=[P.x,P.z];opt.save();savedAt=t}
   wasMoving=moving;

@@ -35,7 +35,20 @@
     ['shelf','书柜'],['table','圆桌'],['chair','沙发'],['plant','盆花'],['lamp','台灯'],['rug','花毯'],['chest','木箱'],['cushion','坐垫'],
     ['picture','星画',1],['orange','橘树',3],['magic','星灯',5],['globe','地球仪',8]
   ];
-  const market=[['locket','双盒展柜'],['flight','飞翼奖杯'],['lunar','月光镜'],['hours','铜沙漏'],['pumpkin','南瓜坐垫'],['fern','窗边绿植'],['glow','玻璃风灯']];
+  const campaignDecor=[['arrival','星光相框'],['j0','星纹信架'],['j1','黄铜保险箱'],['j2','追踪风灯'],['j4','心愿镜台'],['j5','银叶盆栽'],['j6','报时星钟'],['jdesk','星图书桌'],['jquill','羽毛笔座'],['jink','魔法墨水瓶']];
+  const envelope='<rect x="-27" y="-52" width="54" height="34" rx="4" fill="#fff0bb"/><path d="M-26-49L0-32L26-49" fill="none"/><circle cy="-32" r="6" fill="#a13533"/>';
+  const quill='<path d="M-11-25Q-9-73 33-97Q40-53-11-25Z" fill="#8ad2c7"/><path d="M-16-16L24-84" fill="none"/>';
+  art.jink='<path d="M-12-49H12V-38Q30-34 24-5Q0 7-24-5Q-30-34-12-38Z" fill="#395880"/><rect x="-15" y="-52" width="30" height="12" rx="3" fill="#cc882d"/>'+group(0,-20,star,.43);
+  art.jquill=art.jink+quill;
+  art.arrival=art.picture+group(0,-45,star,.7);
+  art.j0=art.shelf+group(5,-16,envelope,.72);
+  art.j1=art.chest+group(0,-30,star,.51);
+  art.j2=art.glow+group(0,-43,star,.69);
+  art.j4=art.lunar+group(0,-55,star,.6);
+  art.j5=art.fern.replaceAll('#2e7556','#558e98')+group(0,-91,star,.49);
+  art.jdesk=art.table+group(6,-38,art.jquill,.65);
+  art.j6='<path d="M-34-2V-79L0-108L34-79V-2Z" fill="#245c65"/><circle cy="-59" r="27" fill="#ffefb4" stroke="#e5a141" stroke-width="5"/><path d="M0-80V-59L16-50" fill="none" stroke-width="4"/><rect x="-42" y="-9" width="84" height="10" rx="4" fill="#d99448"/>'+group(0,-20,star,.4);
+  const market=[...campaignDecor,['locket','双盒展柜'],['flight','飞翼奖杯'],['lunar','月光镜'],['hours','铜沙漏'],['pumpkin','南瓜坐垫'],['fern','窗边绿植'],['glow','玻璃风灯']];
   const titles=Object.fromEntries([...catalogue,...market].map(([key,title])=>[key,title]));
   // A miniature of the saved group photo in its actual left-to-right order.
   function wallPhoto(photo){

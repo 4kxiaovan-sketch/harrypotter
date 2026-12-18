@@ -46,13 +46,10 @@ const badge=i=>'<span class="seal">'+['Ⅰ','Ⅱ','Ⅲ','✦'][i]+'</span>';
 function sheet(title,html,back=desk,h=0){
  panel(title,'<div class="paperbody" style="--ink:'+houses[h].color+'">'+html+'</div>','academy',back);
 }
-function commit(){
- save();
- const front=document.querySelector('#cases');
- front.querySelector('small').textContent=read.length?files[state.active].title:'从挂坠盒查起';
-}
+function commit(){save()}
 const tabs=()=>'<div class="halls">'+houses.map((h,i)=>btn('<b>'+face(h.host)+h.title+'</b><small>'+h.name+' · '+seen.filter(k=>Math.floor(k/10)===i).length+'/10</small>',()=>enter(i),'hall h'+i)).join('')+'</div>';
 function desk(){
+ if(!S.journey.legacy&&S.journey.finished!==7)return window.islandStars();
  const folder=i=>{
    const f=files[i];
    const status=published.includes(i)?'已归档':count(i)===3?'待结案':count(i)+'/3 处批注';
@@ -259,7 +256,7 @@ function puzzle(i,k=steps[i],replay=false){
 const layouts=[[4,0,3,1,8,6,10,12,14,11],[0,4,2,8,5,3,11,10,12,14],[4,1,0,8,6,3,9,14,12,11],[0,2,3,8,4,9,6,10,12,11]];
 const fire='<rect x="-53" y="-90" width="106" height="90" rx="8" fill="#995239"/><rect x="-60" y="-96" width="120" height="13" rx="4" fill="#f5bc72"/><path d="M-38 0V-40A38 35 0 0 1 38-40V0" fill="#4c2b35"/><path fill="#ff993c" d="M-23-5Q-34-28-16-42L-12-29Q0-47 1-61Q39-18 20-5Z"/><path d="M-10-5Q-14-18 0-31L12-5" fill="#ffed80"/>';
 const fox='<svg viewBox="0 0 80 100"><ellipse cx="40" cy="91" rx="29" ry="7" fill="#68392644"/><path d="M19 90L27 53H53L62 90Z" fill="#234967" stroke="#543832" stroke-width="3"/><path d="M10 40L9 5L30 19Q40 15 50 19L71 5L70 40Q80 63 40 70Q0 63 10 40Z" fill="#e6813c" stroke="#753c30" stroke-width="3"/><path d="M10 47Q30 44 40 54Q52 44 70 47Q66 65 40 68Q16 65 10 47" fill="#fff5da"/><path d="M26 41v4M54 41v4M38 53h4" stroke="#402d2c" stroke-width="6" stroke-linecap="round"/><path d="M23 69Q40 76 57 69" stroke="#ffd575" stroke-width="8"/></svg>';
-function enter(h,focus=-1){
+function enter(h,focus=-1,route=null){
  const H=houses[h];if(!H)return desk();
  const {shell,art,point,group}=window.studyArt;
  const floor=layouts[h],at=j=>point(floor[j]);
@@ -273,10 +270,10 @@ function enter(h,focus=-1){
  const pin=(j)=>{let [x,y]=at(j);return b(seen.includes(id(h,j))?'✓':j+1,()=>walk(j),'pin'+(j===focus?' mark':''),'aria-label="查看'+H.labels[j]+'" style="left:'+(x/7.04+3.6)+'%;top:'+(y-9)/4.3+'%"')};
  const found=seen.filter(n=>Math.floor(n/10)===h).length;
  const html='<div class="archLabel">'+H.name+'　·　调查 '+found+'/10　·　'+(seals.includes(h)?'密印已解':'密印待解')+'</div><div class="islandroom"><svg viewBox="0 0 704 430" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3">'+svg+'</svg>'+H.labels.map((_,j)=>pin(j)).join('')+'<div class="walker">'+fox+'</div></div>'+
- '<div class="inspect" aria-live="polite">'+(focus>=0?'调查金色标记：'+H.labels[focus]:'点地板移动绵绵，点数字或物品名调查。集齐十条观察记录可获得 20 星币。')+'</div>'+
+ '<div class="inspect" aria-live="polite">'+(route?route.prompt:focus>=0?'调查金色标记：'+H.labels[focus]:'点地板移动绵绵，点数字或物品名调查。集齐十条观察记录可获得 20 星币。')+'</div>'+
  '<div class="objects">'+H.labels.map((l,j)=>btn((seen.includes(id(h,j))?'✓ ':j+1+' ')+l,()=>walk(j),focus===j?'ink':'pale')).join('')+'</div>'+
- row(btn('找'+H.host,()=>chat(H.host),'pale'),btn('解密印',()=>lock(h),'pale'),btn('案卷 '+count(state.active)+'/3',()=>book(state.active)));
- sheet(H.title,html,desk,h);
+ row(btn('找'+H.host,()=>chat(H.host),'pale'),btn('解密印',()=>lock(h),'pale'),route?btn('返回本章',route.back):btn('原著调查',()=>window.islandReadingDesk()));
+ sheet(H.title,html,route?.back||window.islandReadingDesk,h);
  const scene=document.querySelector('.islandroom'),pawn=scene.querySelector('.walker'),info=document.querySelector('.inspect');
  const move=(x,y)=>{pawn.style.left=x+'%';pawn.style.top=y+'%'};
  scene.onclick=e=>{if(e.target.closest('button'))return;const r=scene.getBoundingClientRect(),x=(e.clientX-r.x)/r.width*100,y=(e.clientY-r.y)/r.height*100;if(Math.abs(x-50)/45+Math.abs(y-66)/28<=1)move(x,y)};
@@ -286,7 +283,11 @@ function enter(h,focus=-1){
  if(isNew){seen.push(key);scene.querySelectorAll('.pin')[j].textContent='✓';document.querySelectorAll('.objects button')[j].textContent='✓ '+H.labels[j];const n=seen.filter(v=>Math.floor(v/10)===h).length;
  document.querySelector('.academy .archLabel').textContent=H.name+'　·　调查 '+n+'/10　·　'+(seals.includes(h)?'密印已解':'密印待解');
  if(n===10){give(20);toast('观察手册完成 · 星币 +20')}save()}
+ if(route?.inspect(j))return;
  const i=files.findIndex(f=>f.clues.some(c=>id(c[0],c[1])===key));
+ if(route||(!S.journey.legacy&&S.journey.finished!==7&&!(i===0&&(S.journey.started&8)))){
+  info.textContent=H.labels[j]+' · '+H.notes[j]+(route?'　'+route.prompt:'');return;
+ }
  info.replaceChildren();let t=document.createElement('b');t.textContent=H.labels[j]+'　';info.append(t,H.notes[j]);
  if(i>=0){
    activate(i);
@@ -296,7 +297,7 @@ function enter(h,focus=-1){
    link.onclick=()=>leaf(i,n);info.replaceChildren(link);
    if(focus===j)return leaf(i,n);
  }
- const last=document.querySelector('.academy .arow button:last-child');last.textContent='案卷 '+count(state.active)+'/3';
+
  }
 }
 function lock(h,pick=[],msg=''){
@@ -308,5 +309,5 @@ function lock(h,pick=[],msg=''){
  seals.push(h);friendship(H.host);give(30);lock(h);toast('学院密印 · 星币 +30 · 友好度 +1')
  },pick.includes(j)?'ink':'pale')).join('')+'</div><p>'+msg+'</p>')+row(btn('回到房间',()=>enter(h)),!done?btn('重新排列',()=>lock(h),'pale'):''),()=>enter(h),h)
 }
-commit();return {desk,enter,inquiry}
+return {desk,enter,inquiry,book,houses}
 };

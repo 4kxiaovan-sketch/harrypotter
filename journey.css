@@ -1,0 +1,68 @@
+#journey,#starmap{border:2px solid #ffe6ab;box-shadow:0 3px 0 #744e37,0 6px 16px #37242040;line-height:1.25}
+#journey{background:linear-gradient(118deg,#173849,#2e5c59);text-align:left;color:#fff6de;border-radius:22px;padding:9px 14px 9px 9px;gap:10px}
+#journey :is(small,strong,em){display:block}
+#journey small{font-size:12px;color:#eed5a4}
+#journey strong{font-size:17px;margin:3px 0}
+#journey em{font-weight:800;color:#ffdf87;font-size:13px;font-style:normal}
+.jmedal{display:grid;place-items:center;background:radial-gradient(circle at 45% 30%,#cf633e,#862b2f);border:3px double #ffd695;box-shadow:0 2px 0 #793b20;border-radius:50%;color:#fff1b0;font:700 22px Georgia;width:39px;aspect-ratio:1}
+#starmap{font-size:15px;min-height:42px;padding:7px 15px;background:#fff4d2;color:#433651;font-weight:850}
+#ui.boarding :is(#navmap,#dock,#money),#ui.tutorial :is(#music,#zone){display:none}
+.panel.journey{background:linear-gradient(118deg,#fff6db,#fcf3dc 60%,#fbe7bf);width:min(586px,100%);border:3px solid #ffecbb;box-shadow:0 0 0 4px #734d34,0 13px 40px #13233655}
+.journey>header{border-color:#daba83}
+.journey h2{color:#274649;letter-spacing:.05em}
+.panel.journey .content{padding:14px 20px 18px}
+.jbody{font-size:16px;line-height:1.6;color:#533720}
+.jbody p,.jbody details{margin:10px 0}
+.jbody details{background:#fae9c4;border:1px dashed #c99c5b;border-radius:14px;padding:11px 13px}
+.jbody summary{color:#804c27;font-weight:750;cursor:pointer}
+.jbody progress{display:block;margin-top:7px;width:100%;accent-color:#296758}
+.jlabel{color:#91572a;letter-spacing:.05em;font-size:14px;font-weight:800;margin:12px 0 7px}
+.jlabel:first-child{margin-top:0}
+.jtext,.jsay{background:#fffbef;padding:14px 16px;border-radius:15px;border:1px solid #ebd1a0;line-height:1.78;margin:10px 0}
+.jsay{display:flex;align-items:flex-start;gap:12px}
+.jsay .face{width:48px;height:48px;flex:none}
+.jsay b{color:#2b6e63}
+.jnote{font-size:14px;color:#7b5837}
+.jbtn{display:block;border-radius:15px;margin:9px 0;width:100%;min-height:46px;padding:10px 14px;font-size:15px;font-weight:780;line-height:1.4;background:#20665b;color:#fffce8;box-shadow:0 3px #114239}
+.jbtn.secondary,.jbtn.jword{color:#644628;background:#ffefc8;box-shadow:0 3px #dab879}
+.jbtn.jword{background:#deece4;color:#185449;box-shadow:0 2px #91b4a0;font-size:14px}
+.jrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.jrow .jbtn{flex:1 0 auto;max-width:100%;width:auto;margin:0;padding:9px 11px}
+.jbtn small,.jaward small{display:block;font-size:13px;font-weight:550}
+.jobjects{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.jobjects .collect{background:#39625a;color:#fff6d5;padding:12px 0}
+.jobjects .ico{display:block;width:40px;height:40px;margin:0 auto 7px}
+.jbody .ico{margin-right:4px}
+.arrival,.skybox,.jaward{background:linear-gradient(150deg,#192944,#245059);color:#ffedba;border:4px double #f1c67d;border-radius:20px;overflow:hidden}
+.arrival small{display:block;text-align:center;font-weight:800;letter-spacing:.18em;padding-top:12px}
+.arrival svg{display:block;width:100%;max-height:184px}
+.skybox{background:radial-gradient(ellipse at 75% 95%,#315f70,transparent 65%),radial-gradient(1px 1px at 12px 14px,#ffefaa9c,transparent),radial-gradient(1px 1px at 7px 7px,#fcf2c8,transparent),#172942;background-size:auto,33px 31px,57px 41px,auto}
+.skytitle,.skyfoot{display:flex;justify-content:space-between;padding:12px 15px;gap:5px;font-weight:800;font-size:15px}
+.skyfoot{font-size:14px;border-top:1px solid #ffe9b533}
+.skytrack{position:relative;height:160px;margin:0 3px}
+.skytrack svg{display:block;width:100%;height:100%}
+.jnode{position:absolute;transform:translate(-50%,-50%);width:44px;height:46px;display:grid;place-items:center;color:#ffe49d}
+.jnode span{font:700 16px Georgia;display:grid;place-items:center;border-radius:50%;width:34px;height:34px;background:#20374e;color:#bdc9d4;border:1px solid #8ca5bb}
+.jnode small{position:absolute;top:45px;font-size:13px;white-space:nowrap;color:#f5e9ca}
+.jnode.now span,.jnode.lit span{background:#875021;color:#ffea83;border:2px solid #ffeaa1;box-shadow:0 0 16px #ffc85a94;font-size:20px}
+.jnode.now span{background:#146559;box-shadow:0 0 0 5px #97f8eb30,0 0 16px #56e8d98a}
+.jlist,.jpuzzle{display:flex;align-items:center;gap:11px;text-align:left;padding:12px 14px;background:#fffaf0;color:#533b29;box-shadow:0 2px #e0c08b;border:1px solid #ecd5ae}
+.jlist i{font:italic bold 19px Georgia;color:#b06832}
+.jlist em,.jpuzzle b{margin-left:auto;color:#a3561d;font-style:normal;letter-spacing:.05em;flex:none}
+.jlist small{color:#886643;margin-top:3px}
+.jlist.closed{background:#f0e4cb;color:#806b56}
+.jlist.seen i,.jlist.seen em{color:#247466}
+.jprompt{border-radius:15px;background:#203f51;color:#fff1bf;padding:17px;font-size:18px;font-weight:800}
+.answerpiece{background:#fffaf0;color:#224f4d;border:1px solid #bbceaf;box-shadow:0 3px #93aa87}
+.jpuzzle{border-radius:12px;margin:6px 0;font-size:14px;padding:9px;box-shadow:none}
+.jpuzzle.hot{border-color:#c78324;background:#ffe4ac}
+.jpuzzle b{max-width:47%}
+.jaward{display:flex;justify-content:space-evenly;text-align:center;padding:16px}
+.jaward span{font-size:36px;color:#abc1c3;line-height:1.2}
+.jaward .lit{color:#ffdd83;text-shadow:0 0 16px #ffcf5080}
+@media(max-width:540px){.panel.journey .content{padding:10px 12px 14px}.jrow .jbtn{font-size:14px;padding:8px 9px}.jtext,.jsay{padding:11px 12px}.jlist{padding:10px;gap:8px}.skyfoot,.skytitle{padding:10px;font-size:13px}.jmedal{width:32px;font-size:18px}#journey{gap:7px;padding:6px 10px 6px 7px}#journey strong{font-size:15px}.jsay .face{width:39px;height:39px}.jnode small{font-size:12px}.jnode span{width:29px;height:29px}.skytrack{height:147px}}
+@media(max-height:520px){#journey small,.jmedal{display:none}#journey{padding:6px 12px}#journey strong{font-size:14px}#starmap{min-height:32px;font-size:13px;padding:3px 8px}.skytrack{height:122px}}
+.dial{display:flex;align-items:center;justify-content:space-evenly;color:#21544b;font:bold 28px Georgia}
+.dial svg{width:min(44%,168px)}
+.tracks{width:100%;max-height:185px;background:linear-gradient(#ffe9bc,#f5d696);border:2px solid #b78548;border-radius:16px}
+.redact.struck{background:#e4d8bc;color:#824739;text-decoration:line-through 3px solid #972f2b}
