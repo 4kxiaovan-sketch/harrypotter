@@ -12,7 +12,7 @@ const byId=Object.fromEntries(data.questions.map(q=>[q.id,q]));
 for(const c of data.chapters)for (const id of c.questionIds){const q=byId[id];if(q?.chapter!==c.id||(!q.freeChoice&&!q.options.includes(q.answer)))throw Error('题目与章节不匹配 '+id)}
 writeFileSync(path.join(root,'data/season.js'),'window.SEASON='+JSON.stringify(data)+';\n');
 const img=p=>'data:image/webp;base64,'+readFileSync(path.join(root,p)).toString('base64');
-let html=read('index.html').replaceAll('?v=3','').replaceAll('<script defer src=', '<script src=').replace('src="clips.js"','src="audio-data.js"');
+let html=read('index.html').replaceAll('?v=4','').replaceAll('<script defer src=', '<script src=').replace('src="clips.js"','src="audio-data.js"');
 html=html.replace(/<link rel="stylesheet" href="([^"]+)"\s*\/?>/g,(_,file)=>{
  let css=read(file);
  if(file==='style.css')css=css.replace(/url\("(assets\/[^"]+\.webp)"\)/g,(_,name)=>'url("'+img(name)+'")');

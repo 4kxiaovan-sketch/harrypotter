@@ -30,8 +30,8 @@ async function run(c){
     if(c.id==='M1'){await photo('item');await page.reload();await click('#quest');await openTask(c)}
     await button('去玩');await photo('game'+c.id);await solve(page,c.id);
     await button('继续故事');
-    if(c.id==='M6'){await button('花园找阿禾');await openTask(c)}
-   }else if(c.id==='M6'&&n===2){await button('去找泡泡');await openTask(c)}
+    if(c.id==='M6'){await button('花园找小谷子');await openTask(c)}
+   }else if(c.id==='M6'&&n===2){await button('去找白白');await openTask(c)}
    else if(n===ids.length-1){await button('收好这封信');await page.locator('.win').waitFor();if(c.id==='M7')await photo('final');await button('自由逛逛')}
    else await button('接着聊');
  }

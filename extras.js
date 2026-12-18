@@ -76,7 +76,7 @@
     // Blind tasting. The bean colour is intentionally unrelated to the flavour.
     function tasting(){
       const tastes=[['甜甜的','sweet','苹果味','“像刚摘的苹果，甜得我眯起眼！”'],['酸酸的','sour','柠檬味','“哇，酸得我把嘴都噘起来了！”'],['辣辣的','spicy','辣椒味','“舌尖热乎乎的，快给我一杯水！”']];
-      const prefs={木子:0,淼大爷:0,泡泡:1,阿禾:2};
+      const prefs={木子:0,淼大爷:0,白白:1,小谷子:2};
       const queue=shuffle(Object.keys(prefs)).slice(0,3),flavours=shuffle([0,1,2]),log=[];
       let round=0,mode='bag',taste,customer,colour;
       const bean=(c,x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-16-12C-40-2-14 29 12 12C35-1 20-24 6-15Q-3-10-16-12Z" fill="${c}" stroke="#91523f"/><path d="M-14-4q5 5 13 3" stroke="#fff" opacity=".74" stroke-width="5"/></g>`;
@@ -217,7 +217,7 @@
     }
     function photo(){
       const backgrounds=['灯会广场','暖阳花园','月影湖湾'];
-      let order=['木子','淼大爷','咕噜','阿禾','泡泡'],bg=0,selected=-1,mode='edit';
+      let order=['木子','淼大爷','咕噜','小谷子','白白'],bg=0,selected=-1,mode='edit';
       function render(){
         const edit=mode==='edit';
         const people=order.map((name,i)=>btn('who:'+i,face(name)+`<span>${name}</span>`,'person',`aria-label="${name}，第${i+1}位" aria-pressed="${i===selected}" ${edit?'':'disabled'}`)).join('');

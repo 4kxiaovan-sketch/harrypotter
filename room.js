@@ -10,6 +10,10 @@
   const pot='<path d="M-20-30h40L15-3Q0 5-15-3Z" fill="#da7956"/><rect x="-24" y="-35" width="48" height="9" rx="4" fill="#efa873"/><path d="M-12-21q-1 6 2 13" stroke="#ffcb9e" stroke-width="3"/>';
   const garden=group(0,-34,'<path d="M0 2-15-31m16 30 12-24M0 1V-42" stroke="#488b54" fill="none" stroke-width="3"/>'+group(0,-4,sprig)+group(-22,-27,flower,.8)+group(20,-23,flower,.78)+group(1,-44,flower))+pot;
   const art={
+    flight:'<ellipse rx="36" ry="11" fill="#975938"/><path d="M-25-5H25L19-19H-19Z" fill="#cc8053"/><path d="M0-19V-56" stroke="#bf8025" stroke-width="7"/><path fill="#fff2bc" d="M0-54Q-31-45-54-89Q-22-92 0-66Q28-92 54-89Q30-45 0-54Z"/><circle cy="-58" r="21" fill="#ffc14d"/>'+group(0,-58,star,.62),
+    lunar:'<ellipse rx="33" ry="10" fill="#895539"/><path d="M-21-2L-32-62M21-2L32-62" stroke="#87502e" stroke-width="7"/><ellipse cy="-54" rx="38" ry="50" fill="#e7ae50"/><ellipse cy="-54" rx="31" ry="42" fill="#92d5de"/><path d="M-15-50L9-77M-7-41L14-64" stroke="#fff" stroke-width="6"/>'+group(0,-99,star,.5),
+    hours:'<path fill="#d9f1ee" d="M-26-87Q-26-58 0-47Q26-36 26-6H-26Q-26-36 0-47Q26-58 26-87Z"/><path d="M-19-72H19L0-47V-26L21-9H-21L0-26V-47Z" fill="#f2b444"/><path d="M-31-86V-6M31-86V-6" stroke-width="6"/><ellipse cy="-87" rx="39" ry="9" fill="#cc814c"/><ellipse cy="-5" rx="39" ry="9" fill="#b77144"/>',
+
     pumpkin:'<g stroke="#ac562b"><ellipse cx="-25" cy="-21" rx="26" ry="23" fill="#dc7430"/><ellipse cx="25" cy="-21" rx="26" ry="23" fill="#e78230"/><ellipse cx="-13" cy="-21" rx="24" ry="28" fill="#f89738"/><ellipse cx="14" cy="-21" rx="24" ry="28" fill="#f89738"/><ellipse cy="-18" rx="17" ry="29" fill="#ffba4b"/><path d="M-46-22q3 11 15 8 5 9 15 6Q0 4 16-8q12 2 16-6 13 1 14-8" fill="none" stroke="#ffda8c" stroke-dasharray="3 4"/><path d="M-6-44Q-6-63 6-62L9-57Q2-54 4-45Z" fill="#6e9748" stroke="#4c753d"/><path d="M-3-46Q-13-66-31-54Q-22-38-3-46Z" fill="#7ca64b" stroke="#507442"/></g>',
     fern:'<g fill="none" stroke="#2e7556" stroke-width="3.2">'+[-57,-29,0,29,57].map((a,j)=>`<g transform="translate(0 -31) rotate(${a}) scale(${1-Math.abs(a)/220})"><path d="M0 0Q1-35 0-67"/><g fill="${j%2?'#76b560':'#4b9d6b'}" stroke-width="1.4">${repeat(4,k=>`<path transform="translate(0 ${-7-k*13}) scale(${1-.115*k})" d="M0 0Q-23-1-21-17Q-3-17 0-4Q9-22 22-18Q21-4 0 0Z"/>`)}<path d="M0-57Q-12-69 0-81Q10-68 0-57Z"/></g></g>`).join('')+'</g><path d="M-24-30h48L19-3Q0 6-19-3Z" fill="#fcefc6"/><rect x="-27" y="-35" width="54" height="9" rx="4" fill="#4a9c8d"/><path d="m-20-17 7 6 7-6 6 6 6-6 7 6 7-6" stroke="#4a9c8d" fill="none" stroke-width="4"/>',
     glow:'<circle cy="-41" r="49" fill="#fff28c" fill-opacity=".34" stroke="none"/><circle cy="-41" r="38" fill="#ffeb84" fill-opacity=".55" stroke="none"/><g stroke="#735337"><path d="M-21-64Q-28-106 0-106Q28-106 21-64" stroke-width="4" fill="none"/><rect x="-23" y="-68" width="46" height="59" rx="13" fill="#b9ece3" fill-opacity=".78"/><path d="M-28-64-12-80H12L28-64Z" fill="#388675"/><rect x="-12" y="-85" width="24" height="7" rx="3" fill="#e0a452"/><path d="M-23-14h46L29-4Q0 5-29-4Z" fill="#3a8b7c"/><path d="M-15-57v31" stroke="#fffdee" stroke-width="4"/><path d="M0-22Q-19-29 0-56Q20-30 0-22Z" fill="#ffad3c" stroke="#db7e28"/><ellipse cy="-32" rx="5" ry="8" fill="#fff8b8" stroke="none"/><path d="M-28-64V-15M28-64V-15" stroke-width="4"/></g>',
@@ -30,11 +34,11 @@
     ['shelf','书柜'],['table','圆桌'],['chair','沙发'],['plant','盆花'],['lamp','台灯'],['rug','花毯'],['chest','木箱'],['cushion','坐垫'],
     ['picture','星画',1],['orange','橘树',3],['magic','星灯',5],['globe','地球仪',8]
   ];
-  const market=[['pumpkin','南瓜坐垫'],['fern','窗边绿植'],['glow','玻璃风灯']];
+  const market=[['flight','飞翼奖杯'],['lunar','月光镜'],['hours','铜沙漏'],['pumpkin','南瓜坐垫'],['fern','窗边绿植'],['glow','玻璃风灯']];
   const titles=Object.fromEntries([...catalogue,...market].map(([key,title])=>[key,title]));
   // A miniature of the saved group photo in its actual left-to-right order.
   function wallPhoto(photo){
-    const people=['木子','淼大爷','咕噜','阿禾','泡泡'];
+    const people=['木子','淼大爷','咕噜','小谷子','白白'];
     const portraits=[
       '<circle r="12" fill="#b2542d"/><circle r="8.5" fill="#ffbe65"/>',
       '<circle r="10" fill="#477797"/><path d="M-9-5 0 2 9-5Q6 13-6 7Z" fill="#fff1cf"/><path d="M-3 2h6L0 6Z" fill="#d99643"/>',
@@ -66,6 +70,7 @@
       <path d="M33 75 123 65 159 244 55 236Z" fill="#ffffce" opacity=".28"/>
     </g>`;
   const point=i=>[352+(i%4-Math.floor(i/4))*79.5,196.5+(i%4+Math.floor(i/4))*30.55];
+  window.studyArt={shell,art,point,group};
   const furnished=(id,p)=>group(...point(p),`<ellipse cy="2" rx="45" ry="15" fill="#77492a" opacity=".19"/>${art[id]}`);
   window.openRoom=function(root,api){
     const u=Math.max(0,Math.min(8,Number(api.unlocked)||0));

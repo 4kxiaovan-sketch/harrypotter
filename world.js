@@ -38,7 +38,7 @@ window.startIsland=function(opt){
  }
  const shadowMat=new T.MeshBasicMaterial({map:diskTexture(),transparent:true,depthWrite:false});
  function shade(g,x,z,w,d,y=.047){let m=new T.Mesh(geo.flat,shadowMat);m.rotation.x=-PI/2;m.scale.set(w,d,1);m.position.set(x,y,z);g.add(m);return m}
- const houses=[['post',-1,-3.72,'雾铃邮局','咕噜'],['home',-10.5,-1.05,'我的小屋','家'],['lion',-13,-12,'格兰芬多 · 飞行坡','木子'],['eagle',12.1,-12.4,'拉文克劳 · 观星塔','淼大爷'],['badger',-13.6,7,'赫奇帕奇 · 暖阳花园','阿禾'],['snake',12.6,7.2,'斯莱特林 · 月影湖湾','泡泡'],['train',-.7,12.2,'南岸车站','车站']];
+ const houses=[['post',-1,-3.72,'雾铃邮局','咕噜'],['home',-10.5,-1.05,'我的小屋','家'],['lion',-13,-12,'格兰芬多 · 飞行坡','木子'],['eagle',12.1,-12.4,'拉文克劳 · 观星塔','淼大爷'],['badger',-13.6,7,'赫奇帕奇 · 暖阳花园','小谷子'],['snake',12.6,7.2,'斯莱特林 · 月影湖湾','白白'],['train',-.7,12.2,'南岸车站','车站']];
  const paths=[
  [[-19,1.7],[-14,1.7],[-9,2.5],[-5.8,1.65],[0,1.55],[5,1.7],[8,1.7],[13,1.4],[18.7,2.4]],
  [[-1,-2],[-1,2],[.1,5],[0,8],[-4.6,11],[-4.6,14.25],[.2,15],[5,14.4],[6.8,12.9]],
@@ -272,7 +272,7 @@ window.startIsland=function(opt){
   return {g,shadow}
  }
  const pos=S.position||[-.53,2.68],player=actor('绵绵',pos[0],pos[1],true);
- actor('咕噜',1.13,1.69);actor('木子',-12.06,-8.32);actor('淼大爷',11.85,-8.26);actor('泡泡',11.85,10.61);actor('阿禾',-12.73,10.64);
+ actor('咕噜',1.13,1.69);actor('木子',-12.06,-8.32);actor('淼大爷',11.85,-8.26);actor('白白',11.85,10.61);actor('小谷子',-12.73,10.64);
  player.g.rotation.y=-.24;
  const P=player.g.position, keys=new Set(), cameraPos=new T.Vector3(P.x,0,P.z-2.28);
  let path=[], destination=null,joy=null,auto=false,waiting=0,lastZone='',lastNear=null,runKey=false,first=true;

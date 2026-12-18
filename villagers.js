@@ -150,7 +150,7 @@
 
   window.makeVillager=function(name) {
     const bunny=name==='咕噜', lion=name==='木子', eagle=name==='淼大爷';
-    const badger=name==='阿禾', snake=name==='泡泡';
+    const badger=name==='小谷子', snake=name==='白白';
     const fox=!(bunny||lion||eagle||badger||snake), post=fox||bunny;
     const fur=fox?0xef672b:bunny?0xc48658:lion?0xffab3f:eagle?0xfff2d9:badger?0xffe9c8:0x8ece64;
     const uniform=post?teal:lion?0xb52632:eagle?0x344b97:badger?0xffb829:0x177962;
@@ -266,7 +266,16 @@
         ball(ear,badger?0x986659:0xfd9170,0,.042,.112,.071,.078,.024);
       }
     }
-    if (post) cap(skull);
+    if (bunny) cap(skull);
+    if (fox || eagle) {
+      const hat=group(skull,0,.335,0);hat.rotation.z=fox?-.1:.15;
+      const wool=fox?0x21445a:0x273766;
+      ball(hat,wool,0,0,0,.412,.051,.382);
+      sweep(hat,wool,[[0,0,0,.299],[0,.132,0,.223],[.04,.294,0,.128],[.134,.391,0,.063],[.243,.363,.03,.004]],18,12);
+      ball(hat,gold,0,.069,0,.275,.038,.272);
+      ball(hat,brass,0,.095,.249,.07,.07,.018);
+      ball(hat,fox?0x43baa0:0x78abff,0,.098,.269,.047,.047,.019);
+    }
     if (badger) strawHat(skull);
 
     if(!snake) {
