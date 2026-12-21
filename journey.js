@@ -1,10 +1,10 @@
 // Campaign state lives alongside the post office and reading archives in the v1 save.
-window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,refresh,journal,room}){
+window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,refresh,journal,room,guidePath}){
  const chapters=window.volumeOne, $=s=>document.querySelector(s);
  const raw=S.journey||{},num=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m?v:0;
  const introWords='mailbox 信箱|key 钥匙|remember 记得';
  const state=S.journey={
-  played:num(raw.played,127),legacy:saved&&(!S.journey||!!raw.legacy),nudges:raw.nudges!==false,intro:num(raw.intro,7),opened:num(raw.opened,3),
+  coaching:raw.coaching!==false,played:num(raw.played,127),legacy:saved&&(!S.journey||!!raw.legacy),nudges:raw.nudges!==false,intro:num(raw.intro,7),opened:num(raw.opened,3),
   finished:num(raw.finished,7),mode:num(raw.mode,2),tracking:num(raw.tracking,6),
   found:chapters.map((_,i)=>num(raw.found?.[i],31)),hidden:num(raw.hidden,127),
   locks:chapters.map((c,i)=>num(raw.locks?.[i],c.answers.length)),
@@ -40,24 +40,39 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  function update(){if(level()>=5)grant("jdesk");if(known()>=10)grant("jquill");if(known()>=25)grant("jink");save();sync();refresh()}
  function grant(key){if(!S.decor.includes(key))S.decor.push(key)}
  function say(who,s){return '<div class="jsay">'+face(who)+'<div><b>'+who+'</b><br>'+s+'</div></div>'}
- function setIntro(n){state.intro=n;update()}
+ function setIntro(n){state.intro=n;interact();update()}
+ const lessons=['下车','找信','收信','送信','寻物','推理','点星'];
+ function steps(n){
+  return '<div class="lesson"><b>序章 · '+lessons[n]+'</b><span aria-hidden="true">'+lessons.slice(1).map((_,j)=>'<i class="'+(j<n-1?'past':j===n-1?'here':'')+'"></i>').join('')+'</span>'+n+' / 6</div>';
+ }
+ function deliveryTip(){
+  return steps(3)+'<div class="deliveryNote">'+face('咕噜')+'<span>咕噜在邮局等你。点下方的<b>入学信</b>，绵绵就会自己走过去。</span></div>';
+ }
+ function coachOptions(back){
+  if(state.intro>=7)return b('回顾序章与操作'+icon('arrow'),revisit,'listrow');
+  return b('脚印与停留提示 · '+(state.coaching?'开':'关'),()=>{state.coaching=!state.coaching;update();back()},'listrow')+
+   (state.intro<6?b('跳过序章',()=>paper('直接开始第一章？',text('可以在星图里回顾序章。跳过不会领取序章的星币和相框。')+
+    button('继续序章',intro)+alt('跳过并打开星图',()=>{setIntro(7);starsPage()}),back),'listrow'):'');
+ }
  function welcome(){
   paper('迟到的入学信','<div class="arrival"><small>南岸车站　·　序章</small>'+
-   '<svg viewBox="0 0 320 122" aria-hidden="true"><circle cx="252" cy="36" r="28" fill="#ffe3a3"/><path fill="#467775" d="M0 84L40 39L75 72L143 12L235 85L280 50L320 76V122H0Z"/><path fill="#275055" d="M0 50L97 90L170 54L232 93L320 64V122H0Z"/><path fill="#dfb478" d="M0 108H320V114H0Z"/><g fill="#fae6c3"><circle cx="207" cy="29" r="7"/><circle cx="192" cy="21" r="10"/><circle cx="173" cy="15" r="12"/></g><g stroke="#472e26" stroke-width="3"><path fill="#c15336" d="M14 49H99V97H14ZM105 40H162V97H105ZM162 61H229Q252 62 252 97H162Z"/><path d="M202 61V42H195V36H226V42H220V61M101 38H166V45H101Z" fill="#d7a453"/><path d="M23 59H40V78H23ZM49 59H65V78H49ZM74 59H90V78H74ZM117 53H150V76H117Z" fill="#ffe6a1"/>'+[31,80,125,160,196,232].map(x=>'<circle cx="'+x+'" cy="97" r="11" fill="#433d3e"/><circle cx="'+x+'" cy="97" r="5" fill="#eac07f"/>').join('')+'</g></svg></div>'+
-   text('列车缓缓停下。绵绵隔着车窗，望见一座停在十二点的钟。站台边，一封封了金色火漆的信正轻轻发光。')+
-   button('走下列车',()=>{setIntro(1);close();toast('点发光的信封，或点左上角的指引。')})+
-   alt('已熟悉操作，跳过序章',()=>{setIntro(7);starsPage()} )+note('单人冒险 · 自动保存。跳过后可从星图重读。'));
+   '<svg viewBox="0 0 320 122" aria-hidden="true"><circle cx="252" cy="36" r="28" fill="#ffe3a3"/><path fill="#467775" d="M0 84L40 39L75 72L143 12L235 85L280 50L320 76V122H0Z"/><path fill="#275055" d="M0 50L97 90L170 54L232 93L320 64V122H0Z"/><path fill="#dfb478" d="M0 108H320V114H0Z"/><g class="steam" fill="#fae6c3"><circle cx="207" cy="29" r="7"/><circle cx="192" cy="21" r="10"/><circle cx="173" cy="15" r="12"/></g><g class="arriving" stroke="#472e26" stroke-width="3"><path fill="#c15336" d="M14 49H99V97H14ZM105 40H162V97H105ZM162 61H229Q252 62 252 97H162Z"/><path d="M202 61V42H195V36H226V42H220V61M101 38H166V45H101Z" fill="#d7a453"/><path d="M23 59H40V78H23ZM49 59H65V78H49ZM74 59H90V78H74ZM117 53H150V76H117Z" fill="#ffe6a1"/>'+[31,80,125,160,196,232].map(x=>'<circle cx="'+x+'" cy="97" r="11" fill="#433d3e"/><circle cx="'+x+'" cy="97" r="5" fill="#eac07f"/>').join('')+'</g></svg></div>'+
+   text('列车缓缓停下。绵绵隔着车窗，望见一座停在十二点的钟。站台边，一封盖着红色火漆的信正上下飘动。')+
+   button('走下列车',()=>{setIntro(1);close()})+
+   alt('已熟悉操作，跳过序章',()=>{setIntro(7);starsPage()} )+note('跳过可从星图回看，但不领取序章奖励。'));
  }
  function letter(){
-  paper('写给绵绵的信',label('南岸车站　/　失物 01')+text('亲爱的绵绵：<br>如果你读到了这封信，雾铃岛就还有希望。请找邮局的咕噜。记住，有些东西即使被遗忘，也依然真实地存在过。<br>—— 一位老朋友')+
-   row(...dictionary[0].map(speak))+button('收入背包，看看信件',()=>{setIntro(3);bag()}));
+  paper('写给绵绵的信',steps(2)+'<div class="jtext unfold">亲爱的绵绵：<br>如果你读到了这封信，雾铃岛就还有希望。请找<b>邮局的咕噜</b>。记住，有些东西即使被遗忘，也依然真实地存在过。<br>—— 一位老朋友</div>'+
+   button(icon('bag')+' 收入背包，看看信件',()=>{sfx('good');setIntro(3);bag()})+
+   note('想听听英文吗？点词语就能听，不影响送信。')+row(...dictionary[0].map(speak)));
  }
  function bagEntry(){
   if(state.intro<2)return '';
-  return b(icon('mail')+'<b>入学信</b><small>'+(state.intro===3?'去找咕噜':'重读')+'</small>',()=>state.intro===3?travel('咕噜'):revisit(),'slot');
+  if(state.intro===2)return b(icon('mail')+'<b>入学信</b><small>继续读信</small>',letter,'slot delivery');
+  return b(icon('mail')+'<b>入学信</b><small>'+(state.intro===3?'去找咕噜':'重读')+'</small>',()=>state.intro===3?travel('咕噜'):revisit(),state.intro===3?'slot delivery':'slot');
  }
  function revisit(){
-  paper('序章回忆',text('绵绵从南岸车站的信封中得知，要去找咕噜。两人才发现，信件明明寄到了，记录里却写着“从未寄出”。')+
+  paper('序章回忆',text('点地面走动，点左上角任务卡自动带路。进屋后点数字或物品名调查，找到三条必要证据就能推理。')+text('绵绵从南岸车站的信封中得知，要去找咕噜。两人才发现，信件明明寄到了，记录里却写着“从未寄出”。')+
     row(...dictionary[0].map(speak))+alt('体验邮局寻物',()=>office(true,0))+button('回到星图',starsPage));
  }
  function office(replay=false,mask=state.opened,msg=''){
@@ -66,33 +81,37 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
     if(mask!==3)return office(replay,mask,'箱盖有两个凹槽，一方一圆。再检查一下书桌和信件柜。');
     return unlock(replay);
    }
+   if(!(mask&bit(n)))sfx("good");
    mask|=bit(n);if(!replay){state.opened=mask;update()}
    office(replay,mask,n?'一把黄铜钥匙挂在信封后面。':'桌上有张空白照片，背面写着“七卷”。');
   };
-  paper('咕噜的邮局',say('咕噜','我居然记得你的名字，却想不起是谁寄了信。帮我找找书桌和柜子里的东西，再打开旧箱子吧。')+
-   '<div class="jobjects">'+['书桌','信件柜','旧行李箱'].map((n,j)=>button(icon(['book','mail','bag'][j])+n+'<small>'+(mask&bit(j)?'✓ 已调查':'查看')+'</small>',()=>inspect(j),'collect')).join('')+'</div>'+
-   text(msg||'点上面三个物件，调查邮局。')+note('已发现 '+pop(mask)+'/2　'+(mask&1?'空白照片　':'')+(mask&2?'黄铜钥匙':'')),replay?revisit:null);
+  const nextItem=!(mask&1)?0:!(mask&2)?1:2;
+  const hint=['先点书桌或信件柜，找两件开箱用的东西。','再点信件柜，看看信封后面。','再点书桌，看看桌上有什么。','两件都找到了！点旧行李箱试试。'][mask];
+  paper('咕噜的邮局',(replay?'':steps(4))+say('咕噜','绵绵，你的信到了！可我想不起是谁寄的了。线索也许就在那只旧箱子里。')+
+   '<div class="jobjects">'+['书桌','信件柜','旧行李箱'].map((n,j)=>button(icon(['book','mail','bag'][j])+n+'<small>'+(mask&bit(j)?'✓ 已调查':j===2?(mask===3?'打开':'还锁着'):'查看')+'</small>',()=>inspect(j),'collect'+(mask&bit(j)?' checked':j===nextItem&&state.coaching?' suggested':''))).join('')+'</div>'+
+   '<div class="findings" aria-live="polite">'+['空白照片','黄铜钥匙'].map((item,j)=>'<span class="'+(mask&bit(j)?'found':'')+'">'+(mask&bit(j)?icon(j?'key':'photo')+item:'？ 未发现')+'</span>').join('')+'</div>'+
+   '<div class="jtext">'+(msg?msg+'<br>':'')+'<b>'+hint+'</b></div>',replay?revisit:null);
  }
  function unlock(replay){
-  paper('行李箱的锁',text('照片放进方形凹槽，露出一个小小的锁孔。还有哪件东西能帮你打开箱子？')+
+  paper('行李箱的锁',(replay?'':steps(4))+text('照片放进方形凹槽，露出一个小小的锁孔。还有哪件东西能帮你打开箱子？')+
    row(...['信封','钥匙','苹果'].map((n,j)=>alt(icon(['mail','key','apple'][j])+n,()=>{
     if(j!==1)return toast('锁孔里有细细的齿纹，再找找看。');
     if(!replay)setIntro(5);introNote(replay)
    }))),()=>office(replay,3));
  }
  function introNote(replay=false){
-  paper('修复第一行字',text('箱底藏着一颗暗淡的星星。星星下面压着一行错字：“魔法学校从未给哈利寄过信。”')+
+  paper('修复第一行字',(replay?'':steps(5))+text('箱底藏着一颗暗淡的星星。星星下面压着一行错字：“魔法学校从未给哈利寄过信。”')+
    note('《魔法石》第 3 章 · 阅读摘记')+text('信封上的地址跟着收信人改变。德思礼一家一再搬家，也一再阻止哈利拆信。')+
    say('咕噜','没有读到，和没有寄出，是一回事吗？')+
    button('寄过信，但有人阻拦',()=>{
     if(replay)return revisit();
     if(state.intro!==5)return;
     S.coins+=30;grant('arrival');setIntro(6);sfx('good');firstLight()
-   })+alt('没有读到，所以没有寄出',()=>toast('那些不断变化的地址，写在什么东西上？')));
+   })+alt('没有读到，所以没有寄出',()=>{toast('那些不断变化的地址，写在什么东西上？');$('.jbody .jnote + .jtext').classList.add('underlined')}));
  }
  function firstLight(){
-  paper('第一颗星亮了',label('序章完成　✦　星币 +30　·　星光相框')+text('七本书里，只有第一卷亮了起来。空白照片上，咕噜怀里渐渐浮现出三封没有名字的信。')+
-   note('第一颗星点亮后就能前进。探索与秘密两颗星可以日后补齐。')+
+  paper('第一颗星亮了',steps(6)+'<div class="skybox firstLight"><div aria-hidden="true">✧　<span>★</span>　✧</div>序章完成　·　星币 +30　·　星光相框</div>'+text('空白照片上，咕噜怀里渐渐浮现出三封没有名字的信。谁才是收信人？')+
+   note('点星图里的「信件」开始第一章。每章收齐 3 条必要证据就能推理，探索和秘密可以以后再补。')+
    button('打开魔法星图',()=>{setIntro(7);starsPage()}));
  }
  let walking=null;
@@ -110,12 +129,62 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  function intercept(a){
   if(a.id==='arrival'){setIntro(2);letter();return true}
   if(state.intro===1&&a.id==='train'){travel('arrival');return true}
-  if(state.intro===3&&a.id==='咕噜'){setIntro(4);office();return true}
-  if(state.intro===4&&a.id==='post'){office();return true}
+  if(state.intro===3&&(a.id==='咕噜'||a.id==='post')){setIntro(4);office();return true}
+  if(state.intro===4&&(a.id==='post'||a.id==='咕噜')){office();return true}
   const walk=walking;walking=null;
   if(walk?.bell&&a.id===walk.to){chime();toast("钟楼恢复了走时，第一卷已点亮。");return true}
   if(walk&&a.id===walk.to){visit(walk.i,walk.j);return true}
   return false;
+ }
+ const ui=$('#ui');
+ const cue=document.createElement('button'),trail=document.createElement('div');
+ cue.id='coach';cue.hidden=true;cue.onclick=follow;cue.setAttribute('aria-live','polite');
+ trail.id='pawTrail';trail.setAttribute('aria-hidden','true');
+ ui.prepend(trail);$('#guidance').before(cue);
+ // Place a handful of steps on the projected route, including around corners.
+ function paws(){
+  const points=guidePath();
+  let prev=points[0],count=0,space=24,html='';
+  for(const end of points.slice(1)){
+   const dx=end.x-prev.x,dy=end.y-prev.y,len=Math.hypot(dx,dy);
+   if(!len)continue;
+   const angle=Math.atan2(dy,dx);
+   while(space<len-5&&count<7){
+    const side=count%2?4:-4;
+    const x=prev.x+(dx*space-dy*side)/len,y=prev.y+(dy*space+dx*side)/len;
+    html+='<svg viewBox="0 0 24 24" style="left:'+x+'px;top:'+y+'px;rotate:'+(angle+Math.PI/2)+'rad;animation-delay:'+count*.2+'s"><ellipse cx="12" cy="16" rx="7" ry="5"/><circle cx="5" cy="8" r="2.7"/><circle cx="12" cy="5" r="2.7"/><circle cx="19" cy="8" r="2.7"/></svg>';
+    count++;space+=26;
+   }
+   space=Math.max(0,space-len);prev=end;
+   if(count>=7)break;
+  }
+  trail.innerHTML=html;
+ }
+ let cueKey='';
+ function coach(o){
+  const n=state.intro;
+  if(o.moving||o.auto)interact();
+  const wait=state.coaching?Date.now()-lastTouch:0;
+  const tier=wait>=60000?4:wait>=30000?3:wait>=15000?2:wait>=5000?1:0;
+  const visible=!$('#questPin').hidden;
+  const key=[n,tier,o.auto,o.moving,visible,state.coaching].join('/');
+  if(key===cueKey)return;
+  cueKey=key;
+  const travelStep=n===1||n===3;
+  const idle=!o.auto&&!o.moving;
+  ui.classList.toggle('prompting',idle&&tier>=1);
+  ui.classList.toggle('pointing',idle&&tier>=2);
+  trail.replaceChildren();
+  if(idle&&travelStep&&tier>=2)paws();
+  cue.hidden=!idle;
+  if(!idle)return;
+  let hint=['从车站开始你的冒险','点地面走动，点信封拾取','读完信，把它放进背包','点左上角任务卡也能带路','接着找开箱的物件','根据阅读摘记改正错字','打开星图，开始第一章'][n];
+  if(travelStep&&!visible)hint='目标在画面外，点这里自动带路';
+  if(travelStep&&tier>=2)hint=visible?'点感叹号，绵绵会走过去':'跟着脚印走，或点这里带路';
+  if(tier>=3)hint=['绵绵还在车厢里','绵绵：站台边有一封信！','收好信才能交给咕噜','咕噜：我在邮局门前等你','咕噜：箱盖上有两个凹槽','再读一次信封上的地址','第一封委托在星图里'][n];
+  if(travelStep&&tier===4)hint='想看示范吗？点这里让绵绵走过去';
+  const title=['走下列车','捡起入学信','继续读信','去找咕噜','返回邮局调查','继续推理','点亮星图'][n];
+  cue.innerHTML=(n===3||n===4?face('咕噜'):icon(n<3?'mail':'book'))+'<span><small>'+hint+'</small><strong>'+title+'　›</strong></span>';
  }
  const destinations=['找入学信','打开入学信','去找咕噜','调查邮局','修复错字','点亮星图'];
  function next(i){return [0,1,2].find(j=>!found(i,j))}
@@ -137,11 +206,14 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  function hud(){
   const i=state.finished,n=state.intro,c=chapters[i],j=next(i);
   const objective=n<7?(n===0?'开始冒险':destinations[n-1]):!c?'回看星图':!(state.started&bit(i))?'读委托信':j===undefined?'开始推理':state.mode===2?'调查下一处':house[c.clues[j][0]].title;
-  $('#journey').innerHTML='<span class="jmedal">'+(n<7?'✉':i===7?'✦':i+1)+'</span><span><small>'+(n<7?'序章 · 南岸车站':i===7?'第一卷 · 已修复':'第一卷　线索 '+progress(i)+'/6')+'</small><strong>'+(n<7?'迟到的入学信':c?.name||'钟声再次响起')+'</strong><em>'+objective+'　›</em></span>';
+  $('#journey').innerHTML='<span class="jmedal">'+(n<7?'✉':i===7?'✦':i+1)+'</span><span><small>'+(n<7?'序章 · '+(n?lessons[n]+' '+n+'/6':'南岸车站'):i===7?'第一卷 · 已修复':'第一卷　线索 '+progress(i)+'/6')+'</small><strong>'+(n<7?'迟到的入学信':c?.name||'钟声再次响起')+'</strong><em>'+objective+'　›</em></span>';
   $('#starmap').innerHTML='✧ 星图　'+allStars()+'/21';
   $('#starmap').hidden=n<6;
   $('#ui').classList.toggle('boarding',n<3&&!state.legacy);
-  $('#ui').classList.toggle('tutorial',n<7&&!state.legacy);
+  ui.classList.toggle('tutorial',n<7&&!state.legacy);
+  if(n>=7){
+   cue.hidden=true;trail.replaceChildren();ui.classList.remove('prompting','pointing');
+  }
   $('#questPin').setAttribute('aria-label','继续调查 · '+objective)
  }
  const constellation=[[10,62],[22,31],[36,52],[49,22],[62,53],[76,33],[89,60]];
@@ -153,7 +225,7 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
   const sky='<div class="skybox"><div class="skytitle">第一卷　·　消失的守护者 <strong>'+Math.round(i/7*100)+'%</strong></div><div class="skytrack"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="'+constellation.join(' ')+'" fill="none" stroke="#aec5bf77" stroke-dasharray="2 2"/><polyline points="'+constellation.slice(0,i+1).join(' ')+'" fill="none" stroke="#ffd884"/></svg>'+dots+'</div><div class="skyfoot"><span>剧情 '+i+'/7</span><span>线索 '+total+'/42</span><span>★ '+allStars()+'/21</span></div></div>';
   const list=chapters.map((c,j)=>button('<i>0'+(j+1)+'</i><span>'+c.name+'<small>'+(j>i?'完成前章开启':done(j)?'已结案 · 线索 '+progress(j)+'/6':'调查中 · 线索 '+progress(j)+'/6')+'</small></span><em>'+starText(j)+'</em>',()=>chapter(j),'jlist '+(j>i?'closed':''))).join('');
   const later=['会说谎的文字','被重复的昨天','被安排好的胜利','无人相信的真相','被篡改的记忆','最后一位管理员'];
-  paper('魔法星图',sky+row(alt('Lv.'+level()+' '+title(),profile),alt('词典 '+known()+' / 38',lexicon),alt(difficulty[state.mode],modeMenu))+
+  paper('魔法星图',sky+(!state.started?'<div class="firstHint">点「信件」星点，接下第一封委托。</div>':'')+row(alt('Lv.'+level()+' '+title(),profile),alt('词典 '+known()+' / 38',lexicon),alt(difficulty[state.mode],modeMenu))+
    (i===7?text('第一卷已修复。南岸钟楼重新走时，空白日记留下了第一句话。后六卷为预告。'):button('继续 · '+chapters[i].name,()=>chapter(i)))+
    label('点星点或章节，重访未完成的调查')+list+
    '<details><summary>后六卷 · 预告</summary>'+later.map((n,j)=>note('卷'+(j+2)+'　'+n+'　·　待开放')).join('')+'</details>'+
@@ -161,13 +233,14 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  }
  let lastTouch=Date.now();
  const interact=()=>{lastTouch=Date.now()};
- document.addEventListener('pointerdown',interact,{passive:true});
+ document.addEventListener('pointerdown',e=>{if(!cue.contains(e.target))interact()},{passive:true});
  document.addEventListener('keydown',interact);
+ document.addEventListener('visibilitychange',interact);
+ window.addEventListener('resize',interact);
  setInterval(()=>{
-  if(!state.nudges||state.mode!==0||document.hidden||document.body.dataset.mode||Date.now()-lastTouch<60000)return;
+  if(state.intro<7||!state.nudges||state.mode!==0||document.hidden||document.body.dataset.mode||Date.now()-lastTouch<60000)return;
   const i=state.finished,j=next(i);
-  if(state.intro<7)toast('点左上角「迟到的入学信」就能继续。');
-  else if(i<7)toast(j===undefined?'证据收齐了，点左上角开始推理。':'咕噜提醒你：去'+house[chapters[i].clues[j][0]].title+'看看吧。');
+  if(i<7)toast(j===undefined?'证据收齐了，点左上角开始推理。':'咕噜提醒你：去'+house[chapters[i].clues[j][0]].title+'看看吧。');
   lastTouch=Date.now()
  },10000);
  function modeMenu(){
@@ -201,6 +274,7 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
   const main=done(i)?button('重读结案与奖励',()=>result(i)):core(i)?button('开始推理 · '+c.trial,()=>trial(i)):'';
   paper(c.name,label('第一卷　/　0'+(i+1)+'　　'+starText(i)+'　线索 '+progress(i)+'/6')+
    say(c.who,c.start)+
+   (i===0&&!state.found[0]&&state.mode===0?'<div class="firstHint">点下面任意一条必要证据，绵绵会带你去现场。进屋后点金色数字调查。</div>':'')+
    '<details class="origin"><summary>原著对照　·　'+c.ref+'</summary>'+text(c.motif)+(i===3?alt('精读原著扫帚案',()=>academy.book(0)):'')+'</details>'+
    main+(done(2)&&!done(i)?alt('秘密地图 · 快速调查',()=>routeBook(i)):'')+(done(i)&&i>0&&i<6?alt('重玩现场验证',()=>field(i)):'')+label('必要证据　'+pop(state.found[i]&7)+'/3')+clueButtons.slice(0,3).join('')+
    label('自由探索　'+pop(state.found[i]&24)+'/2　·　不影响结案')+clueButtons.slice(3).join('')+
@@ -246,6 +320,7 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
   if(fresh){state.found[i]|=bit(j);S.coins+=5;sfx('good');update()}
   const nextIndex=next(i);
   paper(title,label(house[h].title+'　/　'+house[h].labels[n]+(fresh?'　·　星币 +5':''))+
+   (i===0&&fresh&&pop(state.found[0])===1?'<div class="firstHint">第一条线索已记入手册！点「继续寻找」去下一处，英文可以选听。</div>':'')+
    text(info)+speak(dictionary[i+1][j])+note('调查记录 '+progress(i)+'/6　　必要证据 '+pop(state.found[i]&7)+'/3')+
    (nextIndex!==undefined?button('继续寻找 · '+c.clues[nextIndex][2],()=>goFind(i,nextIndex)):!done(i)?button('开始推理',()=>trial(i)):'')+
    row(alt('查看本章',()=>chapter(i)),alt('继续翻找',()=>visit(i,j))),()=>chapter(i))
@@ -377,5 +452,5 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  }
 
  $('#journey').onclick=follow;$('#starmap').onclick=starsPage;
- return {intercept,explore,hud,follow,target,starsPage,reading,bagEntry,level,ready(){save();if(state.intro===0)welcome()},update}
+ return {intercept,explore,hud,coach,coachOptions,deliveryTip,follow,target,starsPage,reading,bagEntry,level,ready(){save();if([0,2,4,5,6].includes(state.intro))intro();else if(state.intro===3)bag()},update}
 };

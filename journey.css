@@ -66,3 +66,85 @@
 .dial svg{width:min(44%,168px)}
 .tracks{width:100%;max-height:185px;background:linear-gradient(#ffe9bc,#f5d696);border:2px solid #b78548;border-radius:16px}
 .redact.struck{background:#e4d8bc;color:#824739;text-decoration:line-through 3px solid #972f2b}
+
+/* The station guide uses the same parchment, ink and brass as the chapter map. */
+.lesson{display:flex;align-items:center;gap:12px;margin:6px 0 12px;color:#815124;font-size:14px;font-weight:800}
+.lesson span{display:flex;flex:1;gap:4px}
+.lesson i{flex:1;height:6px;border-radius:6px;background:#ebd8af}
+.lesson i.past{background:#2c8271}
+.lesson i.here{background:#d98b2e}
+#coach{display:flex;align-items:center;justify-content:center;text-align:left;gap:12px;width:max-content;max-width:min(355px,92vw);background:linear-gradient(116deg,#fffbee,#fff0c6);border:2px solid #f9cb73;border-radius:23px;padding:10px 20px 10px 13px;box-shadow:0 4px #89603d,0 9px 16px #37242038}
+#coach small,#coach strong{display:block}
+#coach strong{color:#15594d;font-size:17px}
+#coach small{font-size:13px;color:#72502b}
+#coach :is(.ico,.face),.deliveryNote .face{width:40px;height:40px;flex:none}
+#ui.tutorial #coach:not([hidden]) + #guidance{display:none}
+#ui.boarding #playbar{bottom:max(8%,calc(env(safe-area-inset-bottom) + 16px))}
+#ui.tutorial #questPin{width:44px;height:44px;margin:-44px 0 0 -22px}
+#ui.tutorial #questPin span{pointer-events:none;width:44px;height:44px;left:0}
+#ui.tutorial #questPin span:after{left:13px}
+#ui.prompting #questPin span,#ui.pointing #journey{box-shadow:0 0 0 5px #ffdb77aa,0 0 21px 9px #ffef95}
+#ui.pointing #questPin:before{pointer-events:none;content:"";position:absolute;left:-4px;top:-7px;width:46px;height:46px;border:3px solid #fff7bc;border-radius:50%}
+#pawTrail{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#pawTrail svg{position:absolute;translate:-50% -50%;width:20px;height:20px;fill:#ffef8c;stroke:#8d5321;stroke-width:1.3;filter:drop-shadow(0 1px 2px #88582b77)}
+.deliveryNote,.firstHint{background:#e0efe1;color:#24584d;border-radius:14px;padding:10px 13px;display:flex;gap:10px;align-items:center;font-size:15px;margin:10px 0;line-height:1.55}
+.delivery{border-color:#d29337;background:#fff0b8;box-shadow:0 0 0 3px #efbd574f}
+.delivery small{color:#205e51}
+.findings{display:flex;gap:9px;margin-top:6px}
+.findings span{display:flex;align-items:center;justify-content:center;flex:1;min-height:44px;color:#806346;border:1px dashed #c8a672;border-radius:13px;font-size:14px}
+.findings .found,.jobjects .checked{background:#d9ecdc;color:#215a50;box-shadow:none;border-color:#88b7a2}
+.jobjects .suggested{box-shadow:0 0 0 3px #ffc55c,0 5px #ab7534}
+.jbody .jtext b{color:#16594c}
+.jtext.underlined{background:#ffedb2;text-decoration:underline 2px #e4a044;text-underline-offset:4px}
+.firstLight{text-align:center;font-size:15px;padding:14px}
+.firstLight div{color:#ffe190;font-size:23px}
+.firstLight span{display:inline-block;color:#ffe583;font-size:55px;text-shadow:0 0 18px #ffbd50}
+@media(max-height:570px) and (orientation:landscape){
+ #coach{padding:5px 12px;gap:7px;max-width:max(132px,calc(100vw - 380px))}
+ #coach small{display:none}
+ #coach strong{font-size:14px}
+ #coach :is(.ico,.face){width:30px;height:30px}
+ #ui.tutorial #playbar{bottom:max(12px,env(safe-area-inset-bottom))}
+ #ui.boarding #coach{max-width:90vw}
+}
+@media(prefers-reduced-motion:no-preference){
+ .arrival .arriving,.arrival .steam{animation:pullIn 1.35s cubic-bezier(.2,.78,.31,1) both}
+ .steam circle{transform-box:fill-box;transform-origin:center;animation:puff 2.4s infinite ease-out}
+ .steam circle:nth-child(2){animation-delay:-.8s}
+ .steam circle:last-child{animation-delay:-1.6s}
+ .unfold{transform-origin:top;animation:openLetter .4s ease-out both}
+ .delivery .ico,.findings .found .ico,.firstHint,.firstLight span{animation:stampIn .55s both}
+ .firstLight span{animation-duration:.85s}
+ #ui.pointing #questPin:before{animation:tapHere 1.7s infinite}
+ #pawTrail svg{animation:pawStep 2.6s infinite both}
+ .suggested .ico,.delivery b,.skybox:has(+.firstHint) .jnode.now span,.pin.mark:after{animation:noticeMe 1.55s ease-in-out 4}
+ .pin.mark:after{content:"";position:absolute;inset:-7px;border:2px solid #ffda69;border-radius:50%;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){#questPin span{animation:none}.walker{transition:none}}
+@keyframes pullIn{from{transform:translateX(-245px)}to{transform:translateX(0)}}
+@keyframes puff{0%{opacity:.1;transform:translate(10px,6px) scale(.5)}40%{opacity:1}100%{opacity:0;transform:translate(-14px,-16px) scale(1.35)}}
+@keyframes openLetter{from{opacity:.3;transform:perspective(390px) rotateX(-38deg)}}
+@keyframes stampIn{0%{opacity:.1;scale:.65}65%{scale:1.12}100%{scale:1}}
+@keyframes pawStep{0%,92%,100%{opacity:.23;scale:.8}15%,52%{opacity:1;scale:1.12}}
+@keyframes tapHere{from{scale:.8;opacity:1}to{scale:1.66;opacity:0}}
+@keyframes noticeMe{50%{scale:1.17;filter:brightness(1.14)}}
+/* Keep the map and inventory tappable on short phones. */
+@media(max-height:570px) and (orientation:portrait){
+ #ui.tutorial:not(.boarding) #playbar{bottom:max(115px,calc(env(safe-area-inset-bottom) + 95px))}
+ #ui.tutorial:not(.boarding) #coach{padding:6px 12px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ .journey .jbody:has(.jobjects){display:grid;grid-template-columns:2fr 3fr;gap:6px 12px;align-items:start;font-size:14px}
+ .journey .jbody:has(.jobjects) .lesson{grid-column:1/-1;margin:0}
+ .journey .jbody:has(.jobjects) .jsay{grid-row:span 2;display:block;line-height:1.5;margin:0;padding:9px}
+ .journey .jbody:has(.jobjects) .face{float:left;width:32px;height:32px;margin-right:7px}
+ .journey .jbody:has(.jobjects) .jtext{grid-column:1/-1;margin:0;line-height:1.4;padding:6px 9px}
+ .jobjects .collect{margin:0;padding:5px 0;font-size:14px}
+ .jobjects .ico{height:28px;width:28px;margin:0 auto 3px}
+ .findings{margin:0}
+ .findings span{min-height:33px}
+ .journey .jbody:has(.arrival){display:grid;grid-template-columns:43% 1fr;gap:8px 12px;align-items:center}
+ .journey .jbody .arrival{grid-row:span 3}
+ .journey .arrival~.jtext,.journey .arrival~.jbtn,.journey .arrival~.jnote{margin:0;font-size:14px;line-height:1.4;padding:7px 9px}
+ .journey .arrival~.jnote{grid-column:1/-1;text-align:center}
+}

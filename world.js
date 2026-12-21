@@ -318,6 +318,7 @@ window.startIsland=function(opt){
  function available(a){if(a.id==='arrival')return S.journey.intro===1;if(a.kind==='memory')return a.model.visible;return !a.kind||a.kind==='plot'||a.kind==='fish'||!until(a.id)}
  function near(a){return a&&available(a)&&dist(P.x-a.x,P.z-a.z)<=a.reach}
  function nearest(){
+  if(S.journey.intro<7){const goal=things.get(opt.target());if(near(goal))return goal}
   let best=null,d=99;for(let a of things.values()){let r=dist(P.x-a.x,P.z-a.z);
    if(r>a.reach||!available(a))continue;r-=a.npc?.42:a.building?.16:0;if(r<d){best=a;d=r}}
   return best
@@ -331,7 +332,20 @@ window.startIsland=function(opt){
  }
  function action(){const a=nearest();if(a)meet(a);else opt.empty()}
  function screen(x,y,z){camV.set(x,y,z).project(cam);return {x:(camV.x+1)*.5*width,y:(1-camV.y)*.5*height}}
+ // Sample the actual walkable path. Only requested while the tutorial is idle.
+ function guidePath(){
+   const a=things.get(opt.target());
+   if(!a)return [];
+   const points=[screen(P.x,groundY(P.x,P.z),P.z)];
+   for(const [x,z] of route(a.x,a.z))points.push(screen(x,groundY(x,z),z));
+   return points;
+ }
  function tap(x,y){
+   // The envelope floats above its ground anchor, directly in front of the station.
+   if(letter.visible){
+    const p=screen(letter.position.x,letter.position.y,letter.position.z);
+    if(dist(x-p.x,y-p.y)<=Math.max(24,width/span*.52))return go('arrival');
+   }
    let best=null,score=1.02,ppu=width/span;
    for(let a of things.values()){
     if(!available(a))continue;
@@ -354,7 +368,7 @@ window.startIsland=function(opt){
  const codes=['KeyW','KeyA','KeyS','KeyD','ArrowRight','ArrowUp','ArrowLeft','ArrowDown','ShiftRight','ShiftLeft'];
  window.addEventListener('keydown',e=>{if(opt.paused()||e.metaKey||e.ctrlKey||e.altKey)return;
   if(codes.includes(e.code)){keys.add(e.code);path=[];destination=null;auto=false;e.preventDefault()}
-  if((e.code==='KeyE'||e.code==='Space'||e.code==='Enter')&&!e.repeat&&!(e.target.closest('button')&&e.code==='Enter')){e.preventDefault();action()}
+  if((e.code==='KeyE'||e.code==='Space'||e.code==='Enter')&&!e.repeat&&!(e.target.closest('button')&&e.code!=='KeyE')){e.preventDefault();action()}
  });
  window.addEventListener('keyup',e=>keys.delete(e.code));
  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -407,13 +421,14 @@ window.startIsland=function(opt){
   Object.assign(cam,{left:-span/2,right:span/2,top:span/aspect/2,bottom:-span/aspect/2});cam.updateProjectionMatrix();
  }
  window.addEventListener('resize',resize);resize();refresh();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let then=0,wasMoving=false,savedAt=0;
  function frame(now){
   requestAnimationFrame(frame);const t=now/1000;if(document.hidden||t-then<1/62)return;
   const dt=clamp(t-then,.001,.049);then=t;
   const paused=opt.paused();
   if(paused&&!first&&opt.covered())return;
-  if(letter.visible){letter.position.y=.86+.13*Math.sin(t*2.2);letter.rotation.z=Math.sin(t)*.12}
+  if(letter.visible){letter.position.y=.86+(reduced.matches?0:.13*Math.sin(t*2.2));letter.rotation.z=reduced.matches?0:Math.sin(t)*.12}
   if(chimes.visible&&minute&&hour){
    minute.rotation.z=-t*.63;hour.rotation.z=-t*.0525;
    chimes.rotation.z=t*.22;
@@ -450,6 +465,6 @@ window.startIsland=function(opt){
   if(first){first=false;opt.ready()}
  }
  setInterval(refresh,1500);requestAnimationFrame(frame);
- return {go,action,cancel,refresh,things,nearest,screen,zone,position:P,renderInfo:()=>gl.info.render};
+ return {go,action,cancel,refresh,things,nearest,screen,guidePath,zone,position:P,renderInfo:()=>gl.info.render};
 };
 })();

@@ -122,15 +122,22 @@ function miniature(pl){
 }
 let lastBar='',lastMini='',lastZone='',lastPin='';
 function hud(o){
- let a=o.near,code=(o.auto?'a':o.moving?'m':'')+'-'+(a?.id||'')+S.welcomed;
+ let a=o.near,code=(o.auto?'a':o.moving?'m':'')+'-'+(a?.id||'')+S.welcomed+'-'+S.journey.intro;
  if(code!==lastBar){lastBar=code;const btn=$('#act');
-  btn.hidden=!a||o.auto;btn.innerHTML=a?icon(a.npc?'chat':a.kind==='fish'?'rod':a.building?'home':'leaf')+'<strong>'+(a.npc?'和'+a.name+'说话':a.verb)+'</strong><kbd>E</kbd>':'';
+  const intro=S.journey.intro;
+  const guided=(
+    (intro<=3&&['train','arrival'].includes(a?.id))||
+    (intro>=3&&intro<7&&['咕噜','post'].includes(a?.id))
+  );
+  btn.hidden=!a||o.auto||guided;
+  btn.innerHTML=a?icon(a.npc?'chat':a.kind==='fish'?'rod':a.building?'home':'leaf')+'<strong>'+(a.npc?'和'+a.name+'说话':a.verb)+'</strong><kbd>E</kbd>':'';
   $('#guidance').textContent=o.auto?'正在带路 · 点地面可以停下':o.moving?'':innerWidth<700?'点想去的地方，或拖动行走':'点击地面走动　·　方向键 / WASD 移动';
  }
  const tag=$('#questPin'),p=o.screen;
  if(!p)tag.hidden=true;
  if(p){let l=innerWidth,h=innerHeight;const vis=p.x>17&&p.x<l-17&&p.y>65&&p.y<h-12;tag.hidden=!vis||o.auto;
    if(vis){let str='translate('+Math.round(p.x)+'px,'+Math.round(p.y-8)+'px)';if(lastPin!==str)tag.style.transform=lastPin=str}}
+ if(S.journey.intro<7)journey.coach(o);
  if(lastZone!==o.zone){lastZone=o.zone;$('#zone').textContent='绵绵 · '+o.zone}
  let k=Math.round(o.player.x*3)+','+Math.round(o.player.z*3);if(k!==lastMini){miniature(o.player);lastMini=k}
 }
@@ -333,7 +340,8 @@ function bag(t=0){
  let html=tabs(['随身口袋','魔法图鉴','自然记录'],t,bag);
  if(t===0){
   const things=Object.keys(S.inv).filter(k=>S.inv[k]>0);
-  html+='<div class="inventory">'+journey.bagEntry()+b(icon('rod')+'<b>钓鱼竿</b><small>去钓鱼</small>',()=>goto('fish0'),'slot')+things.map(k=>b(icon(k)+'<b>'+SHOP[k][0]+'</b><small>× '+S.inv[k]+'</small>',()=>item(k),'slot')).join('')+Array.from({length:Math.max(0,8-1-things.length)},()=>'<div class="slot empty"></div>').join('')+'</div><div class="row">'+b(icon('coin')+'逛市集',market)+b('去采集',()=>map(),'btn primary')+'</div><p class="note">点苹果树摇果子，捡海岸的贝壳，或观察花丛旁的蝴蝶。</p>';
+  if(S.journey.intro===3)html+=journey.deliveryTip();
+  html+='<div class="inventory">'+journey.bagEntry()+b(icon('rod')+'<b>钓鱼竿</b><small>去钓鱼</small>',()=>goto('fish0'),'slot')+things.map(k=>b(icon(k)+'<b>'+SHOP[k][0]+'</b><small>× '+S.inv[k]+'</small>',()=>item(k),'slot')).join('')+Array.from({length:Math.max(0,8-1-Number(S.journey.intro>=2)-things.length)},()=>'<div class="slot empty"></div>').join('')+'</div><div class="row">'+b(icon('coin')+'逛市集',market)+b('去采集',()=>map(),'btn primary')+'</div>'+(S.journey.intro===3?'':'<p class="note">点苹果树摇果子，捡海岸的贝壳，或观察花丛旁的蝴蝶。</p>');
  }else if(t===1){
   html+='<h3 class="stripe">已解锁 '+S.items.length+' / 8</h3><div class="list">'+D.objects.map(o=>b(itemArt(o)+'<span class="info"><b>'+o.cn+'</b><small>'+(S.items.includes(o.id)?o.mode:'完成《'+C[o.owner].name+'》的故事对话')+'</small></span>'+icon('arrow'),()=>objectInfo(o),'listrow',S.items.includes(o.id)?'':'disabled')).join('')+'</div>'
  }else html+='<h3 class="stripe">发现 '+S.book.length+' / 5　·　累计收集 '+S.collectCount+' 件</h3><div class="list">'+Object.keys(SHOP).map(k=>b(icon(k)+'<span class="info"><b>'+SHOP[k][0]+'</b><small>'+SHOP[k][1]+'</small></span>'+icon(S.book.includes(k)?'tick':'audio'),()=>speak(SHOP[k][1]),'listrow')).join('')+'</div>';
@@ -381,7 +389,7 @@ function fishing(){
  cleanup=()=>clearTimeout(timer)
 }
 function settings(){
- panel('岛上设置','<div class="list">'+b('新手指引与星图'+icon('arrow'),journey.starsPage,'listrow')+[[S.sound?'音效已开启':'音效已关闭',()=>{toggleSound();settings()}],[S.music?'音乐已开启':'音乐已关闭',()=>{S.music=!S.music;makeCtx();tune();save();settings()}],[S.evening?'切换白天':'切换黄昏',()=>{toggleTime();settings()}],['回到邮局广场',()=>goto('咕噜')]].map(([n,fn])=>b(n+icon('arrow'),fn,'listrow')).join('')+'</div><article class="prose"><h3>绵绵的邮差指南</h3><p>点地面走动，或按住拖动。点居民、树上的苹果或花丛会自动走近。点左上角的委托可以带路。</p><p>电脑也可以用方向键或 WASD 移动，按住 Shift 跑步。E 互动，M 地图，B 背包，J 手帐，Esc 返回。</p><p>故事可回看，英文可点读。岛上的一天跟着设备日期走，切换光线不会影响任务。小屋里可以移动家具。</p></article><div class="row">'+b('导出存档',exportSave)+b('导入存档',importSave)+'</div><p class="note">'+(safeStore?'进度自动保存在当前浏览器。换设备前请导出存档。':'浏览器不支持本地存档，请离开前手动导出。')+'</p>','settings')
+ panel('岛上设置','<div class="list">'+b('新手指引与星图'+icon('arrow'),journey.starsPage,'listrow')+journey.coachOptions(settings)+[[S.sound?'音效已开启':'音效已关闭',()=>{toggleSound();settings()}],[S.music?'音乐已开启':'音乐已关闭',()=>{S.music=!S.music;makeCtx();tune();save();settings()}],[S.evening?'切换白天':'切换黄昏',()=>{toggleTime();settings()}],['回到邮局广场',()=>goto('咕噜')]].map(([n,fn])=>b(n+icon('arrow'),fn,'listrow')).join('')+'</div><article class="prose"><h3>绵绵的邮差指南</h3><p>点地面走动，或按住拖动。点居民、树上的苹果或花丛会自动走近。点左上角的委托可以带路。</p><p>电脑也可以用方向键或 WASD 移动，按住 Shift 跑步。E 互动，M 地图，B 背包，J 手帐，Esc 返回。</p><p>故事可回看，英文可点读。岛上的一天跟着设备日期走，切换光线不会影响任务。小屋里可以移动家具。</p></article><div class="row">'+b('导出存档',exportSave)+b('导入存档',importSave)+'</div><p class="note">'+(safeStore?'进度自动保存在当前浏览器。换设备前请导出存档。':'浏览器不支持本地存档，请离开前手动导出。')+'</p>','settings')
 }
 function exportSave(){
  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='雾铃岛存档-'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
@@ -410,7 +418,7 @@ function boot(){
  }});
 }
 const academy=window.makeAcademy({S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});
-const journey=window.createJourney({S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,journal,room,refresh:()=>world?.refresh()});
+const journey=window.createJourney({S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,journal,room,guidePath:()=>world.guidePath(),refresh:()=>world?.refresh()});
 window.islandReadingDesk=journey.reading;
 window.islandStars=journey.starsPage;
 try{boot()}catch(e){console.error(e);$('#boot').innerHTML='<b>小岛未能载入</b><span>请用支持 WebGL 的浏览器打开，并开启硬件加速。</span><button class="btn" onclick="location.reload()">重新加载</button>'}

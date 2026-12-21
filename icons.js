@@ -1,5 +1,7 @@
 (() => {
 const shapes={
+key:'<g transform="rotate(42 24 24)" fill="#ffd371" stroke="#834b23"><path d="M21 20v23h10v-5h-4v-4h5v-5h-5v-9Z"/><circle cx="24" cy="14" r="10"/><circle cx="24" cy="13" r="4" fill="#fff4d9"/></g>',
+photo:'<g transform="rotate(-8 24 24)"><rect x="6" y="4" width="36" height="40" rx="3" fill="#fffcf1" stroke="#976139"/><rect x="11" y="9" width="26" height="25" rx="1" stroke="#b99152" fill="#e9d7af"/><path d="M25 12q0 10 9 10-9 0-9 9 0-9-9-9 9 0 9-10" fill="#fff7cd" stroke="none"/></g>',
 sun:'<g stroke="#ec9c2f" stroke-width="3.5"><path d="M24 3v4m0 34v4M3 24h4m34 0h4M9 9l3 3m24 24 3 3M9 39l3-3m24-24 3-3"/><circle cx="24" cy="24" r="12" fill="#ffcf48" stroke-width="2"/></g><path d="M16 23q1-7 8-7" stroke="#fff7a8" stroke-width="3"/>',
 moon:'<path d="M33 38A17 17 0 0 1 16 8a18 18 0 1 0 23 25z" fill="#ffce5b" stroke="#de9840"/><path d="m31 5 2 8 7 2-7 2-2 7-3-7-7-2 7-2z" fill="#f7b743" stroke="#e7a43c"/>',
 coin:'<circle cx="24" cy="26" r="19" fill="#dc8029" stroke="#ad6729"/><circle cx="24" cy="23" r="19" fill="#ffda59" stroke="#eb992c"/><circle cx="24" cy="23" r="14.6" fill="#ffc03f" stroke="#fff1a0"/><path d="M24 10l3.7 8 9 1-6.5 6.5 1.8 9-8-4.5-8 4.5 1.8-9L11 19l9-1Z" fill="#fff7b5" stroke="#e89b28" stroke-width="1.65"/>',
