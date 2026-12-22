@@ -1,0 +1,79 @@
+/* Magic journal and in-world tools */
+.wildIcon{width:36px;height:36px;flex:none;vertical-align:middle}
+#wand{position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:calc(max(var(--edge),env(safe-area-inset-top)) + 70px);display:grid;place-items:center;width:62px;height:62px;border-radius:100%;background:linear-gradient(145deg,#2b7064,#173948);border:3px solid #ffe5a2;box-shadow:0 4px #835532,0 7px 17px #52360855;color:#fff5d2}
+#wand span{position:absolute;top:87%;padding:1px 11px;font-size:13px;border-radius:15px;background:#21574c;white-space:nowrap;box-shadow:0 2px 0 #d6a554}
+#wand .wildIcon{width:73%;height:73%}
+.wildPanel .content{display:flex;flex-direction:column;gap:10px}
+.wildBook{display:grid;gap:10px}
+.wildCover{background:radial-gradient(circle at 84% 6%,#457b71,transparent 60%),linear-gradient(123deg,#16364a,#185052);border:4px double #ebc77c;border-radius:19px;color:#ffeece;padding:14px 17px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.wildCover b{font-size:16px;color:#ffe299}
+.wildCover>div{display:flex;justify-content:space-between;width:100%}
+.wildCover i{font:normal 21px/1.3 Georgia;color:#799d9f}
+.wildCover i.lit{color:#ffdf76;text-shadow:0 0 8px #ffc349}
+.wildCard{display:flex;width:100%;text-align:left;align-items:center;gap:12px;background:#fffbee;color:#264e46;border:1px solid #e8cd99;box-shadow:0 3px #e4c181;border-radius:16px;padding:13px}
+.wildCard>span{flex:1}
+.wildCard .ico,.wildCard .wildIcon{width:41px;height:41px}
+.wildCard b{display:block;font-size:17px}
+.wildCard small{display:block;color:#775836;font-size:14px;margin-top:3px;line-height:1.5}
+.wildCard em{font:800 15px/1.4 system-ui;color:#94612d;white-space:nowrap}
+.wildLine{font-size:16px;line-height:1.62;margin:3px 0}
+.wildRow,.wildSpells,.wildActions{display:flex;gap:8px}
+.wildRow{margin-top:5px;flex-wrap:wrap}
+.wildRow button,.wildActions button{flex:1}
+.wildSpell,.wildActions button{border-radius:15px;color:#23534c;padding:7px 2px;background:#fff5d6;box-shadow:0 3px #cda46a;border:1px solid #eed5a5;font-weight:800;min-height:44px;flex:1}
+.wildSpell svg,.wildSpell small{display:block;margin:auto}
+.wildSpell small{font-size:12px;color:#82532a}
+.wildStamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:9px}
+.wildStamps>div{display:grid;justify-items:center;font-size:14px;padding:9px 0;border-radius:12px;color:#836d59;background:#f3e5c6}
+.wildStamps strong{font:700 24px/38px Georgia;border-radius:50%;border:2px dashed currentColor;text-align:center;width:43px;height:43px;margin-bottom:6px}
+.wildStamps .lit{color:#a34224;background:#ffedba}
+.wildStamps .lit strong{border:4px double currentColor}
+#ui.onQuest>:not(#fieldKit){display:none}
+#fieldKit{position:absolute;bottom:max(19px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;max-width:490px;width:calc(100% - 24px);background:linear-gradient(130deg,#173847,#246154);padding:9px 12px 14px;border:3px double #ffdc8e;box-shadow:0 5px #744934,0 8px 27px #38211142;border-radius:22px;color:#fff8d9;pointer-events:auto}
+.wildHead{display:flex;gap:9px;align-items:center;line-height:1.4;margin-bottom:9px}
+.wildHead>div{flex:1}
+.wildHead button{width:44px;height:44px;border-radius:50%;background:#ffffff14;font-size:26px}
+.wildHead small{font-size:14px;display:block;margin-top:3px}
+.wildHead b{font-size:16px;color:#ffdf8d}
+.wildActions button{font-size:15px;display:flex;align-items:center;justify-content:center;gap:3px}
+.wildActions .wildIcon{width:26px;height:26px}
+.wildActions [aria-pressed=true]{background:#ffda76;box-shadow:0 3px #af6b36,inset 0 0 0 2px #da8f34}
+.onQuest~#toast{bottom:max(36%,190px)}
+.wildStage{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;height:clamp(190px,36dvh,320px);display:flex;justify-content:space-evenly;align-items:center;background:radial-gradient(circle at 25% 35%,#ffe8a570 0 2px,transparent 3px) 0 0 / 55px 39px,linear-gradient(#15364d,#438782);border:4px double #f9d694}
+.wildStage:before,.wildStage:after{content:"";position:absolute;bottom:-29%;background:#245848;border-radius:50%;width:125%;height:60%;z-index:-1;left:-36%;rotate:8deg}
+.wildStage:after{background:#173f3f;left:15%;rotate:-7deg;bottom:-36%}
+.wildStage button{border-radius:50%;color:#ffefc1;font-weight:800;display:grid;place-items:center;font-size:18px;padding:3px;min-width:44px;min-height:44px}
+.wildFeed{text-align:center;color:#205b50;min-height:26px}
+.wildStage .looseMail{position:absolute;left:6%;width:22%;height:29%;animation:flyPost 4s ease-in-out infinite alternate}
+.looseMail .ico{position:absolute;width:100%;height:100%}
+.looseMail b{position:absolute;bottom:3%;border-radius:20px;background:#b53732;color:white;font-size:14px;width:25px;line-height:25px}
+.letter1 b{background:#275d91}.letter2 b{background:#ffcf54;color:#694119}
+.wildStage.hold button{animation-play-state:paused}
+.chime{width:24%}.fireBloom{width:18%}
+.wildStage :is(.chime,.fireBloom) svg{width:100%;height:auto}
+.chime.ring,.chime:active,.fireBloom[aria-pressed=true]{background:#fff6b02b;filter:drop-shadow(0 0 9px #ffd46c)}
+.chime.ring svg{rotate:14deg}
+.fireBloom[aria-pressed=false] svg{opacity:.52;filter:grayscale(1)}
+.fireBloom[aria-pressed=true] b:after{content:"✓";color:#ffdb72}
+@keyframes flyPost{to{left:72%}}
+@media(max-width:760px){
+ #wand{width:51px;height:51px;top:calc(max(var(--edge),env(safe-area-inset-top)) + 58px)}
+ .wildCard{padding:10px;gap:9px}.wildCard b{font-size:16px}.wildCard small{font-size:13px}
+ .wildCover{padding:12px;font-size:13px;gap:5px}.wildCover b{font-size:14px}
+ .wildActions button{font-size:14px}
+}
+@media(max-width:364px){.wildActions .wildIcon{width:20px}.wildActions{gap:5px}.wildHead small{font-size:13px}}
+@media(max-height:485px) and (orientation:landscape){
+ #fieldKit{bottom:9px;padding:6px 10px 9px;max-width:94vw;display:flex;gap:10px;align-items:center}
+ .wildHead{margin:0;flex:1;gap:4px}.wildHead small{font-size:12px}.wildHead b{font-size:14px}.wildHead button{width:38px;height:38px}
+ .wildActions{flex:1;gap:5px}.wildActions button{font-size:13px;flex-direction:column;padding:4px}
+ .wildStage{height:145px}
+}
+@media(prefers-reduced-motion:reduce){.wildStage .looseMail{animation:none;left:39%}}
+.wildStamps strong{display:grid;place-items:center}
+.wildStamps strong svg{width:29px;height:29px}
+@media(min-width:350px) and (max-width:500px){
+ .wildStamps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .wildStamps>div{font-size:13px;padding:6px 0}
+ .wildStamps>div:last-child{grid-column:2}
+}

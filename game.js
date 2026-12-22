@@ -65,6 +65,7 @@ function wire(){
 }
 function dispose(){if(cleanup){const f=cleanup;cleanup=null;f()}stopEnglish();world?.cancel()}
 function open(html,kind){
+ wilds.dismiss();
  $('#toast').hidden=true;dispose();if(ov.hidden)prevFocus=document.activeElement;
  mode=kind;ov.className=kind;ov.innerHTML=html;ov.hidden=false;UI.inert=true;document.body.dataset.mode=kind;
  wire();ov.scrollTop=0;const d=ov.querySelector('[role=dialog]');d?.focus({preventScroll:true});
@@ -99,7 +100,7 @@ function target(){return quest()?questHost(quest()):'post'}
 function sync(){
  clock();$('#weather').innerHTML=icon(S.evening?'moon':'sun');$('#sound').innerHTML=icon(S.sound?'audio':'mute');$('#prefs').innerHTML=icon('gear');
  $('#money').innerHTML=icon('coin')+'<b>'+S.coins+'</b><span>+</span>';
- journey.hud();
+ journey.hud();wilds.sync();
  $('#dock').innerHTML=[['book','手帐','journal'],['bag','背包','bag'],['home','小屋','room']].map(([k,l,id])=>'<button id="'+id+'" aria-label="'+l+'"><span>'+icon(k)+'</span><b>'+l+'</b></button>').join('');
  $('#journal').onclick=()=>journal();$('#bag').onclick=()=>bag();$('#room').onclick=room;
 
@@ -119,6 +120,7 @@ function miniature(pl){
  for(let [x,z,h] of [[-1,-3,'#e86943'],[-11,-1,'#229776'],[-13,-11,'#cf5944'],[12,-11,'#5c86b8'],[-13,8,'#ecac43'],[13,8,'#298d66'],[0,13,'#be7354']]){
   g.fillStyle='#fff6ce';g.fillRect(x-1.48,z-.65,2.96,2.3);g.fillStyle=h;g.beginPath();g.moveTo(x-2,z-.2);g.lineTo(x,z-2);g.lineTo(x+2,z-.2);g.fill()
  }
+ if(S.journey.intro===7)wilds.drawMap(g);
  g.beginPath();g.arc(pl.x,pl.z,1.37,0,Math.PI*2);g.fillStyle='#ee6746';g.fill();g.lineWidth=.69;g.strokeStyle='#fff';g.stroke();g.restore();
 }
 let lastBar='',lastMini='',lastZone='',lastPin='';
@@ -140,7 +142,7 @@ function hud(o){
    if(vis){let str='translate('+Math.round(p.x)+'px,'+Math.round(p.y-8)+'px)';if(lastPin!==str)tag.style.transform=lastPin=str}}
  if(S.journey.intro<7)journey.coach(o);
  if(lastZone!==o.zone){lastZone=o.zone;$('#zone').textContent='绵绵 · '+o.zone}
- let k=Math.round(o.player.x*3)+','+Math.round(o.player.z*3);if(k!==lastMini){miniature(o.player);lastMini=k}
+ let k=Math.round(o.player.x*3)+','+Math.round(o.player.z*3)+','+wilds.mapKey();if(k!==lastMini){miniature(o.player);lastMini=k}
 }
 function popText(msg){toast(msg);sync();save();world?.refresh()}
 function friendship(who,n=1){S.friends[who]=(S.friends[who]||0)+n}
@@ -157,6 +159,7 @@ function doPickup(a){
  harvestFX(a);const n=a.kind==='apple'?2:1;got(a.kind,n);sfx('good');popText(({apple:'苹果摇下来了',daisy:'摘到一朵雏菊',shell:'找到彩纹贝壳',butterfly:'画下一只小蝴蝶'})[a.kind]+'   +'+n+'　·　'+SHOP[a.kind][1]);
 }
 function interact(a){
+ if(a.kind==='wild')return wilds.interact(a);
  if(journey.intercept(a))return;
  if(a.id==='chess')return activity('M5');
  if(a.id==='stall')return activity('M2');
@@ -302,6 +305,7 @@ function map(){
  const mapTarget=journey.target();
  let marks=spots.map(([n,l,x,y],i)=>b('<span>'+['格兰芬多','拉文克劳','赫奇帕奇','斯莱特林','雾铃邮局','南岸车站'][i]+'</span>',()=>['lion','eagle','badger','snake'][i]===mapTarget?journey.follow():goto(n),'map-spot '+((['lion','eagle','badger','snake','咕噜','train'][i]===mapTarget)?'active':''),'aria-label="前往'+l+'" style="left:'+x+'%;top:'+y+'%"')).join('');
  let menu=[...['stall','chess','picnic','frame','display'].filter(id=>world.things.get(id)?.model.visible).map(id=>[id,world.things.get(id).name,'star']),['home','小屋','home'],['post','信箱','mail'],['train','市集','coin'],['fish0','钓鱼','rod'],['plot1','花圃','daisy'],['shell1','海岸','shell']].map(([a,l,k])=>b(icon(k)+l,()=>goto(a),'shortcut')).join('');
+ if(S.journey.intro===7)menu+=b(icon('star')+'魔法探险',wilds.hub,'shortcut')+b(icon('mail')+'奇遇',()=>goto('wander'),'shortcut');
  panel('雾铃岛地图','<div class="mapart">'+mapSketch+marks+'</div><div class="row places">'+menu+'</div><p class="note">'+(journey.mapNote()||'点地图上的地名或下方地点，绵绵就会沿路过去。')+'</p>','map-panel');
  $('.mapSketch').after(prepareMap())
 }
@@ -427,6 +431,7 @@ function importSave(){
  }catch{toast('这份存档无法识别，请选择游戏导出的 JSON。')}};f.click()
 }
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!mode&&wilds.active()){wilds.dismiss();return}
  if(e.key==='Escape'&&mode){e.preventDefault();close();return}
  if(mode||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
  const fn={KeyB:()=>bag(),KeyM:map,KeyJ:()=>journal(),KeyH:room}[e.code];if(fn){e.preventDefault();fn()}
@@ -435,13 +440,14 @@ ov.addEventListener('click',e=>{if(e.target===ov)close()});
 window.addEventListener('pagehide',()=>{if(world)S.position=[world.position.x,world.position.z];save()});
 function boot(){
  sync();setInterval(()=>{clock();newDay()},15000);
- world=startIsland({state:S,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
+ world=startIsland({state:S,wilds,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
   if(!navigator.connection?.saveData)setTimeout(()=>{if(!document.hidden&&!mapImage)prepareMap()},1500);
   booted=true;$('#boot').hidden=true;journey.ready(previousVisit);if(!safeStore)toast('请在设置里导出存档，保留这次旅行。')
  }});
 }
 const academy=window.makeAcademy({S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});
 const journey=window.createJourney({S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,journal,room,guidePath:()=>world.guidePath(),refresh:()=>world?.refresh()});
+const wilds=window.createWilds({S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,sound,room,doPickup,world:()=>world});
 window.islandReadingDesk=journey.reading;
 window.islandStars=journey.starsPage;
 try{boot()}catch(e){console.error(e);$('#boot').innerHTML='<b>小岛未能载入</b><span>请用支持 WebGL 的浏览器打开，并开启硬件加速。</span><button class="btn" onclick="location.reload()">重新加载</button>'}

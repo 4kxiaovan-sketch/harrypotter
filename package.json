@@ -9,6 +9,7 @@
     "test:intro": "node tools/test-intro.cjs",
     "test:journey": "node tools/test-journey.cjs",
     "test:activities": "node tools/play-activities.cjs",
-    "test:island": "node tools/test-island.cjs"
+    "test:island": "node tools/test-island.cjs",
+    "test:wilds": "node tools/test-wilds.cjs"
   }
 }

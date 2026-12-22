@@ -35,9 +35,11 @@
     ['shelf','书柜'],['table','圆桌'],['chair','沙发'],['plant','盆花'],['lamp','台灯'],['rug','花毯'],['chest','木箱'],['cushion','坐垫'],
     ['picture','星画',1],['orange','橘树',3],['magic','星灯',5],['globe','地球仪',8]
   ];
-  const campaignDecor=[['arrival','星光相框'],['j0','星纹信架'],['j1','黄铜保险箱'],['j2','追踪风灯'],['j4','心愿镜台'],['j5','银叶盆栽'],['j6','报时星钟'],['jdesk','星图书桌'],['jquill','羽毛笔座'],['jink','魔法墨水瓶']];
+  const campaignDecor=[['arrival','星光相框'],['j0','星纹信架'],['j1','黄铜保险箱'],['j2','追踪风灯'],['j4','心愿镜台'],['j5','银叶盆栽'],['j6','报时星钟'],['jdesk','星图书桌'],['jquill','羽毛笔座'],['jink','魔法墨水瓶'],['twinbell','双铃纪念架'],['firepost','流萤信灯']];
   const envelope='<rect x="-27" y="-52" width="54" height="34" rx="4" fill="#fff0bb"/><path d="M-26-49L0-32L26-49" fill="none"/><circle cy="-32" r="6" fill="#a13533"/>';
   const quill='<path d="M-11-25Q-9-73 33-97Q40-53-11-25Z" fill="#8ad2c7"/><path d="M-16-16L24-84" fill="none"/>';
+  art.twinbell=art.table+group(-20,-40,'<path d="M-13 0Q-11-37 0-37Q11-37 13 0Z" fill="#ffc94c"/><circle r="5" fill="#e39c36"/>')+group(18,-40,'<path d="M-13 0Q-11-37 0-37Q11-37 13 0Z" fill="#68d8c2"/><circle r="5" fill="#338478"/>');
+  art.firepost=art.glow+group(21,-28,envelope,.62)+group(-23,-75,star,.44);
   art.jink='<path d="M-12-49H12V-38Q30-34 24-5Q0 7-24-5Q-30-34-12-38Z" fill="#395880"/><rect x="-15" y="-52" width="30" height="12" rx="3" fill="#cc882d"/>'+group(0,-20,star,.43);
   art.jquill=art.jink+quill;
   art.arrival=art.picture+group(0,-45,star,.7);
