@@ -7,4 +7,4 @@ for(const [key,uri] of Object.entries(window.ENGLISH_AUDIO)){
  fs.writeFileSync(f,bytes);clips[key]=f;
 }
 fs.writeFileSync('clips.js','window.ENGLISH_AUDIO='+JSON.stringify(clips)+';');
-(async()=>{for(const [name,w] of [['stamps',720],['residents',896],['island',1400]])await sharp('assets/'+name+'.png').resize(w).webp({quality:name==='island'?83:78}).toFile('assets/'+name+'.webp')})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{await sharp('assets/island.png').resize(768).webp({quality:72}).toFile('assets/island-mobile.webp');for(const [name,w] of [['stamps',720],['residents',896],['island',1400]])await sharp('assets/'+name+'.png').resize(w).webp({quality:name==='island'?83:78}).toFile('assets/'+name+'.webp')})().catch(e=>{console.error(e);process.exitCode=1});

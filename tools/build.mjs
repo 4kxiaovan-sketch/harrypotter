@@ -20,7 +20,7 @@ html=html.replace(/<link rel="stylesheet" href="([^"]+)"\s*\/?>/g,(_,file)=>{
 });
 html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>{
  let code=read(file);
- if(file==='game.js')code=code.replace('assets/island.webp',()=>img('assets/island.webp'));
+ if(file==='game.js')code=code.replace(/assets\/island(?:-mobile)?\.webp/g,img);
  if(file==='vendor/three.min.js')code='/*\n'+read('vendor/THREE-LICENSE.txt')+'\n*/\n'+code;
  return '<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</script>';
 });

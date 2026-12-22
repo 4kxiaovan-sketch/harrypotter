@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "node tools/test-story.cjs",
+    "test:navigation": "node tools/test-navigation.cjs",
     "test:intro": "node tools/test-intro.cjs",
     "test:journey": "node tools/test-journey.cjs",
     "test:activities": "node tools/play-activities.cjs",

@@ -148,3 +148,23 @@
  .journey .arrival~.jtext,.journey .arrival~.jbtn,.journey .arrival~.jnote{margin:0;font-size:14px;line-height:1.4;padding:7px 9px}
  .journey .arrival~.jnote{grid-column:1/-1;text-align:center}
 }
+
+/* Live case navigator */
+#taskTools{display:flex;align-items:center;gap:5px;margin-top:-3px}
+#taskTools button{background:#fff6db;color:#22554e;border:2px solid #fff2bd;border-radius:20px;min-height:39px;min-width:40px;padding:4px 10px;font-size:14px;font-weight:800;box-shadow:0 3px 0 #704c36a6}
+#taskTools #leadTask{background:#246a5b;color:#fffce6}
+#taskTools #foldTask{font-size:19px;padding:0}
+#ui:not(.tutorial) #journey{max-width:min(300px,70vw)}
+#ui:not(.tutorial) #journey>span:last-child{min-width:0}
+#ui:not(.tutorial) #journey :is(strong,small,em){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#journey em+small{margin-top:4px}
+.taskSummary{background:linear-gradient(120deg,#193d4c,#29675d);color:#fff6dc;padding:13px 17px;border-radius:16px;font-size:14px}
+.taskSummary strong{display:block;font-size:19px;color:#ffdf8a}
+.jlist.trackItem.active{background:#fff1bc;border-color:#cb903b;box-shadow:inset 4px 0 #cf872f}
+@media(max-height:550px) and (orientation:landscape){
+ #ui:not(.tutorial) .nw{gap:6px}
+ #ui:not(.tutorial) #clock{display:none}
+ #ui:not(.tutorial) #journey{max-width:39vw}
+ #taskTools button{min-height:36px;font-size:13px;padding:3px 8px}
+}
+@media(pointer:coarse){#taskTools button{min-height:44px;min-width:44px}}

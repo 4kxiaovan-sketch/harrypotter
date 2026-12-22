@@ -18,7 +18,7 @@ let world,ctx,musicTimer,themeStep=0,cleanup=null,mode='',toastID=0,bindID=0,pre
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const storageOK=()=>{try{localStorage.setItem(storageKey,JSON.stringify(S));safeStore=true;return true}catch(e){safeStore=false;return false}};
 let replacingSave=false;
-function save(){if(!replacingSave)storageOK()}
+function save(){if(!replacingSave){S.lastVisit=Date.now();storageOK()}}
 const dateKey=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
 function mail(from,title,text){S.mail.unshift({from,title,text,date:dateKey(),read:false});S.mail=S.mail.slice(0,80)}
 function newDay(){
@@ -29,6 +29,7 @@ function newDay(){
    save();
  }
 }
+const previousVisit=S.lastVisit;
 newDay();
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastID);toastID=setTimeout(()=>t.hidden=true,2450)}
 function makeCtx(){if(!ctx)try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch{}if(ctx?.state==='suspended')ctx.resume().catch(()=>{});return ctx}
@@ -276,12 +277,33 @@ function photoHTML(){
 }
 
 
+// Keep one decoded image per session. The inline map works even without a network.
+let mapImage;
+function prepareMap(){
+ if(mapImage)return mapImage;
+ const image=mapImage=new Image();
+ image.decoding='async';
+ image.alt='四学院、中央邮局和南岸车站';
+ image.onload=async()=>{
+  try{await image.decode()}catch{if(!image.naturalWidth)return}
+  image.classList.add('ready');
+ };
+ image.onerror=()=>{if(mapImage===image)mapImage=null};
+ image.src=matchMedia('(max-width: 760px), (pointer: coarse)').matches?'assets/island-mobile.webp':'assets/island.webp';
+ return image;
+}
+const mapSketch='<svg class="mapSketch" viewBox="0 0 450 300" aria-hidden="true">'+
+ '<rect width="450" height="300" fill="#71cacf"/><path d="M41 99Q21 27 121 21L299 15Q441 10 418 115Q455 226 382 261L266 267Q231 314 166 268Q16 289 23 186Z" fill="#a6cc78" stroke="#ffe1a3" stroke-width="12"/>'+
+ '<path d="M280 12Q240 61 291 135T271 273" fill="none" stroke="#71cacf" stroke-width="20"/>'+
+ '<path d="M100 87L225 165 333 87M95 219L225 165 360 219M225 165V270" fill="none" stroke="#ffe6ae" stroke-width="12"/>'+
+ [[100,87],[333,87],[95,219],[360,219],[225,165],[225,255]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><path d="M-20-6V-32H20V-6" fill="#fff0ce"/><path d="M-28-29L0-50 28-29Z" fill="'+['#b55e44','#4978a0','#d29228','#327763','#b95138','#675760'][i]+'"/></g>').join('')+'</svg>';
 function map(){
  const spots=[['木子','格兰芬多飞行坡',22,29],['淼大爷','拉文克劳观星塔',74,29],['小谷子','赫奇帕奇暖阳花园',21,73],['白白','斯莱特林月影湖湾',80,73],['咕噜','雾铃邮局',50,55],['train','南岸车站',50,85]];
  const mapTarget=journey.target();
  let marks=spots.map(([n,l,x,y],i)=>b('<span>'+['格兰芬多','拉文克劳','赫奇帕奇','斯莱特林','雾铃邮局','南岸车站'][i]+'</span>',()=>['lion','eagle','badger','snake'][i]===mapTarget?journey.follow():goto(n),'map-spot '+((['lion','eagle','badger','snake','咕噜','train'][i]===mapTarget)?'active':''),'aria-label="前往'+l+'" style="left:'+x+'%;top:'+y+'%"')).join('');
  let menu=[...['stall','chess','picnic','frame','display'].filter(id=>world.things.get(id)?.model.visible).map(id=>[id,world.things.get(id).name,'star']),['home','小屋','home'],['post','信箱','mail'],['train','市集','coin'],['fish0','钓鱼','rod'],['plot1','花圃','daisy'],['shell1','海岸','shell']].map(([a,l,k])=>b(icon(k)+l,()=>goto(a),'shortcut')).join('');
- panel('雾铃岛地图','<div class="mapart"><img src="assets/island.webp" alt="四学院、中央邮局和南岸车站">'+marks+'</div><div class="row places">'+menu+'</div><p class="note">点地图上的地名或下方地点，绵绵就会沿路过去。</p>','map-panel')
+ panel('雾铃岛地图','<div class="mapart">'+mapSketch+marks+'</div><div class="row places">'+menu+'</div><p class="note">'+(journey.mapNote()||'点地图上的地名或下方地点，绵绵就会沿路过去。')+'</p>','map-panel');
+ $('.mapSketch').after(prepareMap())
 }
 function room(){
  panel('我的小屋','<div id="roomMount"></div>','room-panel');
@@ -389,7 +411,7 @@ function fishing(){
  cleanup=()=>clearTimeout(timer)
 }
 function settings(){
- panel('岛上设置','<div class="list">'+b('新手指引与星图'+icon('arrow'),journey.starsPage,'listrow')+journey.coachOptions(settings)+[[S.sound?'音效已开启':'音效已关闭',()=>{toggleSound();settings()}],[S.music?'音乐已开启':'音乐已关闭',()=>{S.music=!S.music;makeCtx();tune();save();settings()}],[S.evening?'切换白天':'切换黄昏',()=>{toggleTime();settings()}],['回到邮局广场',()=>goto('咕噜')]].map(([n,fn])=>b(n+icon('arrow'),fn,'listrow')).join('')+'</div><article class="prose"><h3>绵绵的邮差指南</h3><p>点地面走动，或按住拖动。点居民、树上的苹果或花丛会自动走近。点左上角的委托可以带路。</p><p>电脑也可以用方向键或 WASD 移动，按住 Shift 跑步。E 互动，M 地图，B 背包，J 手帐，Esc 返回。</p><p>故事可回看，英文可点读。岛上的一天跟着设备日期走，切换光线不会影响任务。小屋里可以移动家具。</p></article><div class="row">'+b('导出存档',exportSave)+b('导入存档',importSave)+'</div><p class="note">'+(safeStore?'进度自动保存在当前浏览器。换设备前请导出存档。':'浏览器不支持本地存档，请离开前手动导出。')+'</p>','settings')
+ panel('岛上设置','<div class="list">'+b('新手指引与星图'+icon('arrow'),journey.starsPage,'listrow')+journey.coachOptions(settings)+[[S.sound?'音效已开启':'音效已关闭',()=>{toggleSound();settings()}],[S.music?'音乐已开启':'音乐已关闭',()=>{S.music=!S.music;makeCtx();tune();save();settings()}],[S.evening?'切换白天':'切换黄昏',()=>{toggleTime();settings()}],['回到邮局广场',()=>goto('咕噜')]].map(([n,fn])=>b(n+icon('arrow'),fn,'listrow')).join('')+'</div><article class="prose"><h3>绵绵的邮差指南</h3><p>点地面走动，或按住拖动。点居民、树上的苹果或花丛会自动走近。点任务卡看进度，点下方按钮带路。</p><p>电脑也可以用方向键或 WASD 移动，按住 Shift 跑步。E 互动，M 地图，B 背包，J 手帐，Esc 返回。</p><p>故事可回看，英文可点读。岛上的一天跟着设备日期走，切换光线不会影响任务。小屋里可以移动家具。</p></article><div class="row">'+b('导出存档',exportSave)+b('导入存档',importSave)+'</div><p class="note">'+(safeStore?'进度自动保存在当前浏览器。换设备前请导出存档。':'浏览器不支持本地存档，请离开前手动导出。')+'</p>','settings')
 }
 function exportSave(){
  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='雾铃岛存档-'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
@@ -414,7 +436,8 @@ window.addEventListener('pagehide',()=>{if(world)S.position=[world.position.x,wo
 function boot(){
  sync();setInterval(()=>{clock();newDay()},15000);
  world=startIsland({state:S,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
-  booted=true;$('#boot').hidden=true;journey.ready();if(!safeStore)toast('请在设置里导出存档，保留这次旅行。')
+  if(!navigator.connection?.saveData)setTimeout(()=>{if(!document.hidden&&!mapImage)prepareMap()},1500);
+  booted=true;$('#boot').hidden=true;journey.ready(previousVisit);if(!safeStore)toast('请在设置里导出存档，保留这次旅行。')
  }});
 }
 const academy=window.makeAcademy({S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});

@@ -4,7 +4,7 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  const raw=S.journey||{},num=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m?v:0;
  const introWords='mailbox 信箱|key 钥匙|remember 记得';
  const state=S.journey={
-  coaching:raw.coaching!==false,played:num(raw.played,127),legacy:saved&&(!S.journey||!!raw.legacy),nudges:raw.nudges!==false,intro:num(raw.intro,7),opened:num(raw.opened,3),
+  focus:num(raw.focus,35),folded:raw.folded===true,coaching:raw.coaching!==false,played:num(raw.played,127),legacy:saved&&(!S.journey||!!raw.legacy),nudges:raw.nudges!==false,intro:num(raw.intro,7),opened:num(raw.opened,3),
   finished:num(raw.finished,7),mode:num(raw.mode,2),tracking:num(raw.tracking,6),
   found:chapters.map((_,i)=>num(raw.found?.[i],31)),hidden:num(raw.hidden,127),
   locks:chapters.map((c,i)=>num(raw.locks?.[i],c.answers.length)),
@@ -133,7 +133,7 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
   if(state.intro===4&&(a.id==='post'||a.id==='咕噜')){office();return true}
   const walk=walking;walking=null;
   if(walk?.bell&&a.id===walk.to){chime();toast("钟楼恢复了走时，第一卷已点亮。");return true}
-  if(walk&&a.id===walk.to){visit(walk.i,walk.j);return true}
+  if(walk&&a.id===walk.to&&state.focus===1+walk.i*5+walk.j){visit(walk.i,walk.j,walk.show);return true}
   return false;
  }
  const ui=$('#ui');
@@ -188,32 +188,92 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  }
  const destinations=['找入学信','打开入学信','去找咕噜','调查邮局','修复错字','点亮星图'];
  function next(i){return [0,1,2].find(j=>!found(i,j))}
+ // A pinned clue can belong to a closed case. Browsing another chapter never changes it.
+ function pinned(){
+  if(!state.focus)return null;
+  const i=Math.floor((state.focus-1)/5),j=(state.focus-1)%5;
+  return i<=state.finished&&(state.started&bit(i))&&!found(i,j)?{i,j}:null;
+ }
+ function task(){
+  const pin=pinned(),i=pin?.i??state.finished,c=chapters[i];
+  if(!c)return {i,action:'查看星图',detail:'第一卷已修复'};
+  if(!(state.started&bit(i)))return {i,c,action:'读委托',detail:'阅读委托 · '+c.who};
+  const j=pin?.j??next(i);
+  if(j===undefined){
+   const fieldDue=i>0&&i<6&&!(state.played&bit(i));
+   return {i,c,action:fieldDue?'去验证':'去推理',detail:fieldDue?'现场验证 · '+c.trial:'推理 '+state.locks[i]+'/'+c.answers.length+' · '+c.trial};
+  }
+  const [h,n,title]=c.clues[j],room=house[h];
+  return {i,j,c,h,n,title,action:'带我过去',detail:'找「'+title+'」',location:state.mode===2?'根据物证寻找':room.title+(state.mode===0?' · '+room.labels[n]:'')};
+ }
  function target(){
   if(state.intro<7)return state.intro===1?'arrival':state.intro===3?'咕噜':'';
-  const i=state.finished,j=next(i);
-  if(i===7||j==null||state.mode===2)return '';
-  return keys[chapters[i].clues[j][0]];
+  if(state.mode===2)return '';
+  const pin=pinned(),i=pin?.i??state.finished,j=pin?.j??next(i);
+  return j===undefined||!(state.started&bit(i))?'':keys[chapters[i].clues[j][0]];
+ }
+ function mapNote(){
+  const t=task();
+  return state.intro===7&&t.j!==undefined&&state.mode!==2?'追踪中 · '+t.detail+'　'+t.location+'。点亮起的学院前往。':'';
  }
  function follow(){
   if(state.intro<7)return intro();
-  const i=state.finished;
-  if(i===7)return starsPage();
-  const j=next(i);
+  const {i,j,c}=task();
+  if(!c)return starsPage();
   if(!(state.started&bit(i)))return chapter(i);
   if(j===undefined)return trial(i);
   goFind(i,j);
  }
+ function overview(){
+  if(state.intro<7)return intro();
+  const t=task();
+  if(!t.c)return starsPage();
+  if(!(state.started&bit(t.i)))return chapter(t.i);
+  const {i,c}=t;
+  paper('调查手册 · 第'+(i+1)+'章',label(c.name+'　'+starText(i))+
+   '<div class="taskSummary"><small>下一步'+(t.j>=3?' · 自由探索':'')+'</small><strong>'+t.detail+'</strong>'+(t.location||'')+'</div>'+
+   row(button(t.action,follow),alt('分级提示',()=>guide(i,0,t.j===undefined)),alt('案件详情',()=>chapter(i)))+
+   (pinned()?alt('取消追踪，回到主线',()=>{state.focus=0;state.tracking=Math.min(state.finished,6);update();overview()}):'')+
+   label('必要证据 '+pop(state.found[i]&7)+'/3　·　自由探索 '+pop(state.found[i]&24)+'/2')+
+   '<progress aria-label="本章六条线索" max="6" value="'+progress(i)+'"></progress>'+
+   c.clues.map(([, ,title],j)=>button('<i>'+(found(i,j)?'✓':j+1)+'</i><span>'+title+'<small>'+(j<3?'必要证据':'自由探索')+'</small></span><em>'+(found(i,j)?'重读':j===t.j?'前往':'追踪')+'</em>',()=>{
+    if(found(i,j))return reveal(i,j,false);
+    if(t.j===j)return follow();
+    track(i,j);overview();
+   },'jlist trackItem'+(t.j===j?' active':''))).join('')+
+   alt(stars(i)[2]?'★ 已解开秘密':'秘密线索 · '+((state.found[i]&24)===24?'可以解谜':'先找齐两条自由探索记录'),()=>secret(i))+
+   row(alt('回顾剧情',recap),alt('魔法星图',starsPage)));
+ }
+ function recap(){
+  const t=task(),{c,i}=t;
+  if(!c)return starsPage();
+  const started=state.started&bit(i);
+  const records=c.clues.filter((_,j)=>found(i,j));
+  paper('欢迎回来，绵绵',label('第一卷 · 第'+(i+1)+'章　'+c.name)+
+   text(started?c.start:i?chapters[i-1].end:'邮局有一封新委托等你。')+
+   (records.length?'<details><summary>已收录 '+records.length+' 条调查记录</summary>'+records.map(v=>text('<b>'+v[2]+'</b><br>'+v[3])).join('')+'</details>':'')+
+   '<div class="firstHint">下一步 · '+t.detail+' '+(t.location||'')+'</div>'+
+   button('继续冒险',follow)+row(alt('调查手册',overview),alt('自由探索',close)));
+ }
  function hud(){
-  const i=state.finished,n=state.intro,c=chapters[i],j=next(i);
-  const objective=n<7?(n===0?'开始冒险':destinations[n-1]):!c?'回看星图':!(state.started&bit(i))?'读委托信':j===undefined?'开始推理':state.mode===2?'调查下一处':house[c.clues[j][0]].title;
-  $('#journey').innerHTML='<span class="jmedal">'+(n<7?'✉':i===7?'✦':i+1)+'</span><span><small>'+(n<7?'序章 · '+(n?lessons[n]+' '+n+'/6':'南岸车站'):i===7?'第一卷 · 已修复':'第一卷　线索 '+progress(i)+'/6')+'</small><strong>'+(n<7?'迟到的入学信':c?.name||'钟声再次响起')+'</strong><em>'+objective+'　›</em></span>';
+  const n=state.intro,t=task(),{c,i}=t,active=n===7&&!!c;
+  const objective=n<7?(n===0?'开始冒险':destinations[n-1]):t.detail;
+  const count=pop((state.found[i]||0)&7);
+  const caption=n<7?'序章 · '+(n?lessons[n]+' '+n+'/6':'南岸车站'):!c?'第一卷 · 已修复':'第'+(i+1)+'章 · 必要 '+count+'/3　线索 '+progress(i)+'/6';
+  const folded=active&&state.folded;
+  $('#journey').innerHTML='<span class="jmedal">'+(n<7?'✉':!c?'✦':i+1)+'</span><span><small>'+caption+'</small>'+
+   (folded?'':'<strong>'+(n<7?'迟到的入学信':c?.name||'钟声再次响起')+'</strong>')+
+   '<em>'+objective+'　›</em>'+(active&&!folded&&t.location?'<small>'+t.location+'</small>':'')+'</span>';
+  $('#taskTools').hidden=!active;
+  $('#leadTask').textContent=t.action;
+  $('#taskHints').hidden=folded||!(state.started&bit(i));
+  $('#foldTask').textContent=folded?'⌄':'⌃';
+  $('#foldTask').setAttribute('aria-label',folded?'展开任务':'收起任务');
   $('#starmap').innerHTML='✧ 星图　'+allStars()+'/21';
   $('#starmap').hidden=n<6;
-  $('#ui').classList.toggle('boarding',n<3&&!state.legacy);
+  ui.classList.toggle('boarding',n<3&&!state.legacy);
   ui.classList.toggle('tutorial',n<7&&!state.legacy);
-  if(n>=7){
-   cue.hidden=true;trail.replaceChildren();ui.classList.remove('prompting','pointing');
-  }
+  if(n>=7){cue.hidden=true;trail.replaceChildren();ui.classList.remove('prompting','pointing')}
   $('#questPin').setAttribute('aria-label','继续调查 · '+objective)
  }
  const constellation=[[10,62],[22,31],[36,52],[49,22],[62,53],[76,33],[89,60]];
@@ -239,8 +299,8 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  window.addEventListener('resize',interact);
  setInterval(()=>{
   if(state.intro<7||!state.nudges||state.mode!==0||document.hidden||document.body.dataset.mode||Date.now()-lastTouch<60000)return;
-  const i=state.finished,j=next(i);
-  if(i<7)toast(j===undefined?'证据收齐了，点左上角开始推理。':'咕噜提醒你：去'+house[chapters[i].clues[j][0]].title+'看看吧。');
+  const t=task();
+  if(t.c)toast('下一步 · '+t.detail+'　'+(t.location||''));
   lastTouch=Date.now()
  },10000);
  function modeMenu(){
@@ -281,9 +341,16 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
    alt(stars(i)[2]?'✦ 已解开隐藏线索':'◇ 隐藏线索 · 找齐两条探索记录',()=>secret(i))+
    row(done(2)&&done(i)?alt('秘密地图',()=>routeBook(i)):'',alt('词语手册',()=>lexicon(i+1)),alt('调查提示',()=>guide(i)),alt('魔法星图',starsPage)),starsPage);
  }
- function guide(i){
-  const c=chapters[i],j=next(i)??[3,4].find(n=>!found(i,n));
-  paper('调查手册 · 线索提示',text(c.motif)+text(c.hint)+(j!==undefined?button('直接查看 · '+house[c.clues[j][0]].labels[c.clues[j][1]],()=>visit(i,j,true)):'')+alt('返回调查',()=>chapter(i)),()=>chapter(i));
+ function guide(i,level=0,reasoning=false){
+  const c=chapters[i],pin=pinned(),j=pin?.i===i?pin.j:next(i)??[3,4].find(n=>!found(i,n));
+  if(reasoning||j===undefined)return paper('推理提示',text(c.guide)+text(c.clues.slice(0,3).map(v=>v[3]).join('<br>'))+
+   (done(i)?alt('返回本章',()=>chapter(i)):button('继续推理',()=>trial(i))),()=>chapter(i));
+  const [h,n,title]=c.clues[j],room=house[h];
+  const hints=['从'+room.host+'常去的地方找起。','前往'+room.title+'，寻找「'+title+'」。','点「'+room.labels[n]+'」，检查里面的线索。'];
+  paper('调查手册 · 线索提示',label(title+'　·　提示 '+(level+1)+'/3')+
+   hints.slice(0,level+1).map(text).join('')+
+   (level<2?button(level?'告诉我检查哪里':'告诉我地点',()=>guide(i,level+1)):button('带我过去',()=>goFind(i,j,true)))+
+   alt('直接查看现场',()=>{track(i,j);visit(i,j,true)})+alt('返回调查',()=>chapter(i)),()=>chapter(i));
  }
  function routeBook(i){
   const c=chapters[i];
@@ -293,14 +360,18 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
   }).join('');
   paper('秘密地图 · 足迹',label(c.name+'　·　点地点可直接进入')+text('把放大镜对准鞋印，地名和家具名浮上了纸面。')+stamps,()=>chapter(i));
  }
- function goFind(i,j){
+ function track(i,j){
+  state.tracking=i;state.focus=1+i*5+j;update();
+ }
+ function goFind(i,j,show=false){
+  track(i,j);
   const h=chapters[i].clues[j][0],to=keys[h];
-  travel(to,{i,j,to});
+  travel(to,{i,j,to,show});
  }
  function visit(i,j,show=false){
   const c=chapters[i],[h,n,title]=c.clues[j];
   academy.enter(h,state.mode&&!show?-1:n,{
-   prompt:'寻找「'+title+'」'+(state.mode&&!show?'，点家具查看。':'，点金色标记。'),
+   prompt:'本章必要证据 '+pop(state.found[i]&7)+'/3 · 寻找「'+title+'」'+(state.mode&&!show?'，点家具查看。':'，点金色数字 '+(n+1)+'「'+house[h].labels[n]+'」。'),
    back:()=>chapter(i),inspect:k=>{
     const dest=c.clues.findIndex(([hh,idx])=>hh===h&&idx===k);
     if(dest<0)return false;
@@ -309,20 +380,21 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
   });
  }
  function explore(h){
-  const i=state.tracking,c=chapters[i];
+  const pin=pinned(),i=pin?.i??state.tracking,c=chapters[i];
   if(state.intro<7||!(state.started&bit(i))||i>state.finished)return false;
+  if(pin&&c.clues[pin.j][0]===h){visit(i,pin.j);return true}
   const j=c.clues.findIndex(([hh],n)=>hh===h&&!found(i,n));
   if(j<0)return false;
   visit(i,j);return true;
  }
  function reveal(i,j,fresh){
   const c=chapters[i],[h,n,title,info]=c.clues[j];
-  if(fresh){state.found[i]|=bit(j);S.coins+=5;sfx('good');update()}
-  const nextIndex=next(i);
+  if(fresh){if(state.focus===1+i*5+j){state.focus=0;state.tracking=Math.min(state.finished,6)}state.found[i]|=bit(j);S.coins+=5;sfx('good');update()}
+  const pin=pinned(),nextIndex=pin?.i===i?pin.j:next(i);
   paper(title,label(house[h].title+'　/　'+house[h].labels[n]+(fresh?'　·　星币 +5':''))+
    (i===0&&fresh&&pop(state.found[0])===1?'<div class="firstHint">第一条线索已记入手册！点「继续寻找」去下一处，英文可以选听。</div>':'')+
    text(info)+speak(dictionary[i+1][j])+note('调查记录 '+progress(i)+'/6　　必要证据 '+pop(state.found[i]&7)+'/3')+
-   (nextIndex!==undefined?button('继续寻找 · '+c.clues[nextIndex][2],()=>goFind(i,nextIndex)):!done(i)?button('开始推理',()=>trial(i)):'')+
+   (pin&&pin.i!==i?button('返回追踪 · '+chapters[pin.i].clues[pin.j][2],follow):nextIndex!==undefined?button('继续寻找 · '+c.clues[nextIndex][2],()=>goFind(i,nextIndex)):!done(i)?button('开始推理',()=>trial(i)):'')+
    row(alt('查看本章',()=>chapter(i)),alt('继续翻找',()=>visit(i,j))),()=>chapter(i))
  }
  function secret(i,msg=''){
@@ -415,7 +487,7 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  }
  function complete(i){
   if(i!==state.finished||!core(i))return;
-  const c=chapters[i];state.finished++;S.coins+=50;
+  const c=chapters[i];state.focus=0;state.finished++;state.tracking=Math.min(state.finished,6);S.coins+=50;
   if(i!==3)grant('j'+i);
   friendship(c.who,2);mail(c.who,'第一卷 · '+c.name,c.end);
   if(i===6)mail('咕噜','没有署名的新日记','南岸的钟走了。可那本空白日记，怎么知道我们每个人的名字？');
@@ -451,6 +523,17 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
    })).join(''),()=>lexicon(k));
  }
 
- $('#journey').onclick=follow;$('#starmap').onclick=starsPage;
- return {intercept,explore,hud,coach,coachOptions,deliveryTip,follow,target,starsPage,reading,bagEntry,level,ready(){save();if([0,2,4,5,6].includes(state.intro))intro();else if(state.intro===3)bag()},update}
+ const awayLimit=30*60*1000;
+ let leftAt=0;
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){leftAt=Date.now();save();return}
+  const away=leftAt&&Date.now()-leftAt;
+  leftAt=0;
+  if(away>=awayLimit&&!document.body.dataset.mode&&state.intro===7&&state.started&&task().c)recap();
+ });
+ $('#leadTask').onclick=follow;
+ $('#taskHints').onclick=()=>{const t=task();guide(t.i,0,t.j===undefined)};
+ $('#foldTask').onclick=()=>{state.folded=!state.folded;save();hud()};
+ $('#journey').onclick=overview;$('#starmap').onclick=starsPage;
+ return {intercept,explore,hud,coach,coachOptions,deliveryTip,follow,target,starsPage,reading,bagEntry,level,mapNote,ready(previous){save();if([0,2,4,5,6].includes(state.intro))intro();else if(state.intro===3)bag();else if(state.intro===7&&state.started&&task().c&&Date.now()-previous>=awayLimit)recap()},update}
 };
