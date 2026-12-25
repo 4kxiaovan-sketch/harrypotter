@@ -34,7 +34,7 @@ window.createWardrobe=function({S,b,panel,sfx,mail,save,sync,goto,toast,room,jou
  ];
  const unlocked=item=>!item[1]||!!item[1]();
  const missing=look=>look.map((id,s)=>pieces[s][id]).filter(item=>!unlocked(item));
- const sets=[['见习邮差',[0,0,0,5,0]],['风羽飞手',[1,1,1,1,0]],['双铃信使',[2,2,2,2,0]],['流萤花匠',[3,3,3,3,0]],['星夜守护',[4,4,4,4,0]],['星夜花园来信',[3,1,4,2,0]]];
+ const sets=[['见习邮差',[0,0,0,5,0]],['风羽飞手',[1,5,1,1,0]],['双铃信使',[2,2,2,2,0]],['流萤花匠',[3,3,3,3,0]],['星夜守护',[4,4,4,4,0]],['星夜花园来信',[3,5,4,2,0]]];
  const clean=look=>pieces.map((items,s)=>{const k=valid(look?.[s],items.length-1);return unlocked(items[k])?k:0});
  state.look=clean(raw.look||[0,j.wear?1:0,journey.level()>=8?4:0,0,0]);
  state.saved=Array.from({length:3},(_,i)=>Array.isArray(raw.saved?.[i])?clean(raw.saved[i]):null);
@@ -52,6 +52,72 @@ window.createWardrobe=function({S,b,panel,sfx,mail,save,sync,goto,toast,room,jou
  const identity=name=>people.findIndex(p=>p[0]===name);
  const modelLook=(name,look=state.look)=>name==='绵绵'?[...look,w.bridge]:[+special(identity(name))];
  const dress=(model,name)=>model.userData.dress(modelLook(name));
+ // A single in-flight decode per sheet, shared by dialogue portraits and wardrobe cards.
+ // The offline build inlines the same files. No service worker or game-state cache.
+ const sources={residents:'assets/wardrobe/postfolk.webp',outfits:'assets/wardrobe/costumes.webp',keepsakes:'assets/wardrobe/ceremony.webp'};
+ const sheets=new Map(),revision='1',doc=document.documentElement;
+ const online=/^https?:$/.test(location.protocol)&&!sources.outfits.startsWith('data:');
+ let cacheReady;
+ async function storage(){
+  if(!online||!window.isSecureContext)return null;
+  if(!cacheReady)cacheReady=(async()=>{
+   const repo='mistbell-wardrobe-'+new URL('.',location.href).pathname+'-';
+   const cache=await caches.open(repo+revision);
+   caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(repo)&&k!==repo+revision).map(k=>caches.delete(k)))).catch(()=>{});
+   return cache
+  })().catch(()=>null);
+  return cacheReady
+ }
+ async function decode(src){
+  const image=new Image();image.decoding='async';
+  if(image.decode){image.src=src;await image.decode()}
+  else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=src});
+  if(!image.naturalWidth)throw Error('图集为空');
+  return image
+ }
+ async function fetchSheet(id,priority,retry){
+  const src=sources[id];
+  if(!online)return decode(src);
+  const url=new URL(src+'?v='+revision,location.href).href;
+  const cache=await storage(),hit=await cache?.match(url).catch(()=>null);
+  const fromResponse=async res=>{
+   if(!res.ok)throw Error('图集未能下载');
+   const local=URL.createObjectURL(await res.blob());
+   try{return await decode(local)}catch(e){URL.revokeObjectURL(local);throw e}
+  };
+  if(hit){
+   try{return await fromResponse(hit)}catch{await cache.delete(url).catch(()=>{})}
+  }
+  const response=await fetch(url,{priority,cache:hit||retry?'reload':'force-cache'});
+  const image=await fromResponse(response.clone());
+  // Only persist images that actually decoded, never an error page or a partial response.
+  cache?.put(url,response).catch(()=>{});
+  return image
+ }
+ function loadSheet(id,priority='auto',retry=false){
+  if(!sheets.has(id)){
+   const promise=fetchSheet(id,priority,retry).then(image=>{
+    doc.style.setProperty('--ward-'+id,'url("'+image.src+'")');
+    doc.classList.add('ward-'+id);return image
+   }).catch(()=>{
+    sheets.delete(id);
+    if(!retry)setTimeout(()=>{
+     if(document.querySelector('.tailorArt.'+id))loadSheet(id,'auto',true)
+    },1000)
+   });
+   sheets.set(id,promise)
+  }
+  return sheets.get(id)
+ }
+ const spareData=()=>navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||'');
+ function warm(){
+  if(document.hidden||spareData())return;
+  for(const id of Object.keys(sources))loadSheet(id,'low')
+ }
+ window.addEventListener('online',()=>{for(const id of Object.keys(sources))if(document.querySelector('.tailorArt.'+id))loadSheet(id)});
+ // Let the world and HUD paint before loading any optional cards.
+ setTimeout(()=>window.requestIdleCallback?requestIdleCallback(warm,{timeout:2200}):warm(),2200);
+ closet.addEventListener('pointerdown',warm,{passive:true});
 const full={
  residents:[[10,0,500,486],[518,0,500,486],[1025,0,501,486],[6,493,503,500],[499,493,502,500],[998,493,506,500]],
  keepsakes:[[8,0,499,500],[513,0,499,500],[1026,0,499,500],[0,500,495,514],[493,500,495,514],[1011,500,507,514]],
@@ -59,6 +125,7 @@ const full={
 };
 const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253],[745,655,251],[1263,648,242]],outfits:[[292,133,244],[763,134,245],[1249,141,249],[283,644,257],[760,641,252],[1237,647,252]]};
  function art(file,i,alt,thumb=false){
+  loadSheet(file);
   let [x,y,width,height]=full[file][i];
   if(thumb){
    const [cx,cy,d]=icons[file==='keepsakes'?'residents':file][i];
@@ -80,11 +147,11 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
   const T=THREE;
   if(!photoStudio){
    const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
-   renderer.setSize(320,380,false);
-   const cam=new T.OrthographicCamera(-.96,.96,2.17,-.11,.1,20);
-   cam.position.set(0,.62,6);cam.rotation.x=-.097;
-   const scene=new T.Scene(),keyLight=new T.DirectionalLight(0xffefdb,1.95);
-   keyLight.position.set(-4,6,5);scene.add(keyLight,new T.HemisphereLight(0xfff9f3,0xffe0d2,2.04));
+   renderer.setSize(384,448,false);
+   const cam=new T.OrthographicCamera(-.975,.975,2.22,-.055,.1,20);
+   cam.position.set(0,.40,6);cam.rotation.x=-.064;
+   const scene=new T.Scene(),keyLight=new T.DirectionalLight(0xfff4e9,1.58);
+   keyLight.position.set(-4,6,5);scene.add(keyLight,new T.HemisphereLight(0xfffdf9,0xffebe0,2.16));
    photoStudio={renderer,cam,scene}
   }
   const {renderer,cam,scene}=photoStudio,model=window.makeVillager(name,look);
@@ -110,11 +177,23 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
   document.querySelector('.tailor .content').dataset.title=title
  }
  function open(tab=0){
+  warm();
   state.seen=count();refresh();save();
   let draft=state.look.slice(),slot=0,angle=0,replace=-1;
+  const lookName=()=>sets.find(([,a])=>a.join()===draft.join())?.[0]||(!draft.some(Boolean)?'初见绵绵':'我的混搭');
+  const photo=()=>'<img alt="绵绵试穿效果" src="'+snapshot('绵绵',modelLook('绵绵',draft),angle)+'">';
+  function detail(){
+   const rotate=d=>{angle=(angle+d+8)%8;detail()};
+   sheet(lookName(),'<div class="tailorZoom">'+photo()+'</div>'+
+    row(btn('向左转身',()=>rotate(-1)),btn('继续搭配',paint,true),btn('向右转身',()=>rotate(1))),paint);
+   const stage=document.querySelector('.tailorZoom');
+   let start;
+   stage.onpointerdown=e=>{start=e.clientX;stage.setPointerCapture(e.pointerId)};
+   stage.onpointerup=e=>{if(Math.abs(e.clientX-start)>30)rotate(e.clientX>start?1:-1)}
+  }
   function paint(){
    const locks=missing(draft),same=state.look.join()===draft.join();
-   const title=sets.find(([,a])=>a.join()===draft.join())?.[0]||(!draft.some(Boolean)?'初见绵绵':'我的混搭');
+   const title=lookName();
    let html='<div class="tailorTabs">'+['试衣','套装','收藏','居民'].map((s,i)=>btn(s,()=>{tab=i;replace=-1;paint()},tab===i,'aria-pressed="'+(i===tab)+'"')).join('')+'</div>';
    if(tab===3){
     html+=note('完成委托，居民会换上纪念装。你还会收到配饰和小屋手办。')+'<div class="residentGrid">'+people.map(([name,daily,alt,title,,,n],i)=>{
@@ -122,7 +201,7 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
      return b(art(special(i)?'keepsakes':'residents',i,name)+'<strong>'+name+'</strong><small>'+status+'</small>',()=>person(i),'residentCard')
     }).join('')+'</div>'+row(btn('小屋 · 摆放手办',()=>room(true)))
    }else{
-    html+='<div class="fitting"><div class="mannequin"><img alt="绵绵试穿效果" src="'+snapshot('绵绵',modelLook('绵绵',draft),angle)+'">'+
+    html+='<div class="fitting"><div class="mannequin">'+b(photo()+'<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 6v8M6 10h8"/></svg>',detail,'tailorInspect','aria-label="放大试穿效果"')+
      btn('‹',()=>{angle=(angle+7)%8;paint()},false,'aria-label="向左转身"')+btn('›',()=>{angle=(angle+1)%8;paint()},false,'aria-label="向右转身"')+'</div><div class="tailorInfo"><small>'+ (locks.length?'试穿 · 还差 '+locks.length+' 件':same?'正在穿戴':'试穿中')+'</small><h3>'+title+'</h3><p>'+draft.map((id,s)=>pieces[s][id][0]).join(' · ')+'</p>'+
      (locks.length?btn('去解锁 · '+locks[0][0],locks[0][3],true):btn(same?'已穿上':'穿上这套',()=>{wear(draft);paint();toast('绵绵换好啦')},true,same?'disabled':''))+'</div></div>';
     if(locks.length)html+=note(locks.map(t=>t[0]+' · '+t[2]).join('<br>'));

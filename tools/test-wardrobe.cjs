@@ -21,7 +21,6 @@ const src=live?url:require('url').pathToFileURL(require('path').resolve(url)).hr
   if(!live)await page.context().setOffline(true);
   await page.addInitScript(()=>{if(!localStorage.getItem('mistbell.save.v1'))localStorage.setItem('mistbell.save.v1',JSON.stringify({version:1,sound:false,journey:{intro:7}}))});
   await page.goto(src,{timeout:55000});await click('#closet');
-  assert.deepEqual(assets,[]);
   await pick('雏菊草帽');await page.getByText('试穿 · 还差 1 件').waitFor();
   assert.equal(await page.getByText('穿上这套',{exact:true}).count(),0);
   assert.ok(await page.getByText('保存搭配',{exact:true}).isDisabled());
@@ -60,7 +59,14 @@ const src=live?url:require('url').pathToFileURL(require('path').resolve(url)).hr
    assert.ok(await page.locator('.mannequin img').evaluate(async img=>{await img.decode();return img.naturalWidth>200}));
    await pick('套装')
   }
-  await pick('星夜花园来信');await pick('面饰');await pick('护目镜上推');await pick('穿上这套');
+  await pick('星夜花园来信');await exact('放大试穿效果');await fits();
+  const before=await page.locator('.tailorZoom img').getAttribute('src');
+  await exact('向右转身');assert.notEqual(await page.locator('.tailorZoom img').getAttribute('src'),before);
+  await exact('向左转身');await shot('zoom');
+  const rect=await page.locator('.tailorZoom').boundingBox();
+  await page.mouse.move(rect.x+80,rect.y+80);await page.mouse.down();await page.mouse.move(rect.x+160,rect.y+80);await page.mouse.up();
+  assert.notEqual(await page.locator('.tailorZoom img').getAttribute('src'),before);
+  await exact('向左转身');await exact('继续搭配');await pick('面饰');await pick('护目镜上推');await pick('穿上这套');
   assert.equal((await get()).journey.wear,true);assert.equal((await get()).wardrobe.look[1],5);
   await page.setViewportSize({width:375,height:667});await page.locator('.tailorItems button').filter({hasText:'飞行护目镜'}).tap();await pick('别针');await pick('银鹿领针');await exact('向左转身');await shot('preview');await pick('穿上这套');
   const desired=[3,1,4,2,3];
