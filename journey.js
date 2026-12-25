@@ -1,5 +1,5 @@
 // Campaign state lives alongside the post office and reading archives in the v1 save.
-window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,refresh,journal,room,guidePath}){
+window.createJourney=function({wardrobe,S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,refresh,journal,room,guidePath}){
  const chapters=window.volumeOne, $=s=>document.querySelector(s);
  const raw=S.journey||{},num=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m?v:0;
  const introWords='mailbox 信箱|key 钥匙|remember 记得';
@@ -315,8 +315,8 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
   paper('绵绵的调查证',label('Lv.'+level()+'　'+title())+text('经验 '+xp()+'　·　距离下一级 '+(100-xp()%100)+'<progress value="'+(xp()%100)+'" max="100"></progress>')+
     note('每次首次调查 +5 经验，结案 +80，破解隐藏问题 +25，掌握单词 +5。')+
     label('已解锁的工具与收藏')+text(['调查手册',...collection,level()>=5?'星图书桌':'',level()>=8?'星光斗篷':'',known()>=10?'羽毛笔座':'',known()>=25?'魔法墨水瓶':''].filter(Boolean).join('　·　'))+
-    (done(3)?button(state.wear?'收起飞行护目镜':'戴上飞行护目镜',()=>{state.wear=!state.wear;update();profile()}):'')+
-    row(alt('布置小屋',room),alt('原著图鉴',()=>bag(1)))+note('完成第四章可佩戴护目镜。升到 5 级可摆放书桌，8 级会自动穿上星光斗篷。'),starsPage)
+    (done(3)?button(state.wear?'收起飞行护目镜':'戴上飞行护目镜',()=>{wardrobe().toggleGoggles();update();profile()}):'')+
+    row(alt('打开衣橱',()=>wardrobe().open()),alt('布置小屋',room),alt('原著图鉴',()=>bag(1)))+note('完成第四章可佩戴护目镜。升到 5 级可摆放书桌，8 级可在衣橱穿上星光斗篷。'),starsPage)
  }
  function reading(){
   if(state.legacy||state.finished===7)return academy.desk();
@@ -496,10 +496,12 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  function chime(){for(let j=0;j<7;j++)sound(j===6?659:494,1.1,.065,j*.43,'sine')}
  function result(i,fresh=false){
   const c=chapters[i],lit=stars(i);
+  const bonus=['红蜡邮包 · 咕噜的棋局','','','护目镜 · 木子的风环','月光星贴','小谷子的银叶','守时怀表 · 访客来信'][i];
   paper(i===6?'钟楼苏醒了':'调查完成',label('第一卷　/　'+c.name)+
    '<div class="jaward">'+['真相','探索','秘密'].map((name,j)=>'<span class="'+(lit[j]?'lit':'')+'">'+(lit[j]?'★':'☆')+'<small>'+name+'</small></span>').join('')+'</div>'+
    text(c.end)+note((fresh?'星币 +50　经验 +80　'+c.who+'好感 +2<br>':'')+'已解锁 · '+c.prize+'　'+(i===3?'在调查证里佩戴':'可在小屋布置')+(i===2?'<br>秘密地图已开启，后续可快速抵达调查点。':''))+
    (i<6?button('下一章 · '+chapters[i+1].name,()=>chapter(i+1)):button('去南岸听钟声',()=>travel('train',{to:'train',bell:true})))+
+   (bonus?alt('衣橱 · '+bonus,()=>wardrobe().open([0,3,5,6].includes(i)?3:0)):'')+
    row(alt('补找线索',()=>chapter(i)),alt('查看星图',starsPage),alt('调查证',profile)),starsPage)
  }
  function lexicon(index){
@@ -535,5 +537,5 @@ window.createJourney=function({S,saved,b,panel,save,sfx,icon,face,academy,close,
  $('#taskHints').onclick=()=>{const t=task();guide(t.i,0,t.j===undefined)};
  $('#foldTask').onclick=()=>{state.folded=!state.folded;save();hud()};
  $('#journey').onclick=overview;$('#starmap').onclick=starsPage;
- return {intercept,explore,hud,coach,coachOptions,deliveryTip,follow,target,starsPage,reading,bagEntry,level,mapNote,ready(previous){save();if([0,2,4,5,6].includes(state.intro))intro();else if(state.intro===3)bag();else if(state.intro===7&&state.started&&task().c&&Date.now()-previous>=awayLimit)recap()},update}
+ return {chapter,intercept,explore,hud,coach,coachOptions,deliveryTip,follow,target,starsPage,reading,bagEntry,level,mapNote,ready(previous){save();if([0,2,4,5,6].includes(state.intro))intro();else if(state.intro===3)bag();else if(state.intro===7&&state.started&&task().c&&Date.now()-previous>=awayLimit)recap()},update}
 };

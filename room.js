@@ -92,6 +92,18 @@
     const u=Math.max(0,Math.min(8,Number(api.unlocked)||0));
     const purchases=new Set(Array.isArray(api.decor)?api.decor:[]);
     const inventory=catalogue.concat(market.filter(([id])=>purchases.has(id)));
+    const figures=new Map();
+    for(const [id,label,src] of api.figures||[]){
+      figures.set(id,src);
+      inventory.push([id,label]);titles[id]=label;
+    }
+    const drawn=new Set();
+    function prepare(id){
+      if(!figures.has(id)||drawn.has(id))return;
+      drawn.add(id);
+      const src=figures.get(id)();
+      art[id]=`<ellipse rx="32" ry="11" fill="#965b37"/><ellipse cy="-5" rx="32" ry="11" fill="#ffe29e"/><image x="-45" y="-107" width="90" height="107" href="${src}"/>`;
+    }
     const allowed=inventory.filter(c=>(c[2]||0)<=u).map(c=>c[0]);
     const backdrop=api.photo?shell+wallPhoto(api.photo):shell;
     const saved=api.load();
@@ -102,11 +114,12 @@
     }
     const mount=document.createElement('section');
     mount.className='mbhome'+(inventory.length>12?' mbhome-expanded':'');root.replaceChildren(mount);
-    mount.innerHTML='<div class="mbhome-layout"><div class="mbhome-art"></div><div class="mbhome-list"></div></div><div role="status" class="mbhome-info"></div><div class="mbhome-actions"></div>';
+    mount.innerHTML='<div class="mbhome-layout"><div class="mbhome-art"></div><div class="mbhome-shelf"><div class="mbhome-tabs"></div><div class="mbhome-list"></div></div></div><div role="status" class="mbhome-info"></div><div class="mbhome-actions"></div>';
     const query=s=>mount.querySelector('.mbhome-'+s);
     const b=(key,txt,extra='')=>`<button type="button" data-room="${key}" ${extra}>${txt}</button>`;
-    let active='',preview=-1,undo=null;
+    let active='',preview=-1,undo=null,showDolls=!!(figures.size&&api.showFigures);
     function select(key){
+      if(key)showDolls=figures.has(key);
       active=key;preview=key?(pos[key]??nextSpot(-1)):-1;
     }
     function nextSpot(from){
@@ -122,27 +135,32 @@
     }
     function render(message=''){
       const used=Object.entries(pos);
+      used.forEach(([id])=>prepare(id));
+      if(figures.size)query('tabs').innerHTML=b('show:home','家具',`aria-pressed="${!showDolls}"`)+b('show:dolls','手办 · '+figures.size,`aria-pressed="${showDolls}"`);
       const sorted=used.sort((a,b)=>a[0]==='rug'?-1:b[0]==='rug'?1:point(a[1])[1]-point(b[1])[1]);
       const spots=active?repeat(16,i=>{
         if(Object.values(pos).includes(i))return '';
         return group(...point(i),`<g data-room="spot:${i}" class="mbhome-target" role="button" aria-label="放在第${1+Math.floor(i/4)}行第${1+i%4}列"><path d="M-76 0 0-29 76 0 0 29Z" fill="${preview===i?'#ffe683':'#fff4c7'}" fill-opacity=".66" stroke="#9c6c37" stroke-dasharray="6 5" stroke-width="2"/><circle r="10" fill="#47886a"/><path d="M-5 0H5M0-5V5" stroke="white" stroke-width="2.8"/></g>`);
       }):'';
       const items=sorted.map(([id,p])=>`<g class="mbhome-item ${id===active?'mbhome-current':''}" data-room="pick:${id}" role="button" aria-label="${titles[id]}">${furnished(id,p)}</g>`).join('');
-      const ghost=active&&preview!==pos[active]?`<g opacity=".58" pointer-events="none">${furnished(active,preview)}</g>`:'';
+      const ghost=active&&preview>=0&&preview!==pos[active]?`<g opacity=".58" pointer-events="none">${furnished(active,preview)}</g>`:'';
       query('art').innerHTML=`<svg viewBox="0 0 704 430" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" aria-label="小屋布置图">${backdrop}<g stroke="#7b4c32">${items}</g>${spots}<g stroke="#7b4c32" pointer-events="none">${ghost}</g></svg>`;
-      query('list').innerHTML=inventory.map(([id,title,level])=>{
+      query('list').innerHTML=inventory.filter(([id])=>figures.has(id)===showDolls).map(([id,title,level])=>{
+        prepare(id);
+        const caption=showDolls?title.replace(/(纪念)?手办$/,'').replace('星夜花园来信','星夜花园'):title;
         const locked=!allowed.includes(id);
         const item=`<svg viewBox="-60 -113 120 144" stroke="#7b4c32" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art[id]}</svg>`;
-        return b('pick:'+id,`${item}<span>${title}</span>${locked?`<small>${level} 件</small>`:id in pos?'<i>✓</i>':''}`,`aria-pressed="${active===id}" aria-label="${title}${locked?`，需获得${level}件道具`:id in pos?'，已摆放':'，未摆放'}" ${locked?'disabled':''}`);
+        return b('pick:'+id,`${item}<span>${caption}</span>${locked?`<small>${level} 件</small>`:id in pos?'<i>✓</i>':''}`,`aria-pressed="${active===id}" aria-label="${title}${locked?`，需获得${level}件道具`:id in pos?'，已摆放':'，未摆放'}" ${locked?'disabled':''}`);
       }).join('');
-      query('info').textContent=message||(active?`选中了${titles[active]}。点地板上的加号摆放，或在下方预览位置。`:`点家具就能移动或收好。${api.photo?'点墙上的相框查看合照。':'已收集 '+u+' / 8 件道具。'}`);
-      query('actions').innerHTML=active?b('next','换个位置')+(preview!==pos[active]?b('put','放在这里','class="mbhome-primary"'):'')+(active in pos?b('store','收回'):'')+b('cancel','取消'):b('undo','撤销上一步',undo?'':'disabled')+`<span>已摆放 ${used.length} / ${allowed.length}</span>`;
+      query('info').textContent=message||(active&&preview<0?'小屋已摆满。先选一件家具或手办，点「收回」腾出空位。':active?`选中了${titles[active]}。点地板上的加号摆放，或在下方预览位置。`:`点家具就能移动或收好。${api.photo?'点墙上的相框查看合照。':'已收集 '+u+' / 8 件道具。'}`);
+      query('actions').innerHTML=active?b('next','换个位置')+(preview>=0&&preview!==pos[active]?b('put','放在这里','class="mbhome-primary"'):'')+(active in pos?b('store','收回'):'')+b('cancel','取消'):b('undo','撤销上一步',undo?'':'disabled')+`<span>已摆放 ${used.length} / ${allowed.length}</span>`;
     }
     function press(evt){
       const el=evt.target.closest('[data-room]');if(!el||el.disabled||!mount.contains(el))return;
       const [key,id]=el.dataset.room.split(':');
       if(key==='photo'){api.sfx('tap');api.photoClick?.();return;}
-      if(key==='pick'&&allowed.includes(id)){select(active===id?'':id);}
+      if(key==='show'){showDolls=id==='dolls';select('');}
+      else if(key==='pick'&&allowed.includes(id)){select(active===id?'':id);}
       else if(key==='cancel'){select('');}
       else if(key==='next'&&active){preview=nextSpot(preview);}
       else if((key==='put'||key==='spot')&&active){

@@ -1,5 +1,5 @@
 // Single-player reading investigations. Only stable indices and flags enter the save.
-window.makeAcademy=function({S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast}){
+window.makeAcademy=function({wardrobe,S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast}){
 const houses=[
  ['格兰芬多','红金炉厅','木子','#983d36','#f4b278','shelf fire chest picture chair table rug lamp cushion magic','奖杯架 壁炉 装备箱 看台画 护具椅 沙盘 队旗毯 信号灯 软垫 风向星','冠军杯底刻着比赛日期。|炉灰上浮出一道金弧。|箱扣压住了半截红围巾。|画框背面藏着看台座位图。|护目镜上沾着草屑。|轻轻拨动木球，试着看清球员的路线。|金线指向旧看台。|灯罩能挡住球场上的风。|坐垫下有一枚训练徽章。|星尖永远指向北看台。','炉火传信','星光照亮奖杯，最后投入火中。',[9,0,1]],
  ['拉文克劳','星轨书房','淼大爷','#264c83','#859ec9','globe shelf magic lamp table picture chest rug glow cushion','星象仪 索引架 星灯 月光台灯 计时桌 旧星图 抽屉 星轨毯 玻璃灯 阅读垫','转动铜环，月亮会经过三次刻度。|书脊依照年份排列。|蓝色灯芯旁刻着一串星座。|灯下可以看清纸张上的压痕。|两只沙漏流完的时间恰好相等。|角落里标记了湖岸的方向。|这里收着一叠空白借阅卡。|地毯用银线绣出轨道。|灯罩里映着窗外的月亮。|软垫旁留了一页折角书签。','深夜借阅','先查索引，再对照星图，最后转动铜环。',[1,5,0]],
@@ -255,7 +255,6 @@ function puzzle(i,k=steps[i],replay=false){
 }
 const layouts=[[4,0,3,1,8,6,10,12,14,11],[0,4,2,8,5,3,11,10,12,14],[4,1,0,8,6,3,9,14,12,11],[0,2,3,8,4,9,6,10,12,11]];
 const fire='<rect x="-53" y="-90" width="106" height="90" rx="8" fill="#995239"/><rect x="-60" y="-96" width="120" height="13" rx="4" fill="#f5bc72"/><path d="M-38 0V-40A38 35 0 0 1 38-40V0" fill="#4c2b35"/><path fill="#ff993c" d="M-23-5Q-34-28-16-42L-12-29Q0-47 1-61Q39-18 20-5Z"/><path d="M-10-5Q-14-18 0-31L12-5" fill="#ffed80"/>';
-const fox='<svg viewBox="0 0 80 100"><ellipse cx="40" cy="91" rx="29" ry="7" fill="#68392644"/><path d="M19 90L27 53H53L62 90Z" fill="#234967" stroke="#543832" stroke-width="3"/><path d="M10 40L9 5L30 19Q40 15 50 19L71 5L70 40Q80 63 40 70Q0 63 10 40Z" fill="#e6813c" stroke="#753c30" stroke-width="3"/><path d="M10 47Q30 44 40 54Q52 44 70 47Q66 65 40 68Q16 65 10 47" fill="#fff5da"/><path d="M26 41v4M54 41v4M38 53h4" stroke="#402d2c" stroke-width="6" stroke-linecap="round"/><path d="M23 69Q40 76 57 69" stroke="#ffd575" stroke-width="8"/></svg>';
 function enter(h,focus=-1,route=null){
  const H=houses[h];if(!H)return desk();
  const {shell,art,point,group}=window.studyArt;
@@ -269,7 +268,7 @@ function enter(h,focus=-1,route=null){
  const svg=backdrop+crest+rug+'<g stroke="#754633">'+H.art.map((a,j)=>({a,j,p:at(j)})).sort((a,b)=>a.p[1]-b.p[1]).map(({a,p})=>group(...p,a==='fire'?fire:a==='rug'?'':art[a],.94)).join('')+'</g>';
  const pin=(j)=>{let [x,y]=at(j);return b(seen.includes(id(h,j))?'✓':j+1,()=>walk(j),'pin'+(j===focus?' mark':''),'aria-label="查看'+H.labels[j]+'" style="left:'+(x/7.04+3.6)+'%;top:'+(y-9)/4.3+'%"')};
  const found=seen.filter(n=>Math.floor(n/10)===h).length;
- const html='<div class="archLabel">'+H.name+'　·　调查 '+found+'/10　·　'+(seals.includes(h)?'密印已解':'密印待解')+'</div><div class="islandroom"><svg viewBox="0 0 704 430" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3">'+svg+'</svg>'+H.labels.map((_,j)=>pin(j)).join('')+'<div class="walker">'+fox+'</div></div>'+
+ const html='<div class="archLabel">'+H.name+'　·　调查 '+found+'/10　·　'+(seals.includes(h)?'密印已解':'密印待解')+'</div><div class="islandroom"><svg viewBox="0 0 704 430" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3">'+svg+'</svg>'+H.labels.map((_,j)=>pin(j)).join('')+'<div class="walker"><img alt="绵绵" src="'+wardrobe().snapshot()+'"></div></div>'+
  '<div class="inspect" aria-live="polite">'+(route?route.prompt:focus>=0?'调查金色标记：'+H.labels[focus]:'点地板移动绵绵，点数字或物品名调查。集齐十条观察记录可获得 20 星币。')+'</div>'+
  '<div class="objects">'+H.labels.map((l,j)=>btn((seen.includes(id(h,j))?'✓ ':j+1+' ')+l,()=>walk(j),focus===j?'ink':'pale')).join('')+'</div>'+
  row(btn('找'+H.host,()=>chat(H.host),'pale'),btn('解密印',()=>lock(h),'pale'),route?btn('返回本章',route.back):btn('原著调查',()=>window.islandReadingDesk()));

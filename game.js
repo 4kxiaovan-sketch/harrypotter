@@ -51,10 +51,7 @@ function tune(){clearInterval(musicTimer);if(S.music){
 }}
 const speak=t=>{if(t&&!readEnglish(t))toast('可以看英文原句跟读。')};
 document.addEventListener('pointerdown',()=>{makeCtx()},{once:true});document.addEventListener('keydown',()=>{makeCtx()},{once:true});tune();
-function face(name){
- const i=names.indexOf(name);if(i<0)return '<span class="face allfaces"></span>';
- return '<span class="face face'+i+'" role="img" aria-label="'+name+'"></span>'
-}
+function face(name){return wardrobe.face(name)}
 const stamp=i=>'<span class="stamp st'+i+'" style="--px:'+(i%4*100/3)+'%;--py:'+(i<4?'0':'84')+'%"></span>';
 const itemArt=o=>'<span class="item-art">'+itemIcon(o.id)+'</span>';
 const actions=new Map();
@@ -100,7 +97,7 @@ function target(){return quest()?questHost(quest()):'post'}
 function sync(){
  clock();$('#weather').innerHTML=icon(S.evening?'moon':'sun');$('#sound').innerHTML=icon(S.sound?'audio':'mute');$('#prefs').innerHTML=icon('gear');
  $('#money').innerHTML=icon('coin')+'<b>'+S.coins+'</b><span>+</span>';
- journey.hud();wilds.sync();
+ journey.hud();wilds.sync();wardrobe.sync();
  $('#dock').innerHTML=[['book','手帐','journal'],['bag','背包','bag'],['home','小屋','room']].map(([k,l,id])=>'<button id="'+id+'" aria-label="'+l+'"><span>'+icon(k)+'</span><b>'+l+'</b></button>').join('');
  $('#journal').onclick=()=>journal();$('#bag').onclick=()=>bag();$('#room').onclick=room;
 
@@ -177,6 +174,7 @@ function interact(a){
  if(a.host){const h=names.indexOf(a.host)-1;if(!journey.explore(h))academy.enter(h)}
 }
 function chat(name){
+ if(name==='斯内普')return wardrobe.nameCard(name);
  const active=quest(),line=main.find(c=>!S.done.includes(c.id)),available=[...main,...side].filter(c=>!S.done.includes(c.id)&&(!c.afterChapter||S.done.includes(c.afterChapter))&&(c.id[0]==='S'||c===line)&&questHost(c)===name);
  const hello={咕噜:'绵绵，你来得正好！我把今天的信都按颜色排好了。',木子:'刚才我从风车顶飞过。那儿能看见整座小岛！',淼大爷:'我正给星星画地图。要把你的家也标上去吗？',小谷子:'温室旁的花圃有空位，来种一朵自己的花吧。',白白:'嘘，听到了吗？有条小鱼在桥下打了一个喷嚏。'};
  if(active&&available.includes(active))available.splice(0,0,...available.splice(available.indexOf(active),1));
@@ -186,7 +184,7 @@ function chat(name){
  const clues={咕噜:'我最喜欢拆信时纸张沙沙的声音。我也很想收到一封写给自己的信。',木子:'你摇过那几棵红苹果树吗？拿到车站的摊位就能换星币。',淼大爷:'地图上有通往四座学院的小路。点一位伙伴的名字，绵绵就能自己找到路。',小谷子:'花圃就在暖阳花园北边。播种、浇水，等一会儿就开花啦。',白白:'沿着小溪找画着鱼的木牌，等浮标下沉的时候再收竿。'};
  talk(name,clues[name],cont('回头见',close),icon('heart')+' 友好度 '+(S.friends[name]||0))};
  if(name!=='咕噜')actions+=b('进学院调查',()=>academy.enter(names.indexOf(name)-1));
- actions+=b('随便聊聊',casual)+b('送个礼物',()=>gifts(name));
+ actions+=b('纪念装与委托',()=>wardrobe.nameCard(name))+b('随便聊聊',casual)+b('送个礼物',()=>gifts(name));
  if(name==='小谷子')actions+=b('去花圃',()=>goto('plot1'));if(name==='白白')actions+=b('去钓鱼',()=>goto('fish0'));if(name==='咕噜')actions+=b('看看来信',inbox);
  if(name==='咕噜'&&!S.welcomed){S.welcomed=true;save()}
  talk(name,greetings,actions,icon('heart')+' 友好度 '+(S.friends[name]||0));
@@ -306,12 +304,13 @@ function map(){
  let marks=spots.map(([n,l,x,y],i)=>b('<span>'+['格兰芬多','拉文克劳','赫奇帕奇','斯莱特林','雾铃邮局','南岸车站'][i]+'</span>',()=>['lion','eagle','badger','snake'][i]===mapTarget?journey.follow():goto(n),'map-spot '+((['lion','eagle','badger','snake','咕噜','train'][i]===mapTarget)?'active':''),'aria-label="前往'+l+'" style="left:'+x+'%;top:'+y+'%"')).join('');
  let menu=[...['stall','chess','picnic','frame','display'].filter(id=>world.things.get(id)?.model.visible).map(id=>[id,world.things.get(id).name,'star']),['home','小屋','home'],['post','信箱','mail'],['train','市集','coin'],['fish0','钓鱼','rod'],['plot1','花圃','daisy'],['shell1','海岸','shell']].map(([a,l,k])=>b(icon(k)+l,()=>goto(a),'shortcut')).join('');
  if(S.journey.intro===7)menu+=b(icon('star')+'魔法探险',wilds.hub,'shortcut')+b(icon('mail')+'奇遇',()=>goto('wander'),'shortcut');
+ if(S.journey.finished===7)menu+=b(icon('book')+'访客 · 斯内普',()=>goto('斯内普'),'shortcut');
  panel('雾铃岛地图','<div class="mapart">'+mapSketch+marks+'</div><div class="row places">'+menu+'</div><p class="note">'+(journey.mapNote()||'点地图上的地名或下方地点，绵绵就会沿路过去。')+'</p>','map-panel');
  $('.mapSketch').after(prepareMap())
 }
-function room(){
+function room(showFigures=false){
  panel('我的小屋','<div id="roomMount"></div>','room-panel');
- cleanup=window.openRoom($('#roomMount'),{load:()=>S.room,save:d=>{S.room=d;save()},unlocked:S.items.length,decor:S.decor,photo:S.events['M7-5']?.choice==='自己小屋的墙上'?S.events.gameM7:null,photoClick:()=>panel('灯会纪念合照',photoHTML(),'',room),sfx});
+ cleanup=window.openRoom($('#roomMount'),{showFigures:showFigures===true,figures:wardrobe.figures(),load:()=>S.room,save:d=>{S.room=d;save()},unlocked:S.items.length,decor:S.decor,photo:S.events['M7-5']?.choice==='自己小屋的墙上'?S.events.gameM7:null,photoClick:()=>panel('灯会纪念合照',photoHTML(),'',room),sfx});
 }
 function tabs(titles,index,cb){return '<div class="tabs">'+titles.map((x,i)=>b(x,()=>cb(i),'tab'+(index===i?' selected':''))).join('')+'</div>'}
 function journal(t=0){
@@ -440,14 +439,15 @@ ov.addEventListener('click',e=>{if(e.target===ov)close()});
 window.addEventListener('pagehide',()=>{if(world)S.position=[world.position.x,world.position.z];save()});
 function boot(){
  sync();setInterval(()=>{clock();newDay()},15000);
- world=startIsland({state:S,wilds,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
+ world=startIsland({state:S,wilds,wardrobe,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
   if(!navigator.connection?.saveData)setTimeout(()=>{if(!document.hidden&&!mapImage)prepareMap()},1500);
   booted=true;$('#boot').hidden=true;journey.ready(previousVisit);if(!safeStore)toast('请在设置里导出存档，保留这次旅行。')
  }});
 }
-const academy=window.makeAcademy({S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});
-const journey=window.createJourney({S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,journal,room,guidePath:()=>world.guidePath(),refresh:()=>world?.refresh()});
-const wilds=window.createWilds({S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,sound,room,doPickup,world:()=>world});
+const academy=window.makeAcademy({wardrobe:()=>wardrobe,S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});
+const journey=window.createJourney({wardrobe:()=>wardrobe,S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,journal,room,guidePath:()=>world.guidePath(),refresh:()=>world?.refresh()});
+const wilds=window.createWilds({wardrobe:()=>wardrobe,S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,sound,room,doPickup,world:()=>world});
+const wardrobe=window.createWardrobe({S,b,panel,sfx,mail,save,sync,goto,toast,room,journey,academy,wilds,world:()=>world});
 window.islandReadingDesk=journey.reading;
 window.islandStars=journey.starsPage;
 try{boot()}catch(e){console.error(e);$('#boot').innerHTML='<b>小岛未能载入</b><span>请用支持 WebGL 的浏览器打开，并开启硬件加速。</span><button class="btn" onclick="location.reload()">重新加载</button>'}

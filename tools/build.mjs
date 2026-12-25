@@ -15,7 +15,7 @@ const img=p=>'data:image/webp;base64,'+readFileSync(path.join(root,p)).toString(
 let html=read('index.html').replace(/\?v=\d+(?=")/g,'').replaceAll('<script defer src=', '<script src=').replace('src="clips.js"','src="audio-data.js"');
 html=html.replace(/<link rel="stylesheet" href="([^"]+)"\s*\/?>/g,(_,file)=>{
  let css=read(file);
- if(file==='style.css')css=css.replace(/url\("(assets\/[^"]+\.webp)"\)/g,(_,name)=>'url("'+img(name)+'")');
+ if(file==='style.css'||file==='wardrobe.css')css=css.replace(/url\("(assets\/[^"]+\.webp)"\)/g,(_,name)=>'url("'+img(name)+'")');
  return '<style>'+css+'</style>';
 });
 html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>{

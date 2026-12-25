@@ -1,6 +1,6 @@
 'use strict';
 // Standalone island diversions. All persistent progress lives in the v1 local save.
-window.createWilds=function({S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,sound,room,doPickup,world}){
+window.createWilds=function({wardrobe,S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,sound,room,doPickup,world}){
  const $=s=>document.querySelector(s),wand=$('#wand'),kit=$('#fieldKit'),ui=$('#ui');
  const raw=S.wilds||{},valid=(n,max,fallback=0)=>Number.isInteger(n)&&n>=0&&n<=max?n:fallback;
  const state=S.wilds={
@@ -140,8 +140,8 @@ window.createWilds=function({S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,
   }
   commit();sfx(fresh?'win':'good');
   panel('来自明天的邮戳','<div class="wildCover fordCover">'+glyph('bell')+'<b>'+(how===1?'昨日回声':'包裹妙用')+(fresh?' · 星币 +25':' · 已收藏')+'</b></div>'+
-   line(how===1?'信里有两排一模一样的爪印。原来，刚才陪你过桥的就是昨天的自己。':'包裹底下粘着一张邮票。收件人是绵绵，日期竟然是明天。')+
-   line(state.bridge===3?'双铃纪念架已经送到你的小屋。':'桥会一直留在这里。换一种方法再试一次，还能拿到另一枚邮戳。')+
+   line(how===1?'信里有两排一模一样的脚印。原来，刚才陪你过桥的就是昨天的自己。':'包裹底下粘着一张邮票。收件人是绵绵，日期竟然是明天。')+
+   line(state.bridge===3?'双铃纪念架和白白手办已送到小屋，衣橱里还有双时沙漏。':'桥会一直留在这里。换一种方法再试一次，还能拿到另一枚邮戳。')+
    btn('再试一次',()=>depart('bell0'),'jbtn primary')+btn('打开邮册',hub,'jbtn secondary'),'journey wildPanel');
  }
  function ending(){
@@ -373,7 +373,7 @@ window.createWilds=function({S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,
   log(event,wood,0,.59,0,.08,1.18);box(event,teal,0,1.15,0,1.04,.85,.16);
   box(event,cream,0,1.15,.1,.79,.49,.05);ball(event,red,0,1.16,.145,.12,.12,.045);
   const beacon=star(event,0,1.98,0,.32);
-  let ghost,unlocked=false,rise=0;
+  let ghost,ghostGlass,unlocked=false,rise=0;
   const spark=group(root),particles=Array.from({length:13},()=>star(spark,0,0,0,.14));
   const wave=circle(spark,.9,.07,warm);
   const guide=star(root,0,0,0,.24);let lightUntil=0;
@@ -395,10 +395,11 @@ window.createWilds=function({S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,
    letter.visible=!!state.pending;
    lid.rotation.x=state.chest?-1.55:0;
    const pad=pads[state.pad];
-   if(state.helper===1&&!ghost){
-    ghost=window.makeVillager('绵绵');
-    const glass=new T.MeshBasicMaterial({color:0x71fce6,transparent:true,opacity:.4,depthWrite:false});
-    ghost.traverse(o=>{if(o.isMesh)o.material=glass});root.add(ghost);
+   if(state.helper===1&&ghost?.userData.outfit!==wardrobe().modelLook('绵绵').join()){
+    if(ghost)root.remove(ghost);
+    ghost=window.makeVillager('绵绵',wardrobe().modelLook('绵绵'));
+    ghostGlass??=new T.MeshBasicMaterial({color:0x71fce6,transparent:true,opacity:.4,depthWrite:false});
+    ghost.traverse(o=>{if(o.isMesh)o.material=ghostGlass});root.add(ghost);
    }
    if(ghost){ghost.visible=state.helper===1;ghost.position.set(pad.x,.32,pad.z);ghost.scale.setScalar(.9)}
    if(state.helper===2)weight.position.set(pad.x-.32,.34,pad.z-.14);

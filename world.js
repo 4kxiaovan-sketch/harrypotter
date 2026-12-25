@@ -275,7 +275,7 @@ window.startIsland=function(opt){
  for(let i=0;i<12;i++)dot(chimes,0xffdf6c,.56*Math.sin(i*PI/6),.56*Math.cos(i*PI/6),0,.043,.043,.043);
 
  function actor(name,x,z,player=false){
-  const g=window.makeVillager(name);g.position.set(x,.03,z);sc.add(g);
+  const g=window.makeVillager(name,opt.wardrobe.modelLook(name));g.position.set(x,.03,z);sc.add(g);
   g.traverse(m=>{if(m.isMesh)m.castShadow=false});
   const shadow=shade(sc,x,z,1.59,1.09);
   if(!player){const a=thing(name,x,z,name,'聊一聊',1.91,2.18,{npc:true,model:g,ox:x,oz:z,sh:shadow});people.push(a)}
@@ -396,7 +396,9 @@ window.startIsland=function(opt){
  function refresh(){
   magic.refresh();
   letter.visible=S.journey.intro===1;chimes.visible=S.journey.finished===7;
-  if(player.g.userData.dress)player.g.userData.dress(S.journey.wear&&S.journey.finished>=4,opt.level()>=8);
+  if(S.journey.finished===7&&!things.has('斯内普'))actor('斯内普',-7.8,2.2);
+  opt.wardrobe.dress(player.g,'绵绵');
+  people.forEach(p=>opt.wardrobe.dress(p.model,p.name));
   party.visible=S.done.includes('M7');
   keeps.forEach(a=>{
    const ev=S.events[a.q];let i=ev?opt.choiceIndex(a.q,ev.choice):-1;const pt=a.locations[i];a.model.visible=!!pt;
@@ -427,6 +429,29 @@ window.startIsland=function(opt){
   Object.assign(cam,{left:-span/2,right:span/2,top:span/aspect/2,bottom:-span/aspect/2});cam.updateProjectionMatrix();
  }
  window.addEventListener('resize',resize);resize();refresh();
+ // A few pooled motes connect the lantern to the silver leaves or the cloak to the clock.
+ const embroidery=group(sc),glint=new T.MeshBasicMaterial({color:0xfff5a9});
+ const motes=Array.from({length:10},()=>{const m=new T.Mesh(geo.berry,glint);embroidery.add(m);return m});
+ const sprig=group(embroidery,-12,1.09,9.5);
+ for(const d of [-1,1])mesh(sprig,'leaf',0xb9f6e3,d*.14,0,0,.11,.257,.08,0,0,-d*.71);
+ function clothingMagic(t){
+  const look=S.wardrobe.look,lantern=look[3]===3&&dist(P.x+12,P.z-9.5)<5;
+  const starry=look[2]===4&&chimes.visible&&dist(P.x+.7,P.z-14.12)<5;
+  embroidery.visible=lantern||starry;
+  if(!embroidery.visible)return;
+  sprig.visible=lantern;
+  for(let i=0;i<motes.length;i++){
+   const m=motes[i],u=(t*.36+i/motes.length)%1,a=TAU*u;
+   m.scale.setScalar(.047+.026*Math.sin(2*a));
+   if(lantern){
+    const theta=player.g.rotation.y+.86;
+    m.position.set(P.x+(sprig.position.x-P.x)*u+.53*Math.sin(theta)*(1-u),.55+u*.6+Math.sin(a*.5)*.81,P.z+(sprig.position.z-P.z)*u+.53*Math.cos(theta)*(1-u)+.19*Math.sin(2*a))
+   }else{
+    const angle=TAU*i/motes.length+t*.22;
+    m.position.set(P.x+.69*Math.cos(angle),P.y+.39+.22*Math.sin(2*a),P.z+.69*Math.sin(angle))
+   }
+  }
+ }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let then=0,wasMoving=false,savedAt=0;
  function frame(now){
@@ -442,6 +467,7 @@ window.startIsland=function(opt){
   const moving=!paused&&drive(dt,t);
   if((wasMoving&&(!moving||t-savedAt>1.25))){S.position=[P.x,P.z];opt.save();savedAt=t}
   wasMoving=moving;
+  clothingMagic(reduced.matches?0:t);
   player.g.userData.animate(t,moving);player.shadow.position.set(P.x,P.y+.018,P.z);
   people.forEach((p,i)=>{const nearPlayer=dist(p.x-P.x,p.z-P.z)<3.0;
    let u=0;if(!nearPlayer&&p!==destination&&!paused){

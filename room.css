@@ -53,3 +53,13 @@
  .mbhome-expanded .mbhome-list{grid-template-columns:repeat(4,minmax(0,1fr))}
  .mbhome-expanded .mbhome-list button>svg{height:31px}
 }
+.mbhome-shelf{min-width:0}
+.mbhome-tabs:not(:empty){display:flex;gap:6px;margin-bottom:9px}
+.mbhome-tabs button{flex:1;min-height:37px;border-radius:15px}
+.mbhome-tabs button[aria-pressed=true]{background:#216656;color:#fff9de}
+.mbhome-expanded .mbhome-list button>span{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.mbhome-list button[data-room^="pick:friend"] svg,.mbhome-list button[data-room^="pick:set"] svg,.mbhome-list button[data-room^="pick:mix"] svg{height:53px}
+@container(max-width:450px){
+ .mbhome-expanded .mbhome-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mbhome-list button[data-room^="pick:friend"] svg,.mbhome-list button[data-room^="pick:set"] svg,.mbhome-list button[data-room^="pick:mix"] svg{height:42px}
+}

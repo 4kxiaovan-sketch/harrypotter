@@ -10,6 +10,7 @@
     "test:journey": "node tools/test-journey.cjs",
     "test:activities": "node tools/play-activities.cjs",
     "test:island": "node tools/test-island.cjs",
+    "test:wardrobe": "node tools/test-wardrobe.cjs",
     "test:wilds": "node tools/test-wilds.cjs"
   }
 }
