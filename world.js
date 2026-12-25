@@ -304,6 +304,7 @@ window.startIsland=function(opt){
  let grid=new Uint8Array(total);
  function rebuildPaths(){for(let k=0;k<total;k++)grid[k]=Number(!blocked(ix(k),iz(k)))}
  rebuildPaths();
+ opt.guard.mount({sc,thing,shade});
  const magic=opt.wilds.mount({T,sc,group,mesh,ball,box,log,shade,thing,things,P,waterX,fordZ,rebuildPaths});
  function route(tx,tz){
    let start=Math.round(P.x/step)+56+(Math.round(P.z/step)+46)*W;
@@ -318,7 +319,7 @@ window.startIsland=function(opt){
    let result=[],px=P.x,pz=P.z;
    for(let i=0;i<back.length;){let j=back.length-1;while(j>i&&!walkable(px,pz,...back[j]))j--;[px,pz]=back[j];result.push(back[j]);i=j+1}return result;
  }
- function available(a){if(a.kind==='wild')return a.model.visible&&S.journey.intro===7;if(a.id==='arrival')return S.journey.intro===1;if(a.kind==='memory')return a.model.visible;return !a.kind||a.kind==='plot'||a.kind==='fish'||!until(a.id)}
+ function available(a){if(a.kind==='wild'||a.kind==='shadow')return a.model.visible&&S.journey.intro===7;if(a.id==='arrival')return S.journey.intro===1;if(a.kind==='memory')return a.model.visible;return !a.kind||a.kind==='plot'||a.kind==='fish'||!until(a.id)}
  function near(a){return a&&available(a)&&dist(P.x-a.x,P.z-a.z)<=a.reach}
  function nearest(){
   if(S.journey.intro<7){const goal=things.get(opt.target());if(near(goal))return goal}
@@ -457,6 +458,7 @@ window.startIsland=function(opt){
  function frame(now){
   requestAnimationFrame(frame);const t=now/1000;if(document.hidden||t-then<1/62)return;
   const dt=clamp(t-then,.001,.049);then=t;
+  if(opt.guard.frame(gl,dt,width,height,reduced.matches))return;
   const paused=opt.paused();
   if(paused&&!first&&opt.covered())return;
   if(letter.visible){letter.position.y=.86+(reduced.matches?0:.13*Math.sin(t*2.2));letter.rotation.z=reduced.matches?0:Math.sin(t)*.12}
@@ -467,6 +469,7 @@ window.startIsland=function(opt){
   const moving=!paused&&drive(dt,t);
   if((wasMoving&&(!moving||t-savedAt>1.25))){S.position=[P.x,P.z];opt.save();savedAt=t}
   wasMoving=moving;
+  opt.guard.animate(reduced.matches?0:t,P);
   clothingMagic(reduced.matches?0:t);
   player.g.userData.animate(t,moving);player.shadow.position.set(P.x,P.y+.018,P.z);
   people.forEach((p,i)=>{const nearPlayer=dist(p.x-P.x,p.z-P.z)<3.0;

@@ -1,6 +1,6 @@
 'use strict';
 // Standalone island diversions. All persistent progress lives in the v1 local save.
-window.createWilds=function({wardrobe,S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,sound,room,doPickup,world}){
+window.createWilds=function({guard,wardrobe,S,b,panel,icon,sfx,mail,save,sync,close,goto,toast,sound,room,doPickup,world}){
  const $=s=>document.querySelector(s),wand=$('#wand'),kit=$('#fieldKit'),ui=$('#ui');
  const raw=S.wilds||{},valid=(n,max,fallback=0)=>Number.isInteger(n)&&n>=0&&n<=max?n:fallback;
  const state=S.wilds={
@@ -66,6 +66,7 @@ window.createWilds=function({wardrobe,S,b,panel,icon,sfx,mail,save,sync,close,go
    card(glyph('bell'),'双铃桥',state.pending?'桥已升起，去东岸取信':state.bridge===3?'两种解法已集齐 · 捷径已开启':state.bridge?'试试另一种解法，集齐两枚邮戳':'和过去的绵绵合作过河',fordBook,count(state.bridge)+'/2')+
    card(icon('mail'),'奇遇 · '+e[0],e[1]+' · '+e[4],()=>depart('wander'),count(state.events)+'/3')+
    card(icon('bag'),'岸边的宝箱',state.chest?'查看来自明天的信':seals()===4?'四行字已经拼好，去海岸开箱':'找到四行字，打开藏在西岸的宝箱',()=>state.chest?ending():seals()===4?depart('cove'):spellbook(),state.chest?'✓':'›')+
+   card(icon('star'),'暗影守护战','木子训练场 · 禁林与地下密室',()=>guard().hub(),'挑战')+
    '<div class="wildRow">'+btn('邮戳收藏',album)+btn('回到小岛',close,'btn primary')+'</div></div>','journey wildPanel');
  }
  function album(){

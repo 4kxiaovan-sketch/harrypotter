@@ -1,6 +1,6 @@
 // The wardrobe stores choices only. Existing campaign, seal and exploration flags
 // are the source of truth for clothing, so returning players keep their rewards.
-window.createWardrobe=function({S,b,panel,sfx,mail,save,sync,goto,toast,room,journey,academy,wilds,world}){
+window.createWardrobe=function({guard,S,b,panel,sfx,mail,save,sync,goto,toast,room,journey,academy,wilds,world}){
  const j=S.journey,w=S.wilds,raw=S.wardrobe||{},closet=document.querySelector('#closet');
  const people=[
   ['咕噜','邮局值班服','棋局礼服','少了白马的棋局','白马钻进了邮袋！帮它从左下角出发，按顺序盖好三枚邮戳。','棋马胸针',1],
@@ -141,7 +141,7 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
  // Render only on changes. Never run a second animation loop or put image data in a save.
  let photoStudio;
  const photos=new Map();
- function snapshot(name='绵绵',look=modelLook(name),angle=0){
+ function snapshot(name='绵绵',look=modelLook(name),angle=0,makeModel){
   const key=[name,...look,angle].join(':');
   if(photos.has(key))return photos.get(key);
   const T=THREE;
@@ -154,7 +154,7 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
    keyLight.position.set(-4,6,5);scene.add(keyLight,new T.HemisphereLight(0xfffdf9,0xffebe0,2.16));
    photoStudio={renderer,cam,scene}
   }
-  const {renderer,cam,scene}=photoStudio,model=window.makeVillager(name,look);
+  const {renderer,cam,scene}=photoStudio,model=makeModel?makeModel():window.makeVillager(name,look);
   model.rotation.y=angle*Math.PI/4;scene.add(model);renderer.render(scene,cam);scene.remove(model);
   const src=renderer.domElement.toDataURL('image/webp',.91);
   if(photos.size>=36)photos.delete(photos.keys().next().value);
@@ -204,6 +204,7 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
     html+='<div class="fitting"><div class="mannequin">'+b(photo()+'<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 6v8M6 10h8"/></svg>',detail,'tailorInspect','aria-label="放大试穿效果"')+
      btn('‹',()=>{angle=(angle+7)%8;paint()},false,'aria-label="向左转身"')+btn('›',()=>{angle=(angle+1)%8;paint()},false,'aria-label="向右转身"')+'</div><div class="tailorInfo"><small>'+ (locks.length?'试穿 · 还差 '+locks.length+' 件':same?'正在穿戴':'试穿中')+'</small><h3>'+title+'</h3><p>'+draft.map((id,s)=>pieces[s][id][0]).join(' · ')+'</p>'+
      (locks.length?btn('去解锁 · '+locks[0][0],locks[0][3],true):btn(same?'已穿上':'穿上这套',()=>{wear(draft);paint();toast('绵绵换好啦')},true,same?'disabled':''))+'</div></div>';
+    if(tab===0)html+=note('守护技能 · '+guard().summary(draft));
     if(locks.length)html+=note(locks.map(t=>t[0]+' · '+t[2]).join('<br>'));
     else if(draft[3]===3||draft[2]===4)html+=note([draft[3]===3?'提灯靠近温室时，流萤会飞向银叶。':'',draft[2]===4?'修复钟楼后，穿上斗篷去南岸看星光。':''].filter(Boolean).join(' '));
     if(tab===0){
@@ -212,7 +213,7 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
       return btn(item[0]+'<small>'+(owned?(state.look[slot]===i?'穿戴中':'已拥有'):'可试穿')+'</small>',()=>{draft[slot]=i;paint()},i===draft[slot],'aria-pressed="'+(i===draft[slot])+'"')
      }).join('')+'</div>'+row(btn('还原穿戴',()=>{draft=state.look.slice();paint()}),btn('保存搭配',()=>{tab=2;paint()},false,locks.length?'disabled':''))
     }else if(tab===1){
-     html+='<div class="residentGrid">'+sets.map(([name,look],i)=>b(art('outfits',i,name)+'<strong>'+name+'</strong><small>'+(missing(look).length?'还差 '+missing(look).length+' 件':'已集齐 · 手办')+'</small>',()=>{draft=look.slice();tab=0;angle=0;paint()},'residentCard')).join('')+'</div>'
+     html+='<div class="residentGrid">'+sets.map(([name,look],i)=>b(art('outfits',i,name)+'<strong>'+name+'</strong><small>'+(missing(look).length?'还差 '+missing(look).length+' 件':'已集齐 · 手办')+'</small><small>大招 · '+guard().spellName(i)+'</small>',()=>{draft=look.slice();tab=0;angle=0;paint()},'residentCard')).join('')+'</div>'
     }else{
      html+=note('保存当前试穿的搭配，生成同款小屋手办。更新搭配时，摆好的手办也会换装。');
      state.saved.forEach((look,i)=>{
@@ -312,5 +313,5 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
   draw()
  }
  closet.onclick=()=>open();
- return {sync:refresh,open,person,nameCard:name=>person(identity(name)),face,snapshot,dress,modelLook,figures,toggleGoggles}
+ return {sets,missing,sync:refresh,open,person,nameCard:name=>person(identity(name)),face,snapshot,dress,modelLook,figures,toggleGoggles}
 };

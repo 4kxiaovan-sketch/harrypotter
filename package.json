@@ -12,6 +12,8 @@
     "test:island": "node tools/test-island.cjs",
     "test:wardrobe-cache": "node tools/test-wardrobe-cache.cjs",
     "test:wardrobe": "node tools/test-wardrobe.cjs",
+    "test:guard": "node tools/test-guard.cjs",
+    "test:guard-skills": "node tools/test-guard-skills.cjs",
     "test:wilds": "node tools/test-wilds.cjs"
   }
 }
