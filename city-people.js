@@ -2,7 +2,7 @@
 // Articulate individual joints, then pack all their parts into shared batches.
 window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
  'use strict';
- const T=THREE,{near,x,z,hall,catalog}=StarbayRules,pi=Math.PI;
+ const T=THREE,{near,x,z,hall,catalog,doors}=StarbayRules,pi=Math.PI;
  const cast=[
   ['哈利','巡查街道',['watch','station','school','hall'],'和雪鸮一起巡查街灯'],
   ['赫敏','整理藏书',['library','school','college','park'],'打开笔记本核对书目'],
@@ -183,7 +183,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
  let time=0,network,roads=[],visits=[];
  function reset(){
   network=model.m.net;roads=[...network].filter(i=>i!==hall);
-  visits=[...model.m.active].filter(i=>model.s.lots[i].id!=='road').map(i=>({i,id:model.s.lots[i].id,doors:near(i).filter(j=>j!==hall&&network.has(j))}));
+  visits=[...model.m.active].filter(i=>i!==hall&&model.s.lots[i].id!=='road').map(i=>({i,id:model.s.lots[i].id,doors:doors(i,model.s.lots[i].id,model.s.lots[i].rot).filter(j=>network.has(j))}));
   actors.forEach((a,j)=>{
    const visible=j<roads.length;
    if(!visible){a.from=a.to=-1;a.status='等待接通道路';a.placed=false;a.root.position.y=-20;return}
@@ -193,13 +193,26 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    a.route=[];a.goal=null;a.status='沿街散步'
   })
  }
- function plan(a){
-  const prev=new Map([[a.from,-1]]),q=[a.from];
+ function paths(from){
+  const prev=new Map([[from,-1]]),q=[from];
   for(let j=0;j<q.length;j++)for(const n of near(q[j]))if(n!==hall&&network.has(n)&&!prev.has(n)){prev.set(n,q[j]);q.push(n)}
+  return prev
+ }
+ function lead(id,lot){
+  const a=actors[id],goal=visits.find(v=>v.i===lot);
+  if(!a||a.from<0||!goal)return false;
+  const start=a.to,prev=paths(start),end=goal.doors.find(i=>prev.has(i));
+  if(end==null)return false;
+  a.route=[];for(let i=end;i!==start;i=prev.get(i))a.route.unshift(i);
+  a.rest=0;a.goal=goal;a.status='前往'+catalog[goal.id].name;
+  return true
+ }
+ function plan(a){
+  const prev=paths(a.from),q=[...prev.keys()];
   const taken=new Set(actors.filter(b=>b!==a).map(b=>b.route.at(-1)??b.to));
   const open=i=>prev.has(i)&&i!==a.from&&!taken.has(i);
   const dests=visits.filter(v=>v.doors.some(open));
-  const favorite=dests.filter(v=>cast[a.id][2].includes(v.id));
+  const favorite=dests.filter(v=>cast[a.id][2].includes(v.id)||catalog[v.id].reward);
   const target=favorite.length&&Math.random()<.67?favorite:dests;
   const goal=Math.random()<.8?target[Math.floor(Math.random()*target.length)]:null;
   const possible=goal?goal.doors.filter(open):q.filter(open);
@@ -239,15 +252,18 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   }
   a.root.rotation.y=a.face;a.pose(time+a.id,moving,!moving,watch)
  }
- function frame(dt,watch,yaw,reduced){
+ function frame(dt,watch,yaw,reduced,hideSelf=false,paused=false){
   if(network!==model.m.net)reset();
   const stepTime=reduced?0:dt;time+=stepTime;
-  for(const a of actors)step(a,stepTime,a.id===watch,yaw);
+  for(const a of actors){
+   const self=a.id===watch;
+   step(a,self&&paused?0:stepTime,self,self&&hideSelf?a.face:yaw)
+  }
   const target=actors[watch]?.root.position;
   for(const a of actors){
    const pos=a.root.position;
-   let covered=a.from<0;
-   if(target&&a.id!==watch){
+   let covered=a.from<0||(hideSelf&&a.id===watch);
+   if(target&&!hideSelf&&a.id!==watch){
     const dx=pos.x-target.x,dz=pos.z-target.z;
     covered ||= Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<.49&&Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw))<1.32
    }
@@ -266,7 +282,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   a.to=a.from;a.f=0;a.rest=3.2;a.face=yaw;a.route=[];a.goal=null;a.status='向绵绵市长打招呼';return true
  }
  reset();
- return {actors,frame,greet,dispose(){
+ return {actors,frame,greet,lead,dispose(){
   if(courier){scene.remove(courier);courierShadow.dispose()}
   for(const {mesh} of meshes){scene.remove(mesh);mesh.dispose()}
   matte.dispose();bright.dispose();for(const k of ['robe','ring','head'])shapesLocal[k].dispose()

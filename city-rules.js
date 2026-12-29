@@ -2,12 +2,19 @@
 // absolute timestamps persist. All connectivity and coverage are derived.
 window.StarbayRules=(()=>{
  'use strict';
- const N=20, size=N*N, hall=190, at=(x,z)=>z*N+x, x=i=>i%N,z=i=>Math.floor(i/N);
+ const N=32,size=N*N,at=(x,z)=>z*N+x,x=i=>i%N,z=i=>Math.floor(i/N);
+ const legacyLot=i=>at(i%20+6,Math.floor(i/20)+6),hall=legacyLot(190);
+ const inside=(a,b)=>a>=0&&a<N&&b>=0&&b<N;
+ const offset=(i,a,b,rot)=>{
+  const [u,v]=[[a,b],[b,-a],[-a,-b],[-b,a]][rot];
+  const col=x(i)+u,row=z(i)+v;
+  return inside(col,row)?at(col,row):-1
+ };
  const valid=i=>Number.isInteger(i)&&i>=0&&i<size;
  const near=i=>[i-N,i+N,x(i)?i-1:-1,x(i)<N-1?i+1:-1].filter(valid);
  const dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(z(i)-z(j));
  const levels=[0,50,100,160,240,340,480,650,850,1100],capacity=[0,10,30,60,120,250];
- const groups=['基础','生产','商业','市政','景观'];
+ const groups=['基础','生产','商业','市政','景观','游乐'];
  const catalog={};
  function add(id,name,en,group,price,lv,style,color,stats={}){
   catalog[id]={id,name,en,group,price,lv,style,color,...stats}
@@ -46,6 +53,48 @@ window.StarbayRules=(()=>{
  add('grove','星灯树林','Grove',4,120,4,'grove',0x44915c,{green:24});
  add('clock','双铃钟楼','Clock tower',4,220,6,'hall',0xb77648,{green:24});
  add('castle','云顶城堡','Castle',4,600,10,'castle',0x764e98,{green:30,income:45});
+ add('lantern','月灯魔杖小径','Moonlight Trail',5,180,1,'lantern',0x8575b9,{footprint:[2,2],green:21,reward:30});
+ add('airship','星帆观景飞艇','Star Sail Airship',5,320,2,'airship',0x315f80,{footprint:[2,3],green:16,reward:45});
+ add('broom','云轨扫帚训练场','Cloud Track',5,550,4,'broom',0x4f8f7c,{footprint:[2,3],green:15,reward:60});
+ add('ferris','星潮摩天轮','Tideglass Ferris Wheel',5,420,3,'ferris',0x48868a,{footprint:[3,3],green:20,reward:55});
+ add('coaster','潮汐过山车','Tide Run Coaster',5,680,5,'coaster',0x248e99,{footprint:[3,4],green:15,reward:75});
+ // The camera follows the same banked centerline used for the Blender rails.
+ // Points are local [x, height, z, bank] inside the existing 3 × 4 footprint.
+ const coasterPoints=[
+  [.26,.29,.16,0],[.43,.37,-.49,0],[.52,1.35,-1.41,-.10],[.65,2.62,-2.47,-.12],
+  [.91,3.15,-2.92,-.16],[1.32,2.42,-3.03,-.41],[1.77,.76,-2.67,-.64],[2.14,.37,-2.07,-.59],
+  [2.21,.77,-1.43,-.17],[1.96,1.65,-.96,.34],[1.36,1.78,-.66,.51],[1.24,1.17,-.18,.47],
+  [1.65,.55,.22,.28],[1.34,.31,.36,.05],[.84,.29,.35,-.07],[.48,.29,.28,-.04]
+ ];
+ const coasterTimes=[0,1.45,3.30,5.38,6.85,7.72,8.46,8.99,9.54,10.57,11.48,12.15,12.95,13.64,14.68,16.05,17.6];
+ const coasterCues=[
+  {time:coasterTimes[4],name:'潮峰俯冲'},
+  {time:coasterTimes[7],name:'穿越碎晶环'},
+  {time:coasterTimes[11],name:'掠海侧倾弯'}
+ ];
+ const coasterDuration=coasterTimes.at(-1);
+ function coasterTrack(t){
+  const n=coasterPoints.length,q=((t%1+1)%1)*n,i=Math.floor(q),f=q-i;
+  const [a,b,c,d]=[-1,0,1,2].map(j=>coasterPoints[(i+j+n)%n]);
+  return b.map((v,k)=>.5*(2*v+(-a[k]+c[k])*f+(2*a[k]-5*v+4*c[k]-d[k])*f*f+
+   (-a[k]+3*v-3*c[k]+d[k])*f*f*f))
+ }
+ function coasterProgress(time){
+  const n=coasterPoints.length,t=Math.min(coasterDuration,Math.max(0,time));
+  if(t===coasterDuration)return 1;
+  const i=coasterTimes.findIndex(v=>v>t)-1;
+  const slope=k=>k===0||k===n?0:2/(coasterTimes[k+1]-coasterTimes[k-1]);
+  const span=coasterTimes[i+1]-coasterTimes[i],f=(t-coasterTimes[i])/span;
+  return (i+f*f*(3-2*f)+span*f*(1-f)*(slope(i)*(1-f)-slope(i+1)*f))/n
+ }
+ function footprint(i,id,rot=0){
+  const [w,d]=catalog[id]?.footprint||[1,1];
+  return Array.from({length:w*d},(_,j)=>offset(i,j%w,-Math.floor(j/w),rot))
+ }
+ function doors(i,id,rot=0){
+  if(!catalog[id]?.footprint)return near(i).filter(n=>n!==hall);
+  return [offset(i,0,1,rot)].filter(n=>n>=0&&n!==hall)
+ }
  // Chinese label, English label, producer, batch time (seconds), yield, inputs and sale value
  const goods=[
   ['木材','Wood','wood',10,3,{},4],['木板','Plank','mill',18,2,{0:2},8],
@@ -92,20 +141,37 @@ window.StarbayRules=(()=>{
  ];
  const num=(n,def=0,max=1e12)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:def;
  function load(raw,now=Date.now()){
+  const old=raw?.lots?.length===400&&raw.lots[190]?.id==='hall';
+  if(old){
+   const lots=Array(size).fill(null);
+   raw.lots.forEach((b,i)=>{lots[legacyLot(i)]=b});
+   const jobs=Array.isArray(raw.jobs)?raw.jobs.filter(j=>Number.isInteger(j?.i)&&j.i>=0&&j.i<400).map(j=>({...j,i:legacyLot(j.i)})):[];
+   raw={...raw,lots,jobs}
+  }
   const fresh=!Array.isArray(raw?.lots)||raw.lots[hall]?.id!=='hall',r=fresh?{}:raw;
   const lots=Array.from({length:size},(_,i)=>{
    const b=r.lots?.[i];
    return b&&Object.hasOwn(catalog,b.id)&&typeof b.id==='string'&&b.id!=='hall'?{id:b.id,lv:b.id==='home'?Math.max(1,num(b.lv,1,5)):1,rot:num(b.rot,0,3)}:null
   });
-  const put=(a,b,id)=>lots[at(a,b)]={id,lv:1,rot:0};
+  const put=(a,b,id)=>lots[at(a+6,b+6)]={id,lv:1,rot:0};
   if(fresh){
    for(let i=6;i<=13;i++)put(i,10,'road');
    for(let i=7;i<=13;i++)put(9,i,'road');
    for(const [a,b,id] of [[8,9,'home'],[8,11,'home'],[11,11,'home'],[11,9,'power'],[10,11,'park'],[6,9,'wood'],[7,9,'mill'],[12,9,'water']])put(a,b,id)
   }
   put(10,9,'hall');
+  const reserved=new Set();
+  lots.forEach((b,i)=>{
+   if(!catalog[b?.id]?.footprint)return;
+   const cells=footprint(i,b.id,b.rot);
+   if(cells.some(j=>j<0||j!==i&&lots[j]||reserved.has(j)))lots[i]=null;
+   else for(const j of cells)reserved.add(j)
+  });
   const arr=key=>goods.map((_,i)=>num(r[key]?.[i]));
-  const s={lots,inventory:arr('inventory'),made:arr('made'),money:num(r.money,520),aidAfter:Math.min(now+60000,num(r.aidAfter,0,9e12)),last:Math.min(now,num(r.last,now,9e12)),tax:num(r.tax),peak:num(r.peak,30,100000),
+  const s={lots,rideScores:Object.fromEntries(Object.values(catalog).filter(d=>d.reward).flatMap(d=>{
+   const best=num(r.rideScores?.[d.id],0,9);
+   return best?[[d.id,best]]:[]
+  })),inventory:arr('inventory'),made:arr('made'),money:num(r.money,520),aidAfter:Math.min(now+60000,num(r.aidAfter,0,9e12)),last:Math.min(now,num(r.last,now,9e12)),tax:num(r.tax),peak:num(r.peak,30,100000),
    jobs:[],quest:num(r.quest,0,missions.length),orders:num(r.orders),event:num(r.event,0,events.length-1),night:r.night===true,
    roads:num(r.roads),built:num(r.built),up:num(r.up),collected:num(r.collected)};
   if(Array.isArray(r.jobs))for(const j of r.jobs.slice(0,1200)){
@@ -116,15 +182,16 @@ window.StarbayRules=(()=>{
  function stats(s){
   const {lots}=s,net=new Set([hall]),queue=[hall];
   for(let k=0;k<queue.length;k++)for(const n of near(queue[k]))if(!net.has(n)&&lots[n]?.id==='road'){net.add(n);queue.push(n)}
-  const active=new Set(net),homes=[],facilities=[],counts={};
+  const active=new Set(net),homes=[],facilities=[],counts={},occupied=new Map();
+  lots.forEach((b,i)=>{if(b)for(const j of footprint(i,b.id,b.rot))occupied.set(j,i)});
   let energy=0,water=0,powerNeed=0,waterNeed=0,business=0;
   lots.forEach((b,i)=>{
-   if(!b||b.id==='road'||!near(i).some(n=>net.has(n)&&n!==hall))return;
+   if(!b||b.id==='road'||!doors(i,b.id,b.rot).some(n=>net.has(n)))return;
    active.add(i);const d=catalog[b.id];counts[b.id]=(counts[b.id]||0)+1;
    if(b.id==='home')homes.push(i);else facilities.push(i);
    energy+=d.energy||0;water+=d.water||0;business+=d.income||0;
-   powerNeed+=d.group===1?2:d.group===4||d.group===0&&d.id!=='home'?0:b.lv;
-   waterNeed+=d.group===4||d.group===0&&d.id!=='home'?0:b.lv
+   powerNeed+=d.group===1?2:d.group>=4||d.group===0&&d.id!=='home'?0:b.lv;
+   waterNeed+=d.group>=4||d.group===0&&d.id!=='home'?0:b.lv
   });
   const ratio=Math.min(1,energy/Math.max(1,powerNeed),water/Math.max(1,waterNeed)),details={};
   let pop=0,happiness=0;
@@ -141,14 +208,14 @@ window.StarbayRules=(()=>{
   }
   const happy=homes.length?Math.round(happiness/homes.length):0;
   const rate=Math.floor((Math.min(pop,business)+pop*.34)*happy/100);
-  return {net,active,details,pop,happy,rate,ratio,energy,water,powerNeed,waterNeed,has:id=>!!counts[id],level:1+levels.slice(1).filter(t=>Math.max(pop,s.peak)>=t).length}
+  return {net,active,occupied,details,pop,happy,rate,ratio,energy,water,powerNeed,waterNeed,has:id=>!!counts[id],level:1+levels.slice(1).filter(t=>Math.max(pop,s.peak)>=t).length}
  }
  function settle(s,m,now){
   const minutes=Math.floor((now-s.last)/60000);
   if(minutes>0){s.tax+=Math.min(minutes,480)*m.rate;s.last+=minutes*60000;return true}
   return false
  }
- function create(raw,clock=Date.now){
+ function create(raw,clock=Date.now,{previewAll=false}={}){
   const s=load(raw,clock());let m=stats(s);
   const tick=()=>settle(s,m,clock());
   tick();s.peak=Math.max(m.pop,s.peak);
@@ -156,21 +223,35 @@ window.StarbayRules=(()=>{
   const lack=needs=>Object.keys(needs).filter(i=>s.inventory[i]<needs[i]).map(i=>goods[i].name+' ×'+(needs[i]-s.inventory[i])).join('、');
   const pay=needs=>{for(const k in needs)s.inventory[k]-=needs[k]};
   const busy=i=>s.jobs.some(j=>j.i===i);
-  function validate(i,id,src=-1){
-   if(!valid(i))return '请在岛上的绿地选址';
-   if(s.lots[i])return '这里已有建筑，请另选空地';
-   const d=catalog[id];if(!d||id==='hall'||d.lv>m.level)return '尚未解锁';
-   if(src>=0){
-    if(!valid(src)||s.lots[src]?.id!==id||busy(src))return '请先完成生产并收货'
-   }else if(s.money<d.price)return '市政金不足，可到财政页领税或申请补助';
+  const unlocked=d=>previewAll||d.lv<=m.level;
+  function validate(i,id,src=-1,rot=0){
+   const d=catalog[id];if(!Object.hasOwn(catalog,id)||id==='hall'||!unlocked(d))return '尚未解锁';
+   if(!valid(i)||num(rot,-1,3)<0)return '请在岛上的绿地选址';
+   if(src>=0&&(!valid(src)||s.lots[src]?.id!==id||busy(src)))return '请先完成生产并收货';
+   const cells=footprint(i,id,rot);
+   if(cells.includes(-1))return '全部地块都要留在岛上';
+   if(cells.some(j=>m.occupied.has(j)&&m.occupied.get(j)!==src))return '这里已有建筑，请另选空地';
+   if(src<0&&s.money<d.price)return '市政金不足，可到财政页领税或申请补助';
    return ''
   }
   function build(i,id,src=-1,rot=0){
-   const err=validate(i,id,src);if(err)return err;
+   const err=validate(i,id,src,rot);if(err)return err;
    tick();
-   if(src>=0){s.lots[i]=s.lots[src];s.lots[src]=null}
+   if(src>=0){const b=s.lots[src];s.lots[src]=null;s.lots[i]={...b,rot}}
    else{s.money-=catalog[id].price;s.lots[i]={id,lv:1,rot};if(id==='home')s.built++;if(id==='road')s.roads++}
    update();return ''
+  }
+  function rotate(i){
+   const b=s.lots[i];if(!b||i===hall)return '此处不能转向';
+   if(!catalog[b.id].footprint){b.rot=(b.rot+1)%4;return ''}
+   return build(i,b.id,i,(b.rot+1)%4)
+  }
+  function rewardRide(i,score){
+   const id=s.lots[i]?.id,d=catalog[id];
+   if(!d?.reward||!m.active.has(i)||num(score,0,9)<1)return 0;
+   const reward=s.rideScores[id]?0:d.reward;
+   s.rideScores[id]=Math.max(s.rideScores[id]||0,score);s.money+=reward;
+   return reward
   }
   function remove(i){
    const b=s.lots[i];if(!b||i===hall)return '市政厅不可回收';
@@ -237,7 +318,7 @@ window.StarbayRules=(()=>{
    const options=events.map((ev,i)=>i).filter(i=>i!==s.event&&catalog[goods[events[i][3]].site].lv<=m.level);
    s.event=options[Math.floor(Math.random()*options.length)];return ''
   }
-  return {s,get m(){return m},tick,build,validate,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
+  return {s,get m(){return m},tick,build,validate,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
  }
- return {N,size,hall,x,z,at,near,dist,catalog,groups,goods,upgrades,capacity,levels,missions,events,create}
+ return {N,size,hall,x,z,at,near,dist,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,create}
 })();

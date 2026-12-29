@@ -22,13 +22,14 @@ function simulate(frames){
  }
 }
 assert.equal(actors.length,7);
+const lot=R.legacyLot;
 simulate(220);assert.equal(moved.size,7);
-assert.equal(model.build(214,'road'),'');assert.equal(model.build(234,'home'),'');
-simulate(1700);assert(visited.has(214));
-assert.equal(model.remove(214),'');simulate(1);
+assert.equal(model.build(lot(214),'road'),'');assert.equal(model.build(lot(234),'home'),'');
+simulate(1700);assert(visited.has(lot(214)));
+assert.equal(model.remove(lot(214)),'');simulate(1);
 for(const i of [...model.m.net])if(i!==R.hall)assert.equal(model.remove(i),'');
 simulate(1);assert(!people.greet(0,.6));assert(actors.every(a=>a.from<0));
-assert.equal(model.build(210,'road'),'');simulate(1);assert(people.greet(0,.6));
+assert.equal(model.build(lot(210),'road'),'');simulate(1);assert(people.greet(0,.6));
 assert.equal(actors.filter(a=>a.from>=0).length,1);
 const before=actors[0].root.position.clone();people.frame(.04,0,.6,true);assert(actors[0].root.position.equals(before));
 people.dispose();assert.equal(scene.children.length,0);

@@ -1,0 +1,201 @@
+// Resident feedback and Starbay attractions.
+(()=>{
+ 'use strict';
+ const R=()=>StarbayRules;
+ const {sin,cos,PI}=Math;
+ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+ function reaction(model,actor,cycle=0){
+  const {dist,catalog}=R(),{m,s}=model,i=actor.from;
+  if(i<0)return null;
+  const closest=(lots,range)=>[...lots].map(Number).filter(j=>dist(i,j)<=range).sort((a,b)=>dist(i,a)-dist(i,b))[0];
+  const home=closest(Object.keys(m.details),4);
+  const h=m.details[home];
+  const nearby=closest([...m.active].filter(j=>catalog[s.lots[j].id].reward),5);
+  const park=closest([...m.active].filter(j=>catalog[s.lots[j].id].green&&!catalog[s.lots[j].id].reward),4);
+  const choices=[];
+  if(nearby!=null){
+   const title=catalog[s.lots[nearby].id].name;
+   choices.push({line:'听说'+title+'开放了！',more:'入口和老街连着。我也想去看看，沿这条路就能过去。',lot:nearby})
+  }
+  if(h&&m.ratio<1){
+   const water=m.water<m.waterNeed;
+   choices.push({line:water?'这片街区最近水压有点低。':'晚上有几扇窗还没亮。',more:water?'供水跟不上新住宅。看一下财政页的用水比，附近也可以再接一座水塔。':'住宅和工坊都在用魔力，再接通一座供能建筑试试。',lot:home})
+  }
+  if(h?.noise){
+   const work=closest([...m.active].filter(j=>catalog[s.lots[j].id].noise),5);
+   choices.push({line:'这边还听得到工坊的声音。',more:'离住宅两格内的工坊会加重噪声。我想找个离机器远一点的地方休息。',lot:work??home})
+  }
+  if(park!=null)choices.push({line:'忙完了，我想在树荫下坐一会儿。',more:'这条路接到绿地以后，散步有了个可以歇脚的地方。一起过去看看？',lot:park});
+  if(h?.happy>=90)choices.push({line:'现在住在这条街上真舒服。',more:'楼下就有能歇脚的地方，回家这段路也很好走。',lot:home});
+  if(!choices.length)return {line:'今天这条街很安静。',more:'我沿着石板路走。下次从路口接出一条新路，我就能去更远的街区。'};
+  return choices[cycle%choices.length]
+ }
+ function create({model,view,button,row,foot,targets,done}){
+  const glyphs=['◇','✦','☾'],route=[0,2,1],lanes=[0,-1,1,-1,0],cues=[3.5,9,15];
+  const colorNames=['橙色菱形','蓝色星芒','紫色月牙'];
+  const runes=[[.48,.65,0],[1.08,.78,-.36],[.68,.91,-1.04]];
+  const runeTargets=runes.map((_,i)=>{
+   const el=document.createElement('button');
+   el.type='button';el.className='bayWorldRune';el.dataset.bay='rune:'+i;el.hidden=true;
+   el.setAttribute('aria-label','点亮'+colorNames[i]);el.textContent=glyphs[i];targets.append(el);
+   return el
+  });
+  let state=null,label=null,steer=()=>{};
+  function start(index,reduced){
+   const {catalog,x,z}=R(),lot=model.s.lots[index];
+   const type=lot?.id;
+   if(!catalog[type]?.reward||!model.m.active.has(index))return false;
+   const a=lot.rot*PI/2;
+   const pos=(u,h,v)=>[x(index)+u*cos(a)+v*sin(a),h,z(index)-u*sin(a)+v*cos(a)];
+   state={index,type,a,pos,reduced,t:0,score:0,next:0,lane:0,offset:0,hit:new Set(),feedback:''};
+   render();return true
+  }
+  function stop(){
+   state=null;label=null;view.ride(null);targets.classList.remove('bayRush');steer=()=>{};runeTargets.forEach(el=>{el.hidden=true})
+  }
+  function render(){
+   const p=state,title=R().catalog[p.type].name;
+   let controls='';
+   if(p.type==='lantern'){
+    controls=glyphs.map((g,i)=>button('rune:'+i,g+' '+colorNames[i],'bayRune')).join('')
+   }else if(p.type==='airship'){
+    controls=button('beacon','点亮航标','main')
+   }else if(p.type==='ferris'){
+    controls=button('scenic','记录观景印章','main')
+   }else if(p.type==='coaster'){
+    controls=button('hands','举手冲关','main')
+   }else{
+    controls=[-1,0,1].map((n,i)=>button('lane:'+n,['← 左道','↑ 中道','→ 右道'][i],n===p.lane?'main':'')).join('');
+    if(p.reduced)controls+=button('cross','穿过星环','main')
+   }
+   foot.innerHTML='<section class="bayPlan bayRide'+(p.type==='coaster'?' bayCoaster':'')+'"><b>'+title+'</b><p class="bayNote" data-ride-status></p>'+
+    row(controls,button('leaveRide','退出游玩'))+'</section>';
+   label=foot.querySelector('[data-ride-status]');status();
+   steer=n=>{if(!state||state.type!=='broom'||![-1,0,1].includes(n))return;state.lane=n;render()}
+  }
+  function status(){
+   const p=state;
+   let text;
+   if(p.type==='lantern')text='找到符文 '+(p.next+1)+'/3 · '+glyphs[route[p.next]]+' '+colorNames[route[p.next]];
+   else if(p.type==='airship'){
+    const near=cues.some((t,i)=>Math.abs(p.t-t)<1.7&&!p.hit.has(i));
+    text='航标 '+p.score+'/3 · '+(p.reduced||near?'现在可以点亮航标':'沿海岸飞行，留意下一座航标')
+   }else if(p.type==='ferris'){
+    text='观景印章 '+p.score+'/3 · '+(p.reduced||cueReady(p,[4,10,16])?'现在可以记录印章':'留意窗外，等待进入观景区')
+   }else if(p.type==='coaster'){
+    const cues=R().coasterCues,ready=coasterCue(p);
+    const next=p.reduced?cues[p.score]:cues.find((g,i)=>g.time+cueWindow>=p.t&&!p.hit.has(i));
+    const btn=foot.querySelector('[data-bay=hands]');
+    if(next)text=next.name+' · '+(ready>=0?'现在举手！':'即将到达')+' · '+p.score+'/3';
+    else text='驶入终点 · '+p.score+'/3';
+    btn.classList.toggle('cue',ready>=0);
+    btn.dataset.ready=String(ready>=0);
+   }else{
+    text='星环 '+p.score+'/'+lanes.length+' · 下一环在'+['左道','中道','右道'][lanes[p.next]+1]
+   }
+   const message=(p.feedback?p.feedback+' · ':'')+text;
+   if(label?.textContent!==message)label.textContent=message
+  }
+  function cueReady(p,times){
+   return times.some((t,i)=>Math.abs(p.t-t)<1.65&&!p.hit.has(i))
+  }
+  function collectCue(type,times,success){
+   const p=state;if(p?.type!==type)return;
+   const i=p.reduced?p.score:times.findIndex((t,i)=>Math.abs(p.t-t)<1.65&&!p.hit.has(i));
+   if(i<0){p.feedback='再等一会儿';status();return}
+   p.hit.add(i);p.score++;p.feedback=success;
+   if(p.reduced&&p.score===times.length)finish();else status()
+  }
+  const cueWindow=.79;
+  function coasterCue(p){
+   return p.reduced?p.score:R().coasterCues.findIndex((g,i)=>Math.abs(p.t-g.time)<cueWindow&&!p.hit.has(i))
+  }
+  function coasterHands(){
+   const p=state;if(p?.type!=='coaster')return;
+   const i=coasterCue(p);
+   if(i<0){p.feedback='看准冲关提示';status();return}
+   p.hit.add(i);p.score++;p.feedback='';
+   if(p.reduced&&p.score===R().coasterCues.length)finish();else status()
+  }
+  function finish(){
+   const {index,type,score}=state;
+   const reward=model.rewardRide(index,score);
+   stop();done(type,score,reward,index)
+  }
+  function rune(i){
+   if(state?.type!=='lantern'||!Number.isInteger(i)||i<0||i>2)return;
+   if(route[state.next]!==i){state.feedback='这盏灯还没轮到';status();return}
+   state.score++;state.next++;state.feedback='灯亮了';
+   if(state.next===route.length)finish();else status()
+  }
+  function beacon(){
+   if(state?.type!=='airship')return;
+   const i=state.reduced?state.score:cues.findIndex((t,i)=>Math.abs(state.t-t)<1.7&&!state.hit.has(i));
+   if(i<0){state.feedback='等下一座航标进入视线';status();return}
+   state.hit.add(i);state.score++;state.feedback='航标已点亮';
+   if(state.reduced&&state.score===cues.length)finish();else status()
+  }
+  function cross(){
+   if(state?.type!=='broom'||state.next>=lanes.length)return;
+   const correct=state.lane===lanes[state.next++];
+   if(correct)state.score++;
+   state.feedback=correct?'穿过星环':'与星环擦肩而过';
+   if(state.next===lanes.length)finish();else status()
+  }
+  function pose(dt){
+   const p=state;if(!p)return;
+   if(!p.reduced)p.t+=dt;
+   if(p.type==='lantern'){
+    view.ride({pos:p.pos(.33,1.09,1.18),yaw:p.a+PI-.095,pitch:-.23})
+   }else if(p.type==='airship'){
+    const progress=Math.min(p.t/20,1),radius=2.1+sin(progress*PI)*2.8,turn=progress*2*PI;
+    const a=p.a+turn,viewIn=a+PI;
+    const beaconIndex=cues.findIndex((t,i)=>Math.abs(p.t-t)<1.7&&!p.hit.has(i));
+    const ring=p.reduced||beaconIndex>=0?p.pos(.5+sin(turn)*radius*.46,1.62,-1+cos(turn)*radius*.46):null;
+    view.ride({pos:p.pos(.5+sin(turn)*radius,2.65+sin(progress*PI)*2.25,-1+cos(turn)*radius),yaw:viewIn,pitch:-.36,ring});
+    if(progress>=1){finish();return}
+   }else if(p.type==='ferris'){
+    const turn=p.reduced?Math.PI:Math.min(p.t/21,1)*2*PI;
+    view.ride({pos:p.pos(1+Math.sin(turn)*1.08,1.58-Math.cos(turn)*1.08,-.745),yaw:p.a+.16+sin(turn)*.22,pitch:-.24,ferris:{i:p.index,turn}});
+    if(p.t>=21){finish();return}
+   }else if(p.type==='coaster'){
+    const {coasterTrack,coasterProgress,coasterDuration,coasterCues}=R();
+    const seconds=p.reduced?coasterCues[p.score].time+.16:p.t,t=coasterProgress(seconds);
+    const [u,h,v,bank]=coasterTrack(t),[u2,h2,v2]=coasterTrack(t+.012);
+    const previous=coasterTrack(coasterProgress(seconds-.05));
+    const speed=p.reduced?0:Math.hypot(u-previous[0],h-previous[1],v-previous[2])/.05;
+    const fx=p.reduced?0:clamp((speed-.68)*.52,0,.6);
+    const cameraPitch=Math.atan2(h2-h,Math.hypot(u2-u,v2-v))*.88-.11;
+    view.ride({pos:p.pos(u,h+.29,v),yaw:p.a+Math.atan2(u2-u,v2-v),pitch:clamp(cameraPitch,-1.08,.70),
+     roll:p.reduced?0:bank*.88,boost:fx,nose:true});
+    targets.classList.toggle('bayRush',!p.reduced&&fx>.23);
+    const tint=Math.round(fx*160)/100;
+    targets.style.setProperty('--rush',tint);
+    if(!p.reduced&&p.t>=coasterDuration){finish();return}
+   }else{
+    if(!p.reduced){
+     p.offset+=(p.lane*.53-p.offset)*Math.min(1,dt*7);
+     if(p.t>3+p.next*2.6){cross();if(!state)return}
+    }
+    const gate=p.reduced?1.4:(3+p.next*2.6)*.66+.60;
+    view.ride({pos:p.pos(.48+p.offset,1.45,-.32-p.t*.66),yaw:p.a+PI,pitch:-.12,
+     ring:p.pos(.48+lanes[p.next]*.53,1.37,-.32-gate),color:0xb4f7de})
+   }
+   status()
+  }
+  function projectTargets(){
+   if(state?.type!=='lantern')return;
+   const lit=route.slice(0,state.next);
+   for(const [i,el] of runeTargets.entries()){
+    const [x,y,depth]=view.rideScreen(state.pos(...runes[i]));
+    el.hidden=lit.includes(i)||depth>1||depth<-1||x<12||y<12||x>targets.clientWidth-12||y>targets.clientHeight-12;
+    if(!el.hidden)el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)'
+   }
+  }
+  return {start,stop,pose,projectTargets,rune,beacon,
+   scenic:()=>collectCue('ferris',[4,10,16],'已盖观景印章'),
+   hands:coasterHands,
+   lane:n=>steer(n),cross:()=>{if(state?.reduced)cross()},get active(){return !!state}}
+ }
+ window.StarbayPlay={create,reaction};
+})();

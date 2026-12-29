@@ -306,24 +306,27 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  if(css){el.rel='stylesheet';el.href=file+'?v=2'}else el.src=file+'?v=2';
+  if(css){el.rel='stylesheet';el.href=file+'?v=5'}else el.src=file+'?v=5';
   el.onload=resolve;el.onerror=()=>{bayAssets.delete(file);el.remove();reject(new Error(file))};
   document.head.append(el)
  }));
  return bayAssets.get(file)
+}
+function mountStarbay(options){
+ open(window.startStarbay.html(),'city');
+ city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜'),mount:mountStarbay,...options});
+ cleanup=()=>{city.dispose();city=null}
 }
 async function sailCity(){
  const trigger=$('#sailCity');if(!trigger||trigger.disabled)return;
  trigger.disabled=true;trigger.textContent='邮船正在靠岸…';
  try{
   if(!window.startStarbay||cityLoad||bayAssets.size){
-   cityLoad??=Promise.all(['city.css','city-rules.js','city-people.js','city-view.js','city.js'].map(loadBay));
+   cityLoad??=Promise.all(['city.css','city-rules.js','city-people.js','city-view.js','city-play.js','city.js'].map(loadBay));
    await cityLoad
   }
   if(!trigger.isConnected)return;
-  open(window.startStarbay.html(),'city');
-  city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜')});
-  cleanup=()=>{city.dispose();city=null}
+  mountStarbay()
  }catch(err){
   cityLoad=null;console.error(err);
   if(mode==='city'||trigger.isConnected){map();toast('星湾岛未能载入，点乘船按钮重试。')}

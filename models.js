@@ -7,7 +7,7 @@
   if(!window.DecompressionStream)return null;
   if(!window.mistbellPack)await new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='assets/model-pack.js?v=1';script.onload=resolve;script.onerror=reject;
+   script.src='assets/model-pack.js?v=4';script.onload=resolve;script.onerror=reject;
    document.head.append(script)
   });
   const {models,payload}=window.mistbellPack;
@@ -64,7 +64,7 @@
    if(key==='home'){group.getObjectByName('HomeFloor').removeFromParent();group.scale.set(5.63,4.94,4.8)}
    return group
   }
-  return {tree,house,clips,clone:key=>sources[key].clone(),geometry:(key,id)=>sources[key].getObjectByName(id).geometry}
+  return {tree,house,clips,clone:key=>sources[key].clone(),geometry:(key,id)=>sources[key]?.getObjectByName(id)?.geometry}
  }
  // Bound the wait for a first visit. The existing procedural assets can
  // always run the entire game without a pack, even when opened from disk.
