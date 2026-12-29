@@ -1,0 +1,243 @@
+// Starbay runs on the existing local save. Only settled balances, lots and
+// absolute timestamps persist. All connectivity and coverage are derived.
+window.StarbayRules=(()=>{
+ 'use strict';
+ const N=20, size=N*N, hall=190, at=(x,z)=>z*N+x, x=i=>i%N,z=i=>Math.floor(i/N);
+ const valid=i=>Number.isInteger(i)&&i>=0&&i<size;
+ const near=i=>[i-N,i+N,x(i)?i-1:-1,x(i)<N-1?i+1:-1].filter(valid);
+ const dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(z(i)-z(j));
+ const levels=[0,50,100,160,240,340,480,650,850,1100],capacity=[0,10,30,60,120,250];
+ const groups=['基础','生产','商业','市政','景观'];
+ const catalog={};
+ function add(id,name,en,group,price,lv,style,color,stats={}){
+  catalog[id]={id,name,en,group,price,lv,style,color,...stats}
+ }
+ add('hall','星湾市政厅','City Hall',0,0,1,'hall',0x307f7a);
+ add('road','石板路','Road',0,3,1,'road',0xa98d70);
+ add('home','花园住宅','House',0,40,1,'home',0xe66544);
+ add('power','星晶塔','Crystal tower',0,95,1,'tower',0x4d6ab2,{energy:14});
+ add('water','清泉水塔','Water tower',0,70,1,'water',0x339fc3,{water:16});
+ add('wind','风车电站','Windmill',0,150,3,'wind',0x469595,{energy:26});
+ add('spring','精灵水源','Spring',0,155,4,'fountain',0x55aeaa,{water:32,green:5});
+ add('sun','日光魔塔','Sun tower',0,320,7,'tower',0xc4852e,{energy:60});
+ add('wood','松木林场','Sawmill',1,60,1,'wood',0x478360,{noise:10});
+ add('mill','木匠工坊','Workshop',1,85,1,'mill',0x656a8e,{noise:18});
+ add('mine','星砂矿场','Mine',1,80,1,'mine',0x79678e,{noise:15});
+ add('farm','麦田农场','Farm',1,75,2,'farm',0xce6634);
+ add('flour','面粉磨坊','Flour mill',1,90,2,'wind',0xda8131);
+ add('garden','草药温室','Greenhouse',1,100,3,'glass',0x5d9c78,{green:7});
+ add('forge','水晶精炼厂','Refinery',1,150,4,'mill',0x7354a5,{noise:18});
+ add('pasture','绒羊牧场','Ranch',1,110,5,'farm',0x427ba5);
+ add('market','贝壳集市','Market',2,70,1,'shop',0xf2ab36,{income:9});
+ add('baker','麦香面包房','Bakery',2,105,2,'shop',0xce5942,{income:12});
+ add('potion','月光魔药店','Potion shop',2,140,3,'shop',0x8663bb,{income:14});
+ add('cloth','绒羽裁缝铺','Tailor',2,170,5,'shop',0xd36488,{income:18});
+ add('cafe','云朵咖啡馆','Cafe',2,205,6,'shop',0x418b84,{income:21});
+ add('port','星帆贸易站','Trading post',2,320,8,'port',0x337e9f,{income:32});
+ add('clinic','白铃诊所','Clinic',3,110,2,'clinic',0xf07869,{care:8});
+ add('school','星湾小学','School',3,150,3,'school',0x459a97,{study:9});
+ add('watch','巡逻哨塔','Watchtower',3,120,3,'watch',0x446495,{safety:7});
+ add('library','魔法图书馆','Library',3,185,4,'school',0x935080,{study:12});
+ add('station','飞行车站','Station',3,190,5,'port',0x4a80bc,{ride:9});
+ add('hospital','治愈中心','Hospital',3,260,6,'clinic',0x379e91,{care:14});
+ add('college','星轨学院','College',3,350,9,'school',0x5650a0,{study:18});
+ add('park','星光公园','Park',4,45,1,'park',0x4fa865,{green:20});
+ add('pond','月牙喷泉','Fountain',4,80,2,'fountain',0x6cc9da,{green:22});
+ add('grove','星灯树林','Grove',4,120,4,'grove',0x44915c,{green:24});
+ add('clock','双铃钟楼','Clock tower',4,220,6,'hall',0xb77648,{green:24});
+ add('castle','云顶城堡','Castle',4,600,10,'castle',0x764e98,{green:30,income:45});
+ // Chinese label, English label, producer, batch time (seconds), yield, inputs and sale value
+ const goods=[
+  ['木材','Wood','wood',10,3,{},4],['木板','Plank','mill',18,2,{0:2},8],
+  ['石料','Stone','mine',15,3,{},5],['家具','Furniture','mill',60,1,{1:2,2:1},36],
+  ['小麦','Wheat','farm',15,3,{},5],['面粉','Flour','flour',24,2,{4:2},11],
+  ['面包','Bread','baker',35,2,{5:2},20],['草药','Herb','garden',24,2,{},10],
+  ['治疗药剂','Potion','potion',48,1,{7:2},38],['魔力结晶','Crystal','forge',50,2,{2:3},24],
+  ['羊毛','Wool','pasture',28,2,{},14],['魔法布料','Fabric','cloth',55,1,{10:2},46]
+ ].map(([name,en,site,seconds,yieldCount,needs,price])=>({name,en,site,seconds,yieldCount,needs,price}));
+ const upgrades=[null,[55,{1:2}],[85,{1:2,2:2}],[150,{3:1,6:2}],[230,{3:2,9:2,11:1}]];
+ const events=[
+  ['咕噜','码头的长椅坏了','送一批松木，让等船的人坐下休息。',0,3],
+  ['白白','雨后的脚印','泥路上出现了奇怪的爪印。帮我垫起木板，保护现场。',1,2],
+  ['木子','滑坡警报','用石料加固飞行坡，恢复训练。',2,3],
+  ['小谷子','春日义卖','给花圃的烘焙摊准备小麦。',4,3],
+  ['咕噜','云朵面包节','快递飞艇误了点，补上面粉就能开幕。',5,2],
+  ['木子','飞行队野餐','给训练归来的小队送面包。',6,2],
+  ['小谷子','幼兽来访','森林救助站需要新鲜草药。',7,2],
+  ['白白','雾中巡逻','为迷路的巡逻队送去药剂。',8,1],
+  ['淼大爷','断电的星钟','帮钟楼换一颗能发光的魔力结晶。',9,1],
+  ['淼大爷','灯塔的新帆','用魔法布料给引航船缝一面新帆。',11,1]
+ ];
+ const missions=[
+  ['铺设 1 格新道路','在路的尽头点一块绿地，预览后确认。',s=>s.roads>=1,'road'],
+  ['建一栋新住宅','住宅的一边贴着通往市政厅的道路就能入住。',s=>s.built>0,'home'],
+  ['收获第一批木材','在生产页安排松木林场开工，完成后收取。',s=>s.made[0]>0,'work'],
+  ['加工一批木板','木匠工坊用 2 份木材制作木板。',s=>s.made[1]>0,'work'],
+  ['升级任意住宅','点住宅，用 2 块木板将小屋升级为双层住宅。',s=>s.up>0,'find'],
+  ['建造贝壳集市','连接道路并供能，增加税收。',(s,m)=>m.has('market'),'market'],
+  ['收取市政税款','每分钟结算一次，在财政页领取。',s=>s.collected>0,'finance'],
+  ['让满意度达到 90%','把工坊移远，在住宅旁建公园。',(s,m)=>m.happy>=90,'park'],
+  ['完成一件居民委托','市政厅有来自伙伴的请求，可免费换一件。',s=>s.orders>0,'orders'],
+  ['人口达到 100','扩建住宅区，留意水和魔力。',s=>s.peak>=100,'home'],
+  ['开办星砂矿场','矿场会影响附近住宅，建议建在路的末端。',(s,m)=>m.has('mine'),'mine'],
+  ['收获一批石料','打开生产安排矿场开工。',s=>s.made[2]>0,'work'],
+  ['开辟麦田','农场需要连通的道路和用水。',(s,m)=>m.has('farm'),'farm'],
+  ['烘焙第一批面包','按小麦、面粉、面包的顺序生产。',s=>s.made[6]>0,'work'],
+  ['开办星湾小学','在住宅附近提供教育服务。',(s,m)=>m.has('school'),'school'],
+  ['迎接 240 位居民','扩建水电，保障更多居民入住。',s=>s.peak>=240,'home'],
+  ['修建白铃诊所','让居民在家附近看病。',(s,m)=>m.has('clinic'),'clinic'],
+  ['建成四层公寓','先准备家具和面包，再将住宅升到 4 级。',s=>s.lots.some(b=>b?.lv>=4),'find'],
+  ['点亮贸易站','人口达到 650 后建设星帆贸易站。',(s,m)=>m.has('port'),'port'],
+  ['云顶城堡落成','人口达到 1100，建造港湾的标志。',(s,m)=>m.has('castle'),'castle']
+ ];
+ const num=(n,def=0,max=1e12)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:def;
+ function load(raw,now=Date.now()){
+  const fresh=!Array.isArray(raw?.lots)||raw.lots[hall]?.id!=='hall',r=fresh?{}:raw;
+  const lots=Array.from({length:size},(_,i)=>{
+   const b=r.lots?.[i];
+   return b&&Object.hasOwn(catalog,b.id)&&typeof b.id==='string'&&b.id!=='hall'?{id:b.id,lv:b.id==='home'?Math.max(1,num(b.lv,1,5)):1,rot:num(b.rot,0,3)}:null
+  });
+  const put=(a,b,id)=>lots[at(a,b)]={id,lv:1,rot:0};
+  if(fresh){
+   for(let i=6;i<=13;i++)put(i,10,'road');
+   for(let i=7;i<=13;i++)put(9,i,'road');
+   for(const [a,b,id] of [[8,9,'home'],[8,11,'home'],[11,11,'home'],[11,9,'power'],[10,11,'park'],[6,9,'wood'],[7,9,'mill'],[12,9,'water']])put(a,b,id)
+  }
+  put(10,9,'hall');
+  const arr=key=>goods.map((_,i)=>num(r[key]?.[i]));
+  const s={lots,inventory:arr('inventory'),made:arr('made'),money:num(r.money,520),aidAfter:Math.min(now+60000,num(r.aidAfter,0,9e12)),last:Math.min(now,num(r.last,now,9e12)),tax:num(r.tax),peak:num(r.peak,30,100000),
+   jobs:[],quest:num(r.quest,0,missions.length),orders:num(r.orders),event:num(r.event,0,events.length-1),night:r.night===true,
+   roads:num(r.roads),built:num(r.built),up:num(r.up),collected:num(r.collected)};
+  if(Array.isArray(r.jobs))for(const j of r.jobs.slice(0,1200)){
+   if(j&&Number.isInteger(j.g)&&goods[j.g]&&valid(j.i)&&lots[j.i]?.id===goods[j.g].site&&num(j.end,0,9e12))s.jobs.push({g:j.g,i:j.i,end:j.end})
+  }
+  return s
+ }
+ function stats(s){
+  const {lots}=s,net=new Set([hall]),queue=[hall];
+  for(let k=0;k<queue.length;k++)for(const n of near(queue[k]))if(!net.has(n)&&lots[n]?.id==='road'){net.add(n);queue.push(n)}
+  const active=new Set(net),homes=[],facilities=[],counts={};
+  let energy=0,water=0,powerNeed=0,waterNeed=0,business=0;
+  lots.forEach((b,i)=>{
+   if(!b||b.id==='road'||!near(i).some(n=>net.has(n)&&n!==hall))return;
+   active.add(i);const d=catalog[b.id];counts[b.id]=(counts[b.id]||0)+1;
+   if(b.id==='home')homes.push(i);else facilities.push(i);
+   energy+=d.energy||0;water+=d.water||0;business+=d.income||0;
+   powerNeed+=d.group===1?2:d.group===4||d.group===0&&d.id!=='home'?0:b.lv;
+   waterNeed+=d.group===4||d.group===0&&d.id!=='home'?0:b.lv
+  });
+  const ratio=Math.min(1,energy/Math.max(1,powerNeed),water/Math.max(1,waterNeed)),details={};
+  let pop=0,happiness=0;
+  for(const i of homes){
+   const f={green:0,noise:0,care:0,study:0,safety:0,ride:0};
+   for(const n of facilities){
+    const d=catalog[lots[n].id],r=dist(n,i);
+    if(r>4)continue;
+    for(const k in f)if(d[k]&&r<=(k==='noise'?2:k==='green'?3:4))f[k]=Math.max(f[k],d[k])
+   }
+   const happy=Math.min(100,Math.max(10,80+f.green-f.noise+f.care+f.study+f.safety+f.ride-Math.round((1-ratio)*45)));
+   const people=Math.floor(capacity[lots[i].lv]*ratio);
+   pop+=people;happiness+=happy;details[i]={...f,people,happy}
+  }
+  const happy=homes.length?Math.round(happiness/homes.length):0;
+  const rate=Math.floor((Math.min(pop,business)+pop*.34)*happy/100);
+  return {net,active,details,pop,happy,rate,ratio,energy,water,powerNeed,waterNeed,has:id=>!!counts[id],level:1+levels.slice(1).filter(t=>Math.max(pop,s.peak)>=t).length}
+ }
+ function settle(s,m,now){
+  const minutes=Math.floor((now-s.last)/60000);
+  if(minutes>0){s.tax+=Math.min(minutes,480)*m.rate;s.last+=minutes*60000;return true}
+  return false
+ }
+ function create(raw,clock=Date.now){
+  const s=load(raw,clock());let m=stats(s);
+  const tick=()=>settle(s,m,clock());
+  tick();s.peak=Math.max(m.pop,s.peak);
+  const update=()=>{m=stats(s);s.peak=Math.max(s.peak,m.pop)};
+  const lack=needs=>Object.keys(needs).filter(i=>s.inventory[i]<needs[i]).map(i=>goods[i].name+' ×'+(needs[i]-s.inventory[i])).join('、');
+  const pay=needs=>{for(const k in needs)s.inventory[k]-=needs[k]};
+  const busy=i=>s.jobs.some(j=>j.i===i);
+  function validate(i,id,src=-1){
+   if(!valid(i))return '请在岛上的绿地选址';
+   if(s.lots[i])return '这里已有建筑，请另选空地';
+   const d=catalog[id];if(!d||id==='hall'||d.lv>m.level)return '尚未解锁';
+   if(src>=0){
+    if(!valid(src)||s.lots[src]?.id!==id||busy(src))return '请先完成生产并收货'
+   }else if(s.money<d.price)return '市政金不足，可到财政页领税或申请补助';
+   return ''
+  }
+  function build(i,id,src=-1,rot=0){
+   const err=validate(i,id,src);if(err)return err;
+   tick();
+   if(src>=0){s.lots[i]=s.lots[src];s.lots[src]=null}
+   else{s.money-=catalog[id].price;s.lots[i]={id,lv:1,rot};if(id==='home')s.built++;if(id==='road')s.roads++}
+   update();return ''
+  }
+  function remove(i){
+   const b=s.lots[i];if(!b||i===hall)return '市政厅不可回收';
+   if(busy(i))return '请先完成生产并收货';
+   tick();s.money+=refund(i);s.lots[i]=null;update();return ''
+  }
+  function refund(i){
+   const b=s.lots[i];return Math.floor((catalog[b.id].price+upgrades.slice(1,b.lv).reduce((n,u)=>n+u[0],0))*.8)
+  }
+  function upgrade(i){
+   const b=s.lots[i],u=upgrades[b?.lv];if(b?.id!=='home'||!u)return '住宅已满级';
+   if(!m.active.has(i))return '先用道路接通市政厅';
+   if(s.money<u[0])return '市政金不足';
+   if(lack(u[1]))return '还差 '+lack(u[1]);
+   tick();s.money-=u[0];pay(u[1]);b.lv++;s.up++;update();return ''
+  }
+  function order(g,batch=1){
+   const r=goods[g];
+   if(!r||![1,3].includes(batch))return '订单无效';
+   const sites=[...m.active].filter(i=>s.lots[i]?.id===r.site);
+   if(!sites.length)return '请建造并接通'+catalog[r.site].name;
+   if(!m.ratio)return '先恢复供水和魔力';
+   const needs=Object.fromEntries(Object.entries(r.needs).map(([k,n])=>[k,n*batch]));
+   if(lack(needs))return '还差 '+lack(needs);
+   const now=clock(),pending=[];
+   const lines=sites.map(i=>{
+    const jobs=s.jobs.filter(j=>j.i===i);
+    return {i,n:jobs.length,end:Math.max(now,...jobs.map(j=>j.end))}
+   });
+   for(let j=0;j<batch;j++){
+    const line=lines.filter(l=>l.n<3).sort((a,b)=>a.end-b.end)[0];if(!line)return '每座工坊可排 3 批，请先收货或增建工坊';
+    line.n++;line.end+=Math.ceil(r.seconds*1000/m.ratio);pending.push({i:line.i,g,end:line.end})
+   }
+   pay(needs);s.jobs.push(...pending);return ''
+  }
+  function collect(){
+   const now=clock(),ready=s.jobs.filter(j=>j.end<=now);if(!ready.length)return '暂时没有完工的订单';
+   for(const j of ready){const n=goods[j.g].yieldCount;s.inventory[j.g]+=n;s.made[j.g]+=n}
+   s.jobs=s.jobs.filter(j=>j.end>now);return ''
+  }
+  function sell(g){
+   if(!s.inventory[g])return '库存不足';
+   s.inventory[g]--;s.money+=goods[g].price;return ''
+  }
+  function tax(){
+   tick();if(!s.tax)return '还没有可领取的税款';
+   s.collected+=s.tax;s.money+=s.tax;s.tax=0;return ''
+  }
+  function aid(){
+   if(s.money>=100)return '补助仅面向余额不足 100 的城市';
+   if(clock()<s.aidAfter)return '请在 '+Math.ceil((s.aidAfter-clock())/1000)+' 秒后再申请';
+   s.aidAfter=clock()+60000;s.money=150;return ''
+  }
+  function claim(){
+   const task=missions[s.quest];if(!task||!task[2](s,m))return '先完成当前任务';
+   s.money+=50+10*s.quest;s.quest++;return ''
+  }
+  function exchange(finish){
+   const e=events[s.event];
+   if(finish){
+    if(s.inventory[e[3]]<e[4])return '物资不足，去生产页安排制作';
+    s.inventory[e[3]]-=e[4];s.money+=e[4]*goods[e[3]].price+45;s.orders++
+   }
+   const options=events.map((ev,i)=>i).filter(i=>i!==s.event&&catalog[goods[events[i][3]].site].lv<=m.level);
+   s.event=options[Math.floor(Math.random()*options.length)];return ''
+  }
+  return {s,get m(){return m},tick,build,validate,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
+ }
+ return {N,size,hall,x,z,at,near,dist,catalog,groups,goods,upgrades,capacity,levels,missions,events,create}
+})();

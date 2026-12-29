@@ -96,7 +96,7 @@ window.startIsland=function(opt){
  bridgeZ.forEach(bridge);
  const groundY=(x,z)=>isBridge(z)&&Math.abs(x-waterX(z))<1.96?.16+.18*Math.max(0,1-((x-waterX(z))/1.85)**2):.026;
  function house([key,x,z,title,host]){
-  const g=window.makeHouse?window.makeHouse(key):new T.Group();g.position.set(x,.015,z);geoStatic.add(g);
+  const g=(key==='post'||key==='home'?window.islandModels?.house(key):null)||window.makeHouse(key);g.position.set(x,.015,z);geoStatic.add(g);
   if(!g.children.length){box(g,0xffddae,0,1.36,0,4.9,2.65,3.5);ball(g,0xdf784a,0,2.7,0,3,1.5,2.4)}
   shade(geoStatic,x,z+.58,7.7,5.6);
   solids.push([x,z,2.77,2.04]);
@@ -109,7 +109,13 @@ window.startIsland=function(opt){
   for(let j=0;j<5;j++)dot(g,bright?0xdbe86a:0xa4d657,x+rand()*s-.5*s,.7*s+rand()*.1,z+rand()*.4,.094*s,.057*s,.084*s)
  }
  function tree(x,z,s=1,tone=0,appleId){
-  const g=group(geoStatic,x,0,z);g.scale.setScalar(s);shade(g,.08,.11,3.7,2.8); log(g,0x985a36,0,.92,0,.271,1.87);
+  const g=group(geoStatic,x,0,z);g.scale.setScalar(s);shade(g,.08,.11,3.7,2.8);
+  if(window.islandModels){
+   g.add(window.islandModels.tree(tone));
+   // Preserve the seed for all later plants and collectibles.
+   for(let i=0;i<48;i++)rand()
+  }else{
+  log(g,0x985a36,0,.92,0,.271,1.87);
   log(g,0xac6a40,-.21,1.22,.035,.128,1,.53);log(g,0x895332,.19,1.19,0,.135,.94,-.55);
   for(let i=0;i<4;i++){let a=i*PI/2;ball(g,0x8d502a,.22*Math.cos(a),.09,.22*Math.sin(a),.17,.18,.22)}
   let c=[[0x57a936,0x79bb35,0x99cd46,0x3f962f],[0xe98644,0xefab38,0xffc64d,0xcd6837],[0x3d9a52,0x5db248,0x86c746,0x398b44],[0xed8884,0xffaba3,0xffc2a3,0xdf7780]][tone];
@@ -120,6 +126,7 @@ window.startIsland=function(opt){
   ball(g,c[2],-.21,3.16,-.03,.85,.69,.83);
   for(let i=0;i<18;i++){let a=rand()*TAU;let h=2.14+rand()*1.34,r=h>2.88?.89:1.39;
     let leaf=dot(g,i%2?c[2]:c[1],Math.cos(a)*r,h,Math.sin(a)*r,.114,.066,.084);leaf.rotation.y=a;leaf.rotation.z=.7*Math.sin(a)}
+  }
   if(appleId){
     const set=group(sc,x,0,z);set.scale.setScalar(s);
     for(let [px,py,pz] of [[-.54,2.02,1.31],[.66,2.4,1.18],[.02,2.78,1.04],[-1.22,2.28,.45],[1.24,1.89,.43]]){
@@ -458,6 +465,7 @@ window.startIsland=function(opt){
  function frame(now){
   requestAnimationFrame(frame);const t=now/1000;if(document.hidden||t-then<1/62)return;
   const dt=clamp(t-then,.001,.049);then=t;
+  if(opt.cityFrame(gl,dt,width,height,reduced.matches))return;
   if(opt.guard.frame(gl,dt,width,height,reduced.matches))return;
   const paused=opt.paused();
   if(paused&&!first&&opt.covered())return;

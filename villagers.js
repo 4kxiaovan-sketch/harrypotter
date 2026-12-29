@@ -644,12 +644,65 @@
       blink((t+name.length*.62)%4.4<.115)
     }
   }
+  // Blender joint names are also the anchors for the existing wardrobe.
+  function islandDoll(root,name,look){
+    const hero=name==='绵绵',key=hero?'mian':'gulu',alt=!hero&&look[0];
+    const [top,face,coat,hand,badge,bells]=look;
+    const rig=window.islandModels.clone(key),part=id=>rig.getObjectByName(id);
+    root.add(rig);
+    const body=part('Torso'),head=part('Head'),eyes=part('Eyes'),closed=part('Blink');
+    const arms=[part('Arm-1'),part('Arm1')];
+    const mixer=new T.AnimationMixer(rig);
+    mixer.clipAction(window.islandModels.clips[key]).play();
+    if(hero){
+      if(coat){part('Coat').visible=false;costume(body,name,false,coat,fabric[coat])}
+      if(top){part('Headwear').visible=false;hat(head,top,bells,face===5)}
+      if(face===1||face===2||face===5)eyewear(head,face===2?2:1,face===5,top);
+      if(face===3)daisy(head,.241,-.147,.312,.59);
+      if(face===4)for(const d of [-1,1])star(head,d*.234,-.152,.315,.042);
+      if(badge)pin(body,badge).position.set(-.183,.791,.33);
+      if(hand){
+        part('Mail').visible=false;
+        if(hand===5){
+          letterBag(body,true);letter(body,0,.643,.426,1.26,true).rotation.z=.11
+        }else if(hand===1){
+          const tube=group(body,0,.663,.422);
+          tube.rotation.z=1.18;tube.scale.setScalar(1.48);accessory(tube,hand)
+        }else{
+          const held=group(part('Grip-1'),0,hand===3?-.2:0,.129);
+          held.rotation.x=.53;held.rotation.z=.28;accessory(held,hand)
+        }
+      }
+    }else if(alt){
+      part('Mail').visible=part('Coat').visible=part('Headwear').visible=false;
+      costume(body,name,true,0,designs[name][3]);
+      const sash=group(body,0,.695,.247);sash.rotation.z=.692;
+      for(let j=0;j<10;j++)for(let k=0;k<2;k++)block(sash,(j+k)%2?scarlet:cream,(k-.5)*.067,.253-.065*j,0,.068,.067,.034,.004);
+      prop(group(part('Grip-1'),0,0,.18),name,true)
+    }
+    return (t,moving)=>{
+      const step=moving?t*1.83%1:0;
+      mixer.setTime(step);
+      if(!moving){
+        body.position.y=.013*Math.sin(t*3);
+        head.rotation.set(-.153+.017*Math.sin(t*2.1),.048*Math.sin(t*1.45),.024*Math.cos(t*2.3))
+      }
+      if(hero&&hand>=2&&hand<=4){
+        for(let i=0;i<2;i++){
+          arms[i].rotation.set((i?-.22:-.53)+(moving?.18*Math.sin(step*TAU)*(i?1:-1):0),0,(i?1:-1)*.28)
+        }
+      }
+      closed.visible=(t+name.length*.62)%4.4<.115;
+      eyes.visible=!closed.visible
+    }
+  }
   window.makeVillager=function(name,look=[0,0,0,0,0,0]){
     const root=new T.Group();
     root.userData.dress=next=>{
       if(root.userData.outfit===next.join())return;
       root.clear();root.userData.outfit=next.join();
-      root.userData.animate=doll(root,name,next);root.userData.animate(.8,false);
+      const make=window.islandModels&&(name==='绵绵'||name==='咕噜')?islandDoll:doll;
+      root.userData.animate=make(root,name,next);root.userData.animate(.8,false);
       root.traverse(o=>{if(o.isMesh)o.castShadow=false})
     };
     root.userData.dress(look);return root

@@ -1,0 +1,274 @@
+// Seven palm-sized visitors based on the drawings in antigravity-images.
+// Articulate individual joints, then pack all their parts into shared batches.
+window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
+ 'use strict';
+ const T=THREE,{near,x,z,hall,catalog}=StarbayRules,pi=Math.PI;
+ const cast=[
+  ['哈利','巡查街道',['watch','station','school','hall'],'和雪鸮一起巡查街灯'],
+  ['赫敏','整理藏书',['library','school','college','park'],'打开笔记本核对书目'],
+  ['罗恩','派送糖果',['market','baker','cafe','home'],'给邻居们分糖果'],
+  ['邓布利多','校准星晶',['power','sun','wind','clock'],'举起魔杖校准魔力'],
+  ['海格','照料树木',['wood','park','grove','pasture'],'提灯照看路边的树苗'],
+  ['斯内普','调配药剂',['potion','garden','clinic','water'],'小心地检查药剂'],
+  ['伏地魔的幻影','寻找遗迹',['mine','forge','mill','castle'],'让小蛇探查旧痕迹']
+ ];
+ const shapesLocal={...shapes,robe:new T.CylinderGeometry(.61,1,1,14),ring:new T.TorusGeometry(1,.087,6,24),
+  head:new T.SphereGeometry(1,18,14)};
+ const matte=new T.MeshLambertMaterial(),bright=new T.MeshBasicMaterial(),parts={},meshes=[];
+ const ink=0x241c22,boot=0x492e25,wine=0x9c2431,gold=0xf9b842,white=0xfff6d9,coal=0x302c38;
+ const group=(p,a=0,h=0,b=0)=>{const o=new T.Group();o.position.set(a,h,b);if(p)p.add(o);return o};
+ function add(p,key,c,a,h,b,w,v=w,d=w,r=0){
+  const o=group(p,a,h,b);o.scale.set(w,v,d);o.rotation.z=r;
+  (parts[key+(typeof c==='string'?'!':'')]??=[]).push({o,c});return o
+ }
+ const orb=(p,c,...q)=>add(p,'ball',c,...q),block=(p,c,...q)=>add(p,'box',c,...q);
+ const ring=(p,c,a,h,b,r)=>add(p,'ring',c,a,h,b,r,r,r);
+ function doll(id){
+  const hair=[0x2b1e1a,0x8b4423,0xe2631d,0xeee2d3,0x4f2c1c,0x211f2a,0xd9d5c7][id];
+  const iris=[0x30814d,0x87451c,0x367ca0,0x497bab,0x743822,0x514449,0xc23339][id];
+  const student=id<3,elder=id===3,giant=id===4,prof=id===5,phantom=id===6;
+  const skin=phantom?0xe5e2d6:giant?0xf2aa7e:0xffc59c,robe=elder?0x65528e:giant?0x945832:phantom?0x293338:coal;
+  const root=group(),body=group(root),head=group(body,0,1.15,0),eyes=group(head),arms=[],feet=[];
+  root.scale.setScalar(giant?.495:elder?.404:.436);
+  add(root,'shade',0x332b21,0,.007,0,.445,1,.312);
+  const gown=add(body,'robe',robe,0,.486,0,giant?.387:.316,.628,.249);
+  add(body,'robe',elder?gold:giant?0x5a382b:student?wine:0x443e55,0,.188,0,giant?.393:.32,.044,.253);
+  block(body,student?0x70504b:giant?boot:elder?0xb182bc:0x3a3948,0,.485,.196,.181,.484,.072);
+  for(const d of [-1,1]){
+   const foot=group(body,d*.117,.293,.004);feet.push(foot);
+   orb(foot,coal,0,-.1,0,.092,.142,.09);orb(foot,boot,0,-.208,.032,.101,.084,.145);
+   const arm=group(body,d*(giant?.344:.228),.744,.026);arms.push(arm);
+   add(arm,'robe',robe,0,-.154,0,.117,.349,.117);
+   orb(arm,skin,0,-.344,.019,.075,.084,.075);
+   block(body,elder?gold:student?wine:ink,.117*d,.48,.213,.029,.464,.017,-d*.16);
+   orb(head,skin,d*.393,-.035,0,.085,.103,.059)
+  }
+  if(student){
+   orb(body,wine,0,.754,.012,.317,.096,.299);
+   for(let i=-2;i<=2;i++)block(body,gold,i*.116,.748,.299-Math.abs(i)*.033,.04,.125,.023);
+   block(body,wine,.151,.553,.261,.119,.42,.056,.118);
+   for(let i=0;i<3;i++)block(body,gold,.162-i*.014,.405+i*.112,.296,.118,.045,.017,.118)
+  }
+  add(head,'head',skin,0,0,0,.431,.412,.395);
+  for(const d of [-1,1]){
+   const ex=d*.166;
+   orb(eyes,ink,ex,-.036,.355,.094,.112,.041);
+   orb(eyes,white,ex,-.044,.363,.088,.098,.044);
+   orb(eyes,iris,ex,-.043,.394,.07,.089,.031);
+   orb(eyes,ink,ex,-.025,.414,.048,.067,.021);
+   orb(eyes,'#fffcef',ex-.026,.006,.433,.022);
+   orb(eyes,'#fff5da',ex+.024,-.072,.428,.009);
+   orb(head,hair===0xd9d5c7?0x675456:hair,ex,.109,.358,.082,.018,.02,(prof||phantom?.39:.1)*d);
+   if(!phantom)orb(head,0xf18871,d*.231,-.143,.301,.057,.021,.018);
+   if(id===2)for(let k=0;k<3;k++)orb(head,0xbb683e,d*(.09+k*.04),-.115-(k%2)*.016,.375-k*.012,.009);
+   if(!id||elder)ring(head,elder?0xbd8b4b:ink,ex,-.043,.43,.142).scale.y=elder?.082:.136
+  }
+  for(const d of [-1,1])orb(head,0x7a4538,d*.028,-.181,.356,.036,.011,.01,d*(prof?-.24:.24));
+  if(!id||elder)block(head,elder?gold:ink,0,-.044,.432,.081,.023,.017);
+  if(!phantom){
+   orb(head,hair,0,.094,-.087,.472,.438,.427);
+   for(const d of [-1,1]){
+    const long=prof||elder||giant||id===1;
+    orb(head,hair,.385*d,long?.011:.17,-.03,.118,long?.45:.21,.266,d*.17);
+    if(long)orb(head,hair,.376*d,-.166,-.161,.163,.331,.245,d*.285);
+    if(giant||id===1)for(let j=0;j<5;j++){
+     orb(head,j%2?hair:giant?0x603b28:0x9e522e,d*(.396+Math.sin(j*2)*.044),.247-j*.169,-.02,.164,.209,.22,d*.32)
+    }
+   }
+   for(let j=-3;j<=3;j++){
+    const a=j*.112,sign=Math.sign(j||1);
+    const curl=prof||giant||elder;
+    orb(head,hair,a,curl?.352-.016*Math.abs(j):.33-.02*Math.abs(j),.313-Math.abs(j)*.043,.122,curl?.18:.193,.129,curl?sign*.68:.36+j*.111);
+    if(student&&id!==1)add(head,'pine',hair,a,.38-.024*Math.abs(j),.075,.116,.421,.1,-sign*(.55+Math.abs(j)*.207))
+   }
+  }
+  if(!id){
+   for(let i=0;i<3;i++)block(head,0x913a24,-.09,.172-i*.027,.371,.012,.04,.014,i%2?.97:-.54);
+   const owl=group(body,.354,.81,.245);
+   orb(owl,white,0,0,0,.103,.145,.099);orb(owl,white,0,.115,0,.135,.12,.105);
+   for(const d of [-1,1]){
+    orb(owl,0xe2d8bd,.092*d,-.021,0,.042,.086,.06,d*.16);
+    orb(owl,gold,.052*d,.114,.093,.044);orb(owl,ink,.052*d,.114,.117,.031)
+   }
+   orb(owl,0xbb732a,0,.073,.114,.018)
+  }
+  if(id===1){
+   const book=group(body,-.186,.556,.32);book.rotation.z=-.14;
+   block(book,boot,0,0,0,.258,.348,.106);block(book,white,0,.011,0,.235,.331,.078);
+   block(book,0x9e512d,0,0,.065,.26,.352,.026);
+   for(const s of [-1,1])block(book,gold,s*.105,0,.082,.014,.326,.012);
+   add(book,'gem',gold,0,0,.092,.048,.064,.015)
+  }
+  if(id===2){
+   block(body,0xd48d46,.225,.507,.314,.258,.178,.19);
+   for(let k=0;k<5;k++)orb(body,[gold,0xe2534c,0x93c858,0xa384d6,0x66c7eb][k],.13+.046*k,.624+.027*(k%2),.32,.047)
+  }
+  if(elder||giant){
+   for(let j=-2;j<=2;j++)orb(head,hair,j*.081,-.292,.259,.138,elder?.36-.083*Math.abs(j):.194,.144,j*.16);
+   for(const d of [-1,1])orb(head,hair,d*.104,-.181,.374,.135,.061,.058,-d*.35);
+   orb(head,skin,0,-.136,.373,.061,.039,.051)
+  }
+  if(elder){
+   const hat=group(head,0,.28,0);hat.rotation.z=-.11;
+   orb(hat,robe,0,0,0,.618,.061,.564);
+   add(hat,'robe',robe,0,.151,0,.464,.316,.415);orb(hat,0x42375f,0,.053,0,.47,.049,.425);
+   add(hat,'pine',robe,.198,.344,0,.275,.524,.238,-1.05);
+   add(hat,'pine',robe,.412,.363,0,.123,.32,.124,-1.995);
+   for(let j=-2;j<=2;j++)add(hat,'gem',gold,j*.128,.164+.051*(j%2),.372-Math.abs(j)*.032,.028,.043,.035);
+   orb(head,gold,0,-.568,.294,.113,.038,.14);orb(head,hair,0,-.656,.277,.091,.101,.103)
+  }
+  if(giant){
+   block(body,boot,0,.441,.247,.55,.091,.061);block(body,gold,0,.441,.286,.147,.119,.032);
+   const light=group(arms[1],0,-.509,.102);ring(light,boot,0,.103,0,.09);
+   block(light,'#ffe67c',0,0,0,.172,.196,.154);
+   for(const d of [-1,1]){block(light,boot,d*.083,0,.076,.022,.216,.022);add(light,'log',boot,0,d*.106,0,.135,.032,.134)}
+   const umbrella=group(arms[0],-.083,-.37,.039);
+   ring(umbrella,0xe58289,0,.027,0,.072);add(umbrella,'pine',0xff879c,0,-.157,0,.091,.38,.093,pi)
+  }
+  if(prof){
+   const flask=group(body,.344,.665,.355);
+   orb(flask,'#a0ff95',0,0,0,.103,.116,.103);orb(flask,0x37b55c,0,-.048,.036,.096,.077,.085);
+   add(flask,'log',0x8cedad,0,.121,0,.045,.109,.045);orb(flask,'#ecfff0',-.041,.046,.088,.022)
+  }
+  if(phantom){
+   for(const d of [-1,1])orb(head,0x715f51,d*.028,-.121,.379,.01,.022,.011,d*-.37);
+   const snake=group(body,.343,.118,.193);
+   for(let j=0;j<8;j++)orb(snake,0x44704f,Math.sin(j*.67)*.081,j*.047,0,.052);
+   orb(snake,0x65a465,-.083,.355,.01,.089,.072,.082);
+   for(const d of [-1,1])orb(snake,ink,-.083+.044*d,.368,.08,.016)
+  }
+  const hand=id===1?1:0;
+  if(!giant){
+   const wand=group(arms[hand],0,-.37,.047);wand.rotation.x=1.72;wand.rotation.z=hand?-.393:.393;
+   add(wand,'log',phantom?0xf0d797:boot,0,.162,0,.022,.417,.022);
+   orb(wand,phantom?'#85ff98':'#ffdf77',0,.379,0,.04)
+  }
+  function pose(t,moving,stop,follow){
+   const walk=moving?Math.sin(t*9.8):0;
+   body.position.y=.016*Math.cos(t*2.3)+.047*Math.abs(walk);
+   head.rotation.set((follow?-.17:-.36)+.026*Math.sin(t*2.5),.11*Math.cos(t*1.93),.028*Math.sin(t*2));
+   eyes.scale.y=(t+id*.74)%4.73<.112?.062:1;
+   gown.rotation.x=walk*.047;
+   for(let k=0;k<2;k++){
+    const d=k?1:-1;
+    feet[k].rotation.x=walk*d*.676;
+    arms[k].rotation.x=-.48-walk*d*.28-(k===hand&&!giant?(stop?1.5+.21*Math.sin(t*7):.85):0);
+    arms[k].rotation.z=d*(.285+(stop&&k===hand?.39:0))
+   }
+  }
+  return resident(id,root,pose)
+ }
+ function resident(id,root,pose){
+  return {id,name:cast[id][0],root,pose,from:-1,to:-1,face:0,f:0,rest:id*.21,route:[],status:'准备出发',scale:root.scale.x}
+ }
+ const actors=cast.map((_,i)=>doll(i));
+ // The visiting postman shares the actual rig and saved outfit from the plaza.
+ let courier,courierShadow;
+ if(window.islandModels){
+  const id=cast.length;
+  cast.push(['咕噜','投递信件',['home','port','hall','school'],'把一封信放进收件箱']);
+  courier=window.makeVillager('咕噜',courierLook);
+  courier.scale.setScalar(.386);scene.add(courier);
+  courierShadow=shadeMat.clone();courierShadow.color.setHex(0x332b21);
+  const shadow=new T.Mesh(shapes.shade,courierShadow);
+  shadow.scale.set(.49,1,.37);shadow.position.y=.01;courier.add(shadow);
+  actors.push(resident(id,courier,courier.userData.animate))
+ }
+ for(const [key,list] of Object.entries(parts)){
+  const mesh=new T.InstancedMesh(shapesLocal[key.replace('!','')],key==='shade'?shadeMat:key.endsWith('!')?bright:matte,list.length);
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
+  const color=new T.Color();list.forEach(({c},j)=>mesh.setColorAt(j,color.set(c)));
+  scene.add(mesh);meshes.push({mesh,list})
+ }
+ let time=0,network,roads=[],visits=[];
+ function reset(){
+  network=model.m.net;roads=[...network].filter(i=>i!==hall);
+  visits=[...model.m.active].filter(i=>model.s.lots[i].id!=='road').map(i=>({i,id:model.s.lots[i].id,doors:near(i).filter(j=>j!==hall&&network.has(j))}));
+  actors.forEach((a,j)=>{
+   const visible=j<roads.length;
+   if(!visible){a.from=a.to=-1;a.status='等待接通道路';a.placed=false;a.root.position.y=-20;return}
+   if(!network.has(a.from)||!network.has(a.to)){
+    a.from=a.to=roads[Math.floor(j*roads.length/Math.min(actors.length,roads.length))];a.f=0;a.rest=.35+j*.36
+   }
+   a.route=[];a.goal=null;a.status='沿街散步'
+  })
+ }
+ function plan(a){
+  const prev=new Map([[a.from,-1]]),q=[a.from];
+  for(let j=0;j<q.length;j++)for(const n of near(q[j]))if(n!==hall&&network.has(n)&&!prev.has(n)){prev.set(n,q[j]);q.push(n)}
+  const taken=new Set(actors.filter(b=>b!==a).map(b=>b.route.at(-1)??b.to));
+  const open=i=>prev.has(i)&&i!==a.from&&!taken.has(i);
+  const dests=visits.filter(v=>v.doors.some(open));
+  const favorite=dests.filter(v=>cast[a.id][2].includes(v.id));
+  const target=favorite.length&&Math.random()<.67?favorite:dests;
+  const goal=Math.random()<.8?target[Math.floor(Math.random()*target.length)]:null;
+  const possible=goal?goal.doors.filter(open):q.filter(open);
+  if(!possible.length){a.rest=1;a.status='在路边休息';return}
+  let p=possible[Math.floor(Math.random()*possible.length)];
+  while(p!==a.from){a.route.unshift(p);p=prev.get(p)}
+  a.goal=goal;a.status=goal?'前往'+catalog[goal.id].name:'沿街散步'
+ }
+ function step(a,dt,watch,yaw){
+  if(a.from<0)return;
+  const walking=a.to!==a.from;
+  if(!walking){
+   a.rest-=dt;
+   if(a.rest<=0){
+    if(!a.route.length)plan(a);
+    a.to=a.route.shift()??a.from
+   }
+  }else{
+   a.f+=dt*(.67+a.id*.024);
+   if(a.f>=1){
+    a.from=a.to;a.f=0;
+    if(!a.route.length){
+     a.rest=1.4+Math.random()*1.85;
+     if(a.goal)a.status=cast[a.id][2].includes(a.goal.id)?cast[a.id][3]:'在'+catalog[a.goal.id].name+'旁歇脚'
+    }else a.to=a.route.shift()
+   }
+  }
+  const u=x(a.to)-x(a.from),v=z(a.to)-z(a.from),moving=!!(u||v),lane=.164;
+  if(moving){a.lx=lane*v;a.lz=-lane*u}
+  const face=moving?Math.atan2(u,v):yaw+.18*Math.sin(time+a.id);
+  a.face+=Math.atan2(Math.sin(face-a.face),Math.cos(face-a.face))*Math.min(1,dt*9);
+  const pos=a.root.position,dx=x(a.from)+u*a.f+(a.lx||0),dz=z(a.from)+v*a.f+(a.lz||0);
+  if(!a.placed||Math.hypot(pos.x-dx,pos.z-dz)>1){
+   pos.set(dx,.048,dz);a.placed=true
+  }else{
+   pos.x+=(dx-pos.x)*Math.min(1,dt*16);pos.z+=(dz-pos.z)*Math.min(1,dt*16)
+  }
+  a.root.rotation.y=a.face;a.pose(time+a.id,moving,!moving,watch)
+ }
+ function frame(dt,watch,yaw,reduced){
+  if(network!==model.m.net)reset();
+  const stepTime=reduced?0:dt;time+=stepTime;
+  for(const a of actors)step(a,stepTime,a.id===watch,yaw);
+  const target=actors[watch]?.root.position;
+  for(const a of actors){
+   const pos=a.root.position;
+   let covered=a.from<0;
+   if(target&&a.id!==watch){
+    const dx=pos.x-target.x,dz=pos.z-target.z;
+    covered ||= Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<.49&&Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw))<1.32
+   }
+   a.root.scale.setScalar(covered?0:a.scale*(target?1:.8));
+   if(a.root===courier)a.root.visible=!covered;
+   else a.root.updateMatrixWorld(true)
+  }
+  for(const {mesh,list} of meshes){
+   for(let j=0;j<list.length;j++)mesh.setMatrixAt(j,list[j].o.matrixWorld);
+   mesh.instanceMatrix.needsUpdate=true
+  }
+ }
+ function greet(i,yaw){
+  const a=actors[i];if(!a||a.from<0)return false;
+  if(a.f>.5)a.from=a.to;
+  a.to=a.from;a.f=0;a.rest=3.2;a.face=yaw;a.route=[];a.goal=null;a.status='向绵绵市长打招呼';return true
+ }
+ reset();
+ return {actors,frame,greet,dispose(){
+  if(courier){scene.remove(courier);courierShadow.dispose()}
+  for(const {mesh} of meshes){scene.remove(mesh);mesh.dispose()}
+  matte.dispose();bright.dispose();for(const k of ['robe','ring','head'])shapesLocal[k].dispose()
+ }}
+};

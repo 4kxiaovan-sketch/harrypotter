@@ -300,6 +300,35 @@ const mapSketch='<svg class="mapSketch" viewBox="0 0 450 300" aria-hidden="true"
  '<path d="M280 12Q240 61 291 135T271 273" fill="none" stroke="#71cacf" stroke-width="20"/>'+
  '<path d="M100 87L225 165 333 87M95 219L225 165 360 219M225 165V270" fill="none" stroke="#ffe6ae" stroke-width="12"/>'+
  [[100,87],[333,87],[95,219],[360,219],[225,165],[225,255]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><path d="M-20-6V-32H20V-6" fill="#fff0ce"/><path d="M-28-29L0-50 28-29Z" fill="'+['#b55e44','#4978a0','#d29228','#327763','#b95138','#675760'][i]+'"/></g>').join('')+'</svg>';
+// No city requests on initial island load. Concurrent taps share one download.
+let city=null,cityLoad=null;
+const bayAssets=new Map();
+function loadBay(file){
+ if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
+  const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
+  if(css){el.rel='stylesheet';el.href=file+'?v=2'}else el.src=file+'?v=2';
+  el.onload=resolve;el.onerror=()=>{bayAssets.delete(file);el.remove();reject(new Error(file))};
+  document.head.append(el)
+ }));
+ return bayAssets.get(file)
+}
+async function sailCity(){
+ const trigger=$('#sailCity');if(!trigger||trigger.disabled)return;
+ trigger.disabled=true;trigger.textContent='邮船正在靠岸…';
+ try{
+  if(!window.startStarbay||cityLoad||bayAssets.size){
+   cityLoad??=Promise.all(['city.css','city-rules.js','city-people.js','city-view.js','city.js'].map(loadBay));
+   await cityLoad
+  }
+  if(!trigger.isConnected)return;
+  open(window.startStarbay.html(),'city');
+  city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜')});
+  cleanup=()=>{city.dispose();city=null}
+ }catch(err){
+  cityLoad=null;console.error(err);
+  if(mode==='city'||trigger.isConnected){map();toast('星湾岛未能载入，点乘船按钮重试。')}
+ }
+}
 function map(){
  const spots=[['木子','格兰芬多飞行坡',22,29],['淼大爷','拉文克劳观星塔',74,29],['小谷子','赫奇帕奇暖阳花园',21,73],['白白','斯莱特林月影湖湾',80,73],['咕噜','雾铃邮局',50,55],['train','南岸车站',50,85]];
  const mapTarget=journey.target();
@@ -307,6 +336,7 @@ function map(){
  let menu=[...['stall','chess','picnic','frame','display'].filter(id=>world.things.get(id)?.model.visible).map(id=>[id,world.things.get(id).name,'star']),['home','小屋','home'],['post','信箱','mail'],['train','市集','coin'],['fish0','钓鱼','rod'],['plot1','花圃','daisy'],['shell1','海岸','shell']].map(([a,l,k])=>b(icon(k)+l,()=>goto(a),'shortcut')).join('');
  if(S.journey.intro===7)menu+=b(icon('star')+'暗影守护战',()=>guard.hub(),'shortcut')+b(icon('star')+'魔法探险',wilds.hub,'shortcut')+b(icon('mail')+'奇遇',()=>goto('wander'),'shortcut');
  if(S.journey.finished===7)menu+=b(icon('book')+'访客 · 斯内普',()=>goto('斯内普'),'shortcut');
+ if(S.journey.intro===7)menu=b(icon('map')+' 星湾岛 · 魔法市长 '+icon('arrow'),sailCity,'btn primary','id="sailCity" style="grid-column:1/-1;width:100%;font-size:14px;padding:7px;white-space:nowrap"')+menu;
  panel('雾铃岛地图','<div class="mapart">'+mapSketch+marks+'</div><div class="row places">'+menu+'</div><p class="note">'+(journey.mapNote()||'点地图上的地名或下方地点，绵绵就会沿路过去。')+'</p>','map-panel');
  $('.mapSketch').after(prepareMap())
 }
@@ -432,6 +462,7 @@ function importSave(){
  }catch{toast('这份存档无法识别，请选择游戏导出的 JSON。')}};f.click()
 }
 document.addEventListener('keydown',e=>{
+ if(mode==='city'){if(e.key==='Escape'){e.preventDefault();city?.escape()}return}
  if(mode==='duel'){if(e.key==='Escape'){e.preventDefault();guard.escape()}return}
  if(e.key==='Escape'&&!mode&&wilds.active()){wilds.dismiss();return}
  if(e.key==='Escape'&&mode){e.preventDefault();close();return}
@@ -442,7 +473,7 @@ ov.addEventListener('click',e=>{if(e.target===ov&&mode!=='duel')close()});
 window.addEventListener('pagehide',()=>{if(world)S.position=[world.position.x,world.position.z];save()});
 function boot(){
  sync();setInterval(()=>{clock();newDay()},15000);
- world=startIsland({state:S,wilds,wardrobe,guard,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
+ world=startIsland({cityFrame(...args){if(!city)return false;city.frame(...args);return true},state:S,wilds,wardrobe,guard,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
   if(!navigator.connection?.saveData)setTimeout(()=>{if(!document.hidden&&!mapImage)prepareMap()},1500);
   booted=true;$('#boot').hidden=true;journey.ready(previousVisit);if(!safeStore)toast('请在设置里导出存档，保留这次旅行。')
  }});
@@ -456,5 +487,9 @@ const guard=window.createGuard({S,b,panel,save,sync,sfx,toast,mail,icon,room,clo
 }});
 window.islandReadingDesk=journey.reading;
 window.islandStars=journey.starsPage;
-try{boot()}catch(e){console.error(e);$('#boot').innerHTML='<b>小岛未能载入</b><span>请用支持 WebGL 的浏览器打开，并开启硬件加速。</span><button class="btn" onclick="location.reload()">重新加载</button>'}
+async function startWithModels(){
+ try{await window.loadIslandModels?.();boot()}
+ catch(e){console.error(e);$('#boot').innerHTML='<b>小岛未能载入</b><span>请用支持 WebGL 的浏览器打开，并开启硬件加速。</span><button class="btn" onclick="location.reload()">重新加载</button>'}
+}
+startWithModels();
 })();
