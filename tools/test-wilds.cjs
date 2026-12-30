@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
  const openBridge=async()=>{await tap('#wand');await pick('双铃桥')};
  try{
   if(!live)await p.context().setOffline(true);
-  await p.goto(live?input:require('url').pathToFileURL(require('path').resolve(input)).href,{timeout:55000});
+  await p.goto(live?input:require('url').pathToFileURL(require('path').resolve(input)).href,{timeout:55000});await p.click('#enterMist');
   await p.getByText('跳过序章',{exact:false}).first().waitFor();
   assert.equal(await p.locator('#wand').isVisible(),false);
   await pick('跳过序章');await x();
@@ -32,7 +32,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   await op('spell0');assert.equal((await load()).wilds.steps[0],0);
   for(const [i,[first,second]] of [[3,0],[1,2],[2,3],[0,1]].entries()){
    await op('spell'+first);
-   if(i===0){await p.reload();await tap('#wand');await pick('自由施法');await pick('熄灯的月台');await field('1/2')}
+   if(i===0){await p.reload();await p.click('#enterMist');await tap('#wand');await pick('自由施法');await pick('熄灯的月台');await field('1/2')}
    if(i===1)await shot('lift');
    if(i===2)await shot('clock');
    if(i===3)await shot('bottle');
@@ -45,7 +45,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   assert((await load()).decor.includes('firepost'));
   await pick('双铃桥');await pick('前往双铃桥');await field('北铃');await shot('ford');
   await op('box');await op('clear');await op('echo');await shot('echo');
-  await p.reload();await openBridge();await pick('继续双铃机关');
+  await p.reload();await p.click('#enterMist');await openBridge();await pick('继续双铃机关');
   await field('双铃齐鸣');await shot('raised');await op('cross');
   await pick('再试一次');assert.equal((await load()).wilds.bridge,1);
   await op('box');await op('bell1');await op('cross');await pick('再试一次');
@@ -77,7 +77,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
    console.log('PASS encounter',index);
    await pick(i===2?'回到岛上':'下一场 ·');
   }
-  await p.reload();await tap('#wand');await pick('邮戳收藏');await shot('album');
+  await p.reload();await p.click('#enterMist');await tap('#wand');await pick('邮戳收藏');await shot('album');
   assert.equal(await p.locator('.wildStamps .lit').count(),10);
   const s=await load();assert.equal(s.wilds.events,7);assert.equal(s.coins,165);
   await pick('布置小屋');await shot('room');
@@ -85,7 +85,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
    await tap('.mbhome-list [data-room="pick:'+item+'"]');await tap('[data-room="put"]');
    assert(Number.isInteger((await load()).room.positions[item]));
   }
-  await p.reload();await tap('#navmap');await pick('魔法探险');
+  await p.reload();await p.click('#enterMist');await tap('#navmap');await pick('魔法探险');
   await p.setViewportSize({width:667,height:375});
   await pick('双铃桥');await pick('前往双铃桥');await field('北铃');await shot('landscape');
   const rect=await p.locator('#fieldKit').boundingBox();

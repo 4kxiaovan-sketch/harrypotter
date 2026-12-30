@@ -14,7 +14,7 @@ const input=process.argv[2]||'index.html';
   });
   await p.goto(input.startsWith('https:')?input:require('url').pathToFileURL(input).href,{timeout:60000});
   await p.locator('#boot').waitFor({state:'hidden'});
-  await p.tap('#navmap');await p.tap('#sailCity');
+  await p.tap('#sailCity');
   const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mistbell.save.v1')).city);
   const act=k=>p.locator('[data-bay="'+k+'"]:visible').first().tap();
   const shot=async name=>{

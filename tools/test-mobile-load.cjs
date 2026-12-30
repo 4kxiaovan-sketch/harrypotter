@@ -34,7 +34,7 @@ const url=process.argv[2]||'http://127.0.0.1:8000/';
      cityRequests:resources.filter(r=>/\/city[.-]/.test(r.name)).length}
    });
    assert.equal(home.cityRequests,0);assert(home.models,'Model pack fell back during measurement');
-   await p.locator('#navmap').click();await p.locator('#sailCity').click();
+   await p.locator('#sailCity').click();
    await p.waitForFunction(()=>times.bay&&document.querySelector('#bay'));
    const cityMs=await p.evaluate(()=>Math.round(times.bay));
    console.log(mode,{...home,cityMs})

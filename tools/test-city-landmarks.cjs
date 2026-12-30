@@ -19,7 +19,7 @@ url.searchParams.set('starbayDev','1');
   page.setDefaultTimeout(12000);
   require('node:fs').mkdirSync('work',{recursive:true});
   await page.goto(url.href);await page.locator('#boot').waitFor({state:'hidden'});
-  await page.locator('#navmap').click();await page.locator('#sailCity').click();
+  await page.locator('#sailCity').click();
   const act=k=>page.locator('[data-bay="'+k+'"]:visible').first().click();
   const shot=async name=>{
    await page.waitForTimeout(420);

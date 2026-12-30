@@ -31,7 +31,7 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
    const key='mistbell.save.v1';
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,journey:{intro:7},position:[-.53,2.23],sound:false}))
   });
-  await p.goto(url);await p.waitForSelector('#boot',{state:'hidden'});
+  await p.goto(url);await p.click('#enterMist');await p.waitForSelector('#boot',{state:'hidden'});
   const initial=await visibleParts();
   for(const name of ['mian/Face','gulu/Face','home/HomeBase','post/PostHall','oak/Bark'])assert(initial[name],name);
   assert(initial['oak/Bark']>5);assert(!initial['home/HomeFloor']);
@@ -50,7 +50,7 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
   assert(checks.every(Boolean),checks.toString());await shot('square');
   // pagehide saves the player's actual position, so set this fixture on the next load.
   await p.addInitScript(()=>{const k='mistbell.save.v1',s=JSON.parse(localStorage.getItem(k));if(s){s.position=[-10.5,2.1];localStorage.setItem(k,JSON.stringify(s))}});
-  await p.reload();await p.waitForSelector('#boot',{state:'hidden'});await shot('cottage');
+  await p.reload();await p.click('#enterMist');await p.waitForSelector('#boot',{state:'hidden'});await shot('cottage');
   await p.setViewportSize({width:860,height:820});
   await click('#navmap');await click('#sailCity');await act('zin');
   const town=await visibleParts();
@@ -62,7 +62,7 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
   assert(files.length<=2);
   if(!files.length)console.log('PASS embedded assets, no external model requests');
   else{
-   await p.route('**/model-pack.js*',r=>r.abort());await p.reload();await p.waitForSelector('#boot',{state:'hidden'});
+   await p.route('**/model-pack.js*',r=>r.abort());await p.reload();await p.click('#enterMist');await p.waitForSelector('#boot',{state:'hidden'});
    assert(!await p.evaluate(()=>!!window.islandModels));await click('#navmap');await click('#sailCity');await act('exit');
    console.log('PASS procedural fallback when pack unavailable')
   }

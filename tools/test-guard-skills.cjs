@@ -24,7 +24,7 @@ const url=online?input:require('url').pathToFileURL(input).href;
     wardrobe:{tasks:39},guard:{wins:63,xp:335}
    }))
   });
-  await page.goto(url,{timeout:50000});
+  await page.goto(url,{timeout:50000});await page.click('#enterMist');
   for(const [i,name] of costumes.entries()){
    await tap('#closet');await pick('套装');
    const card=page.locator('.residentCard').filter({hasText:name});
@@ -41,7 +41,7 @@ const url=online?input:require('url').pathToFileURL(input).href;
    console.log('PASS',name,skills[i],spells[i])
   }
   await tap('#guard');await pick('技能');await pick('千封来信');await pick('打开衣橱');
-  await pick('狐狸发夹');await pick('穿上这套');await close();await page.reload({timeout:45000});
+  await pick('狐狸发夹');await pick('穿上这套');await close();await page.reload({timeout:45000});await page.click('#enterMist');
   await tap('#guard');await pick('技能');assert.equal((await save()).guard.ultimate,1);
   await page.getByText('携带大招 · 千封来信',{exact:true}).waitFor();
   await pick('挑战');await pick('墨渊蛇王');await pick('自动普攻 · 开');await pick('开始挑战');

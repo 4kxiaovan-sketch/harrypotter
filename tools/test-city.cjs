@@ -15,7 +15,7 @@ const input=process.argv[2]||'index.html',url=input.startsWith('http')?input:req
  try{
   await p.addInitScript(()=>{const now=Date.now;Date.now=()=>now()+(window.elapsed||0)});
   if(url.startsWith('file:'))await p.context().setOffline(true);
-  await p.goto(url);await p.locator('#boot').waitFor({state:'hidden'});
+  await p.goto(url);await p.click('#enterMist');await p.locator('#boot').waitFor({state:'hidden'});
   await p.locator('button').filter({hasText:'跳过序章'}).first().tap();await tap('.jnode.now');await tap('.xbtn:not(.back)');
   assert.equal(files.length,0);const old=await save();
   await sail();assert.equal((await s()).money,520);await shot('start');
@@ -30,7 +30,7 @@ const input=process.argv[2]||'index.html',url=input.startsWith('http')?input:req
   assert.equal((await s()).roads,1);
   await claim();await act('guide');await act('place');assert.equal((await s()).built,1);
   await claim();await act('guide');await act('batch:0');assert.equal((await s()).jobs.length,3);
-  await act('dismiss');await act('exit');await p.reload();await advance(32000);await sail();
+  await act('dismiss');await act('exit');await p.reload();await p.click('#enterMist');await advance(32000);await sail();
   await act('work');await act('collect');assert.equal((await s()).inventory[0],9);
   await act('dismiss');await claim();await act('guide');await act('produce:1');
   assert.equal((await s()).inventory[0],7);
@@ -49,7 +49,7 @@ const input=process.argv[2]||'index.html',url=input.startsWith('http')?input:req
   await p.touchscreen.tap(127,171);await act('remove');await act('confirm');assert.equal((await s()).money,before.money+2);
   await act('night');await act('turn');await act('zin');await act('zout');await act('layers');await shot('network');
   await act('layers');await act('center');await act('layers');
-  const progress=await s();await act('exit');
+  const progress=await s();await act('exit');await tap('#enterMist');
   assert.deepEqual((await save()).wardrobe,old.wardrobe);assert.equal((await save()).coins,old.coins);
   await p.setViewportSize({width:812,height:375});await tap('#navmap');await shot('map-landscape');
   assert.ok(await p.locator('.mapart').evaluate(e=>e.clientWidth>300));await tap('#sailCity');await act('catalog');await act('tab:1');

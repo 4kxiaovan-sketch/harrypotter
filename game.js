@@ -70,7 +70,8 @@ function open(html,kind){
  wire();ov.scrollTop=0;const d=ov.querySelector('[role=dialog]');d?.focus({preventScroll:true});
 }
 function close(){
- if(mode==='city'&&city)return returnHome();
+ if(mode==='chart')return;
+ if(mode==='city'&&city)return chart();
  closePanel()
 }
 function closePanel(){
@@ -122,11 +123,13 @@ function sync(){
  $('#dock').innerHTML=[['book','手帐','journal'],['bag','背包','bag'],['home','小屋','room']].map(([k,l,id])=>'<button id="'+id+'" aria-label="'+l+'"><span>'+icon(k)+'</span><b>'+l+'</b></button>').join('');
  $('#journal').onclick=()=>journal();$('#bag').onclick=()=>bag();$('#room').onclick=room;
 
- $('#navmap span').textContent='地图';
+ const boarding=UI.classList.contains('boarding');
+ $('#navmap span').textContent=boarding?'航线图':'地图';
+ $('#navmap').setAttribute('aria-label',boarding?'返回海岛航线':'打开地图');
 }
 function goto(id){close();if(id==='shell1'&&S.used[id]>Date.now())id=[...world.things.values()].find(a=>a.kind==='shell'&&!(S.used[a.id]>Date.now()))?.id||id;if(!world.go(id))toast('这个地点现在休息中。')}
 function lead(){if(quest())goto(target());else inbox()}
-$('#questPin').onclick=()=>journey.follow();$('#sound').onclick=toggleSound;$('#clock').onclick=toggleTime;$('#prefs').onclick=()=>settings();$('#money').onclick=()=>market();$('#navmap').onclick=()=>map();$('#act').onclick=()=>world.action();
+$('#questPin').onclick=()=>journey.follow();$('#sound').onclick=toggleSound;$('#clock').onclick=toggleTime;$('#prefs').onclick=()=>settings();$('#money').onclick=()=>market();$('#navmap').onclick=()=>UI.classList.contains('boarding')?chart():map();$('#act').onclick=()=>world.action();
 function miniature(pl){
  const c=$('#mini'),g=c.getContext('2d');g.clearRect(0,0,320,280);g.save();g.translate(160,138);g.scale(6.42,6.42);
  g.fillStyle='#66c5bd';g.fillRect(-30,-28,60,56);
@@ -322,13 +325,21 @@ const mapSketch='<svg class="mapSketch" viewBox="0 0 450 300" aria-hidden="true"
  '<path d="M100 87L225 165 333 87M95 219L225 165 360 219M225 165V270" fill="none" stroke="#ffe6ae" stroke-width="12"/>'+
  [[100,87],[333,87],[95,219],[360,219],[225,165],[225,255]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><path d="M-20-6V-32H20V-6" fill="#fff0ce"/><path d="M-28-29L0-50 28-29Z" fill="'+['#b55e44','#4978a0','#d29228','#327763','#b95138','#675760'][i]+'"/></g>').join('')+'</svg>';
 // No city requests on initial island load. Concurrent taps share one download.
-let city=null,crossing=0;
+let city=null,crossing=0,homeStarted=false;
+function chart(){
+ open(window.islandChart(S.lastIsland,b,enterMist,sailCity,icon),'chart')
+}
+function enterMist(){
+ if(passage.active)return;
+ passage.begin('驶向雾铃岛','沿着航线前往邮局…');
+ closePanel();arrival='home';passage.update(85,'回到邮局广场…')
+}
 const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city.js'];
 const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(['city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=19':'?v=11');
+  const url=file+(['city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=20':'?v=11');
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
@@ -354,7 +365,7 @@ async function switchStarbay(options){
  }catch(err){console.error(err);if(trip===crossing)missedBoat()}
 }
 function backToMap(){
- crossing++;arrival=null;passage.hide();ov.inert=false;map()
+ crossing++;arrival=null;passage.hide();ov.inert=false;chart()
 }
 function missedBoat(){
  arrival=null;crossing++;
@@ -380,17 +391,13 @@ async function sailCity(){
   if(trip===crossing){console.warn('星湾岛载入失败',err);missedBoat()}
  }
 }
-async function returnHome(){
- if(passage.active)return;
- passage.begin('返回雾铃岛','收好市长手册…');ov.inert=true;
- try{
-  save();passage.update(36,'已记录城市进度');await passage.paint();
-  closePanel();ov.inert=false;arrival='home';passage.update(82,'回到邮局广场…')
- }catch(err){console.error(err);passage.fail('返航遇到问题，请重新加载。')}
-}
 function landed(place){
  if(arrival!==place)return;
- arrival=null;ov.inert=false;passage.finish()
+ arrival=null;ov.inert=false;
+ S.lastIsland=place;save();passage.finish();
+ if(place==='home'&&!homeStarted){homeStarted=true;journey.ready(previousVisit);
+  if(!navigator.connection?.saveData)setTimeout(()=>{if(!document.hidden&&!mapImage)prepareMap()},1500)}
+ if(!safeStore)toast('当前无法保存进度，请检查浏览器存储设置。')
 }
 function map(){
  const spots=[['木子','格兰芬多飞行坡',22,29],['淼大爷','拉文克劳观星塔',74,29],['小谷子','赫奇帕奇暖阳花园',21,73],['白白','斯莱特林月影湖湾',80,73],['咕噜','雾铃邮局',50,55],['train','南岸车站',50,85]];
@@ -399,7 +406,7 @@ function map(){
  let menu=[...['stall','chess','picnic','frame','display'].filter(id=>world.things.get(id)?.model.visible).map(id=>[id,world.things.get(id).name,'star']),['home','小屋','home'],['post','信箱','mail'],['train','市集','coin'],['fish0','钓鱼','rod'],['plot1','花圃','daisy'],['shell1','海岸','shell']].map(([a,l,k])=>b(icon(k)+l,()=>goto(a),'shortcut')).join('');
  if(S.journey.intro===7)menu+=b(icon('star')+'暗影守护战',()=>guard.hub(),'shortcut')+b(icon('star')+'魔法探险',wilds.hub,'shortcut')+b(icon('mail')+'奇遇',()=>goto('wander'),'shortcut');
  if(S.journey.finished===7)menu+=b(icon('book')+'访客 · 斯内普',()=>goto('斯内普'),'shortcut');
- if(S.journey.intro===7)menu=b(icon('map')+' 星湾岛 · 魔法市长 '+icon('arrow'),sailCity,'btn primary','id="sailCity" style="grid-column:1/-1;width:100%;font-size:14px;padding:7px;white-space:nowrap"')+menu;
+ menu='<div class="islandLinks">'+b(icon('map')+' 海岛航线',chart,'btn','id="openChart"')+b('星湾岛 '+icon('arrow'),sailCity,'btn primary','id="sailCity"')+'</div>'+menu;
  panel('雾铃岛地图','<div class="mapart">'+mapSketch+marks+'</div><div class="row places">'+menu+'</div><p class="note">'+(journey.mapNote()||'点地图上的地名或下方地点，绵绵就会沿路过去。')+'</p>','map-panel');
  $('.mapSketch').after(prepareMap());
  // On a fast mobile connection use time spent choosing a destination. Reuse
@@ -561,9 +568,8 @@ function boot(){
   try{city.frame(...args);landed('city')}
   catch(err){console.error(err);dispose();missedBoat()}
   return true
- },state:S,wilds,wardrobe,guard,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
-  if(!navigator.connection?.saveData)setTimeout(()=>{if(!document.hidden&&!mapImage)prepareMap()},1500);
-  journey.ready(previousVisit);passage.finish();if(!safeStore)toast('请在设置里导出存档，保留这次旅行。')
+ },state:S,wilds,wardrobe,guard,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet'||mode==='chart',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
+  chart();passage.finish()
  }});
 }
 const academy=window.makeAcademy({wardrobe:()=>wardrobe,S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});

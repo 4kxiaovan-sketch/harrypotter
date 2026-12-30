@@ -18,7 +18,7 @@ url.searchParams.set('starbayDev','1');
    localStorage.setItem(test,JSON.stringify({lots,money:300,terrain:{[17*48+16]:'water'}}));
   });
   await page.goto(url.href);await page.locator('#boot').waitFor({state:'hidden'});
-  await page.locator('#navmap').click();await page.locator('#sailCity').click();
+  await page.locator('#sailCity').click();
   const act=k=>page.locator('[data-bay="'+k+'"]:visible').first().click();
   const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mistbell.starbay.dev.v1')));
   const i=(x,z)=>48*z+x;

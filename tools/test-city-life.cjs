@@ -23,7 +23,7 @@ url.searchParams.set('starbayDev','1');
   });
   await page.goto(url.href);
   await page.locator('#boot').waitFor({state:'hidden'});
-  await page.locator('#navmap').tap();await page.locator('#sailCity').tap();
+  await page.locator('#sailCity').tap();
   const act=k=>page.locator('[data-bay="'+k+'"]:visible').first().tap();
   const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mistbell.starbay.dev.v1')));
   const panel=()=>page.locator('.baySheet h2').innerText();

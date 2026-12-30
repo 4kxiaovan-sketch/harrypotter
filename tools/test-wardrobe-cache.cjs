@@ -29,11 +29,11 @@ const server=http.createServer((req,res)=>{
    const tab=t=>page.locator('.tailorTabs button').filter({hasText:t}).first().tap();
    const ready=()=>page.waitForFunction(()=>['outfits','residents','keepsakes'].every(k=>document.documentElement.classList.contains('ward-'+k)),null,{timeout:18000});
    const open=async()=>{await page.locator('#closet').tap();await tab('套装');await ready();await tab('居民');await tab('套装');await tab('居民')};
-   await page.goto(src,{timeout:50000});await open();
+   await page.goto(src,{timeout:50000});await page.click('#enterMist');await open();
    assert.equal(requests.length,mode==='retry'?4:3);
    if(mode==='normal'){
     await page.waitForFunction(async()=>{for(const k of await caches.keys())if(k.startsWith('mistbell-wardrobe-')&&(await (await caches.open(k)).keys()).length===3)return true});
-    blocked=true;await page.reload();await open();assert.equal(requests.length,3);
+    blocked=true;await page.reload();await page.click('#enterMist');await open();assert.equal(requests.length,3);
     console.log('PASS three cold requests, no transfer on tab switches or reload with network blocked')
    }
    assert.deepEqual(errors,[]);console.log('PASS',mode);await page.close()

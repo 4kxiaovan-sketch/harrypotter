@@ -6,7 +6,7 @@
 #journey em{font-weight:800;color:#ffdf87;font-size:13px;font-style:normal}
 .jmedal{display:grid;place-items:center;background:radial-gradient(circle at 45% 30%,#cf633e,#862b2f);border:3px double #ffd695;box-shadow:0 2px 0 #793b20;border-radius:50%;color:#fff1b0;font:700 22px Georgia;width:39px;aspect-ratio:1}
 #starmap{font-size:15px;min-height:42px;padding:7px 15px;background:#fff4d2;color:#433651;font-weight:850}
-#ui.boarding :is(#navmap,#dock,#money),#ui.tutorial :is(#music,#zone){display:none}
+#ui.boarding :is(#dock,#money),#ui.tutorial :is(#music,#zone){display:none}
 .panel.journey{background:linear-gradient(118deg,#fff6db,#fcf3dc 60%,#fbe7bf);width:min(586px,100%);border:3px solid #ffecbb;box-shadow:0 0 0 4px #734d34,0 13px 40px #13233655}
 .journey>header{border-color:#daba83}
 .journey h2{color:#274649;letter-spacing:.05em}

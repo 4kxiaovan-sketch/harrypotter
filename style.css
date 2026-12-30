@@ -295,3 +295,67 @@ body[data-mode] #ui{opacity:0;visibility:hidden}
  .postDialogue .lines{font-size:16px;line-height:1.48}
  .postDialogue .choices,.postDialogue .bayRow{margin-top:8px;padding-top:8px}
 }
+
+/* Inter-island chart */
+#overlay.chart{padding:0;overflow:hidden;background:radial-gradient(ellipse at 12% 0,#acf1de,transparent 62%),linear-gradient(155deg,#68d9d8,#45b6cf 58%,#2586b4)}
+.seaChart{width:100%;height:100%;position:relative;overflow:hidden;isolation:isolate;outline:0;text-align:center;font-family:ui-rounded,"Yuanti SC",YouYuan,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#164e60;--top:max(12px,env(safe-area-inset-top));--foot:max(15px,env(safe-area-inset-bottom))}
+.seaChart:before,.seaChart:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+.seaChart:before{background:radial-gradient(ellipse 16px 2px at 40px 40px,#e5fff680 85%,transparent),radial-gradient(ellipse 8px 2px at 72px 37px,#e5fff673 85%,transparent),radial-gradient(ellipse 5px 2px at 139px 112px,#e5fff665 85%,transparent);background-size:198px 149px;transform:rotate(-7deg) scale(1.5)}
+.seaChart:after{background:radial-gradient(ellipse at 0% 100%,#88ebce61,transparent 33%),repeating-linear-gradient(0deg,#ffffff12 0 1px,transparent 1px 92px),repeating-linear-gradient(90deg,#ffffff12 0 1px,transparent 1px 92px);mask-image:radial-gradient(ellipse,#0002,#000)}
+.chartDefs{position:absolute;width:0;height:0}
+.seaChart h1{margin:0;position:absolute;top:calc(var(--top) + 3%);left:0;width:100%;color:#175365;font-size:clamp(32px,min(7.9vw,7dvh),68px);font-weight:1000;letter-spacing:.12em;line-height:1.4;paint-order:stroke fill;-webkit-text-stroke:.14em #fffbe2;text-shadow:0 .11em #18788a55}
+.seaChart h1:before,.seaChart h1:after{content:"✦";display:inline-block;font-size:.55em;color:#ffa939;vertical-align:middle;margin:0 .7em}
+.chartCompass{position:absolute;right:6%;top:10%;width:clamp(56px,10vw,135px);aspect-ratio:1;border:4px double;border-radius:50%;color:#17688470;font:800 16px Georgia;transform:rotate(20deg)}
+.chartCompass:before,.chartCompass:after{content:"";position:absolute;inset:18%;background:currentColor;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+.chartCompass:after{transform:rotate(45deg) scale(.66)}
+.chartWater{position:absolute;inset:16% 0 15%;width:min(100%,166dvh,1510px);margin:auto}
+.chartPort{position:absolute;width:45%;display:flex;align-items:center;flex-direction:column;translate:0 -50%;filter:drop-shadow(0 6px 0 #12597422)}
+.chartPort.home{left:2%;top:56%}
+.chartPort.city{right:2%;top:43%}
+.chartPort>svg{width:100%;display:block;overflow:visible}
+.chartLabel,.chartResume{display:grid;background:#fffae3;border:3px solid #fffef6;border-radius:26px;box-shadow:0 4px #be8951,0 9px 16px #085c7652;line-height:1.22}
+.chartLabel{position:relative;margin-top:-3%;grid-template-columns:1fr auto;text-align:left;padding:9px 17px 9px 24px;min-width:45%;align-items:center;column-gap:16px}
+.chartLabel strong{font-size:clamp(20px,2.3vw,34px);letter-spacing:.09em}
+.chartLabel small{font-size:clamp(13px,1.2vw,18px);color:#7d5939;letter-spacing:.14em;margin-top:3px}
+.chartLabel .ico{width:26px;height:26px;grid-area:1/2/3/3}
+.chartPort.recent .chartLabel{border-color:#ffda74}
+.chartLabel em{position:absolute;background:#aa4627;color:#fffce2;right:-16px;top:-15px;rotate:6deg;border:2px solid #ffe999;border-radius:20px;padding:4px 10px;font-weight:750;font-style:normal;font-size:13px;white-space:nowrap}
+.chartRoute{position:absolute;left:34%;width:32%;height:36%;top:35%;fill:none;stroke:#fffad9;stroke-dasharray:5 6;stroke-linecap:round;stroke-width:2.5}
+.chartBoat{position:absolute;left:50%;top:51%;width:7%;translate:-50% -50%;rotate:-8deg;animation:boatBob 3s ease-in-out infinite}
+.seaChart footer{position:absolute;bottom:calc(var(--foot) + 2%);width:100%;display:flex;justify-content:center;align-items:center;min-height:48px;color:#fffce0;font-size:clamp(16px,2vw,22px);text-shadow:0 2px #156285;letter-spacing:.1em}
+.chartResume{display:flex;align-items:center;gap:12px;color:#fffde3;background:linear-gradient(#267775,#154f60);border-color:#ffe8aa;box-shadow:0 4px #17475c,0 7px 16px #164d6955;padding:13px 25px;font-size:clamp(16px,1.6vw,21px)}
+.chartResume .ico{width:22px;height:22px}
+@media(hover:hover){.chartPort:hover,.chartResume:hover{transform:translateY(-5px)}}
+@media(max-aspect-ratio:1/1){
+ .chartWater{inset:12% 0 13%;width:min(100%,78dvh)}
+ .chartPort{width:min(80%,45dvh)}
+ .chartPort.home{left:1%;top:24%}
+ .chartPort.city{right:1%;top:74%}
+ .chartLabel{min-width:135px;padding:6px 12px 6px 16px;border-radius:20px}
+ .chartRoute{left:27%;width:48%;height:34%;top:32%;transform:scaleY(-1) rotate(-22deg)}
+ .chartBoat{width:13%;left:47%;top:50%;rotate:12deg}
+ .chartCompass{right:4%;top:17%}
+}
+@media(max-height:550px) and (min-aspect-ratio:1/1){
+ .chartWater{width:min(100%,140dvh)}
+ .chartLabel{padding:4px 10px 4px 14px;column-gap:7px;border-radius:17px}
+ .chartLabel strong{font-size:17px}.chartLabel small{font-size:11px}
+ .seaChart h1{top:var(--top);font-size:25px}
+ .seaChart footer{bottom:var(--foot);min-height:35px}
+ .chartResume{padding:6px 18px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.chartBoat{animation:none}}
+.islandLinks{display:flex;grid-column:1/-1;width:100%;gap:8px}
+.islandLinks .btn{font-size:14px;flex:1;padding:7px 3px;white-space:nowrap}
+#ui.boarding #navmap{display:block;background:#276f5b;border:2px solid #fff6d9;border-radius:24px;width:88px;height:42px}
+#ui.boarding #navmap canvas{display:none}
+#ui.boarding #navmap span{position:static;display:block;border:0;box-shadow:none;padding:0;background:none;transform:none}
+@media(max-height:540px) and (orientation:landscape){.islandLinks .btn{font-size:12px}.islandLinks .ico{width:14px;height:14px}}
+@media(max-aspect-ratio:1/1) and (max-height:730px){
+ .chartPort{width:min(76%,38dvh)}
+ .chartLabel{padding:5px 10px 5px 14px}
+ .chartLabel strong{font-size:17px}
+ .chartBoat{left:55%;width:10%}
+ .seaChart h1{top:var(--top);font-size:27px}
+ .chartResume{padding:9px 18px}
+}

@@ -54,7 +54,7 @@ require('node:fs').mkdirSync('work',{recursive:true});
    assert.match(photo.suggestedFilename(),/星湾岛-.*\.png$/);
    await photo.saveAs(prefix+name+'.png');await act('photo')
   }
-  await page.locator('#navmap').click();await page.locator('#sailCity').click();
+  await page.locator('#sailCity').click();
   await act('finance');
   assert.equal(await page.locator('[data-bay=openShowcase]').count(),0);
   for(let j=0;j<7;j++)await act('guideTap');

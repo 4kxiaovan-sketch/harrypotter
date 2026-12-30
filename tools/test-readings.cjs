@@ -19,7 +19,7 @@ const files=window.islandReadings;
     const key='mistbell.save.v1';
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,coins:215,decor:['flight','lunar','hours'],friends:{'小谷子':5},archive:{active:0,read:[0],steps:[3,3,3],seen:[],notes:[],seals:[2]}}))
   });
-  if(!old)await p.addInitScript(()=>{const key='mistbell.save.v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1}))});await p.goto(live?path:pathToFileURL(resolve(path)).href,{timeout:45000});
+  if(!old)await p.addInitScript(()=>{const key='mistbell.save.v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1}))});await p.goto(live?path:pathToFileURL(resolve(path)).href,{timeout:45000});await p.click('#enterMist');
   await p.tap('#journal');await p.tap('#cases',{timeout:15000});
   const base=(await load()).coins;
   for(const i of [3,0,1,2]){
@@ -34,7 +34,7 @@ const files=window.islandReadings;
     assert.equal(await p.locator('.inknote').textContent(),l.reply);
     await pick(l.line[0],'.underline');
     if(j===1&&i===3){
-     await p.reload();await p.tap('#journal');await p.tap('#cases',{timeout:15000});await p.tap('.cover');await tap('.leadcard',j);
+     await p.reload();await p.click('#enterMist');await p.tap('#journal');await p.tap('#cases',{timeout:15000});await p.tap('.cover');await tap('.leadcard',j);
     }
     await pick(l.other[1],'.sourcecard');
     assert.equal(await p.locator('.inknote').textContent(),l.other[2]);

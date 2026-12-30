@@ -10,7 +10,7 @@ const input=process.argv[2]||'index.html',url=input.startsWith('http')?input:pat
   p.setDefaultTimeout(16000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
-   localStorage.setItem('mistbell.save.v1',JSON.stringify({version:1,journey:{intro:7},sound:false}));
+   localStorage.setItem('mistbell.save.v1',JSON.stringify({version:1,journey:{intro:7},lastIsland:'home',sound:false}));
    window.voyages=[];
    new MutationObserver(records=>{
     const el=document.querySelector('#boot'),track=el?.querySelector('[role=progressbar]');
@@ -18,7 +18,7 @@ const input=process.argv[2]||'index.html',url=input.startsWith('http')?input:pat
    }).observe(document,{attributes:true,subtree:true,attributeFilter:['aria-valuenow']})
   });
   const boot=p.locator('#boot'),progress=p.getByRole('progressbar');
-  const sail=async()=>{await p.locator('#navmap').tap();await p.locator('#sailCity').tap()};
+  const sail=async()=>{await p.locator('#sailCity').tap()};
   const wait=()=>boot.waitFor({state:'hidden'});
   const shot=async name=>{await p.waitForTimeout(300);await p.screenshot({path:'work/loading-'+name+'.png'})};
   if(input.endsWith('index.html')||input.startsWith('http')){
@@ -39,14 +39,15 @@ const input=process.argv[2]||'index.html',url=input.startsWith('http')?input:pat
    await p.setViewportSize({width:900,height:630});await shot('bay');
    release();await p.locator('.postRetry').waitFor();
    await p.locator('.postCancel').click();assert(await p.locator('#sailCity').isEnabled());
+   assert(await p.locator('#enterMist.recent').isVisible());
    await p.locator('#sailCity').tap();await p.locator('.postRetry').click();await wait();assert.equal(calls,3)
   }else{await p.goto(url);await wait();await sail();await wait()}
   const exit=p.locator('[data-bay="exit"]');
-  await exit.click();await wait();
+  await exit.click();await p.click('#enterMist');await wait();
   await p.emulateMedia({reducedMotion:'reduce'});
-  await sail();await wait();await exit.click();await wait();
+  await p.click('#navmap');await p.click('#openChart');await sail();await wait();await exit.click();await p.click('#enterMist');await wait();
   const log=await p.evaluate(()=>voyages);
-  for(const title of ['雾铃岛','驶向星湾岛','返回雾铃岛']){
+  for(const title of ['海岛航线','驶向星湾岛','驶向雾铃岛']){
    const values=log.filter(([t])=>t===title).map(([,v])=>v);
    assert(values.some(v=>v>0&&v<100)&&values.at(-1)===100,JSON.stringify(log))
   }

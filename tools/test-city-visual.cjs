@@ -20,7 +20,7 @@ url.searchParams.set('starbayDev','1');
    localStorage.setItem(test,JSON.stringify({lots,money:300}));
   });
   await page.goto(url.href);await page.locator('#boot').waitFor({state:'hidden'});
-  await page.locator('#navmap').click();await page.locator('#sailCity').click();
+  await page.locator('#sailCity').click();
   const act=k=>page.locator('[data-bay="'+k+'"]:visible').first().click();
   await page.locator('#bay .bayTop').waitFor();
   const sample=()=>page.evaluate(()=>new Promise(resolve=>{

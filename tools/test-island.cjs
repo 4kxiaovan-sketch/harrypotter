@@ -12,7 +12,7 @@ const file=path.resolve(process.argv[2]||'index.html');
  const visit=async t=>{await click('#navmap');await btn(t)};
  const until=key=>page.waitForFunction(k=>JSON.parse(localStorage.getItem('mistbell.save.v1')).inv[k]>0,key);
  try{
- await page.addInitScript(()=>{const key='mistbell.save.v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1}))});await page.goto('file://'+file);await page.locator('#boot').waitFor({state:'hidden'});await wait(450);
+ await page.addInitScript(()=>{const key='mistbell.save.v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1}))});await page.goto('file://'+file);await page.click('#enterMist');await page.locator('#boot').waitFor({state:'hidden'});await wait(450);
  assert(await page.locator('#journey').isVisible());
  await page.mouse.click(969,552);await until('apple');assert.equal((await get()).inv.apple,2);console.log('PASS apple tree and inventory');
  await page.keyboard.down('a');await wait(560);await page.keyboard.up('a');await wait(200);
@@ -22,7 +22,7 @@ const file=path.resolve(process.argv[2]||'index.html');
  await click('#money');await btn('南瓜坐垫');assert.equal((await get()).coins,5);await btn('南瓜坐垫');
  await click('.mbhome-list [data-room="pick:pumpkin"]');await click('[data-room="put"]');
  const p=(await get()).room.positions.pumpkin;assert(Number.isInteger(p));await shot('room');await esc();
- await page.reload();await page.locator('#boot').waitFor({state:'hidden'});await click('#room');assert.equal((await get()).room.positions.pumpkin,p);await esc();
+ await page.reload();await page.click('#enterMist');await page.locator('#boot').waitFor({state:'hidden'});await click('#room');assert.equal((await get()).room.positions.pumpkin,p);await esc();
  console.log('PASS purchased new furniture, placed, persisted');
  await click('#navmap');await page.locator('.mapart img').evaluate(e=>e.decode());await shot('map');await btn('花圃');await btn('播种');await btn('浇水');await esc();
  assert((await get()).garden.plot1.ready>0);console.log('PASS plant and water');

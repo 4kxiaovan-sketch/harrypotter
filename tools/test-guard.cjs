@@ -47,7 +47,7 @@ const url=online?input:require('url').pathToFileURL(input).href;
  }
  try{
   if(!online)await p.context().setOffline(true);
-  await p.goto(url,{timeout:50000});await p.locator('#boot').waitFor({state:'hidden'});
+  await p.goto(url,{timeout:50000});await p.click('#enterMist');await p.locator('#boot').waitFor({state:'hidden'});
   assert.equal(await p.locator('#guard').isVisible(),false);
   await pick('跳过序章');await tap('.jnode.now');await tap('.xbtn:not(.back)');
   await tap('#guard');await shot('hub');await pick('跟木子训练');await shot('training');
@@ -61,14 +61,14 @@ const url=online?input:require('url').pathToFileURL(input).href;
   await pick('挑战');await pick('禁林绒蛛');await pick('岛上寻踪');await p.getByRole('heading',{name:'禁林绒蛛',level:2}).waitFor();
   await play(1);await pick('复习单词');const pre=(await save()).guard.crystals;
   await p.getByRole('button',{name:'escape',exact:true}).tap();await p.getByRole('button',{name:'escape',exact:true}).tap();
-  assert.equal((await save()).guard.crystals,pre+2);await p.reload({timeout:45000});await tap('#guard');
+  assert.equal((await save()).guard.crystals,pre+2);await p.reload({timeout:45000});await p.click('#enterMist');await tap('#guard');
   assert.equal((await save()).guard.wins,3);console.log('PASS island tracker, optional review, one-time reward and reload');
   for(let i=2;i<=6;i++){
    await pick(names[i]);await play(i);
    if(i!==6){await tap('.guardian .xbtn:not(.back)');await tap('#guard')}
   }
   await pick('蛇王手办');await tap('.mbhome-list [data-room="pick:shadowking"]');await tap('[data-room="put"]');
-  await p.reload({timeout:45000});await p.locator('#guard').waitFor();
+  await p.reload({timeout:45000});await p.click('#enterMist');await p.locator('#guard').waitFor();
   const final=await save();assert.equal(final.guard.wins,127);assert(Number.isInteger(final.room.positions.shadowking));assert.deepEqual(errors,[]);
   console.log('PASS all six stamps, snake guardian, placed trophy and reloaded inventory')
  }catch(e){console.error(e);console.log(await read(),(await p.locator('body').innerText()).slice(-420));await shot('error');process.exitCode=1}finally{await browser.close()}

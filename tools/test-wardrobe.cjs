@@ -14,13 +14,13 @@ const src=live?url:require('url').pathToFileURL(require('path').resolve(url)).hr
  const pick=text=>page.locator('#overlay button').filter({hasText:text}).first().tap();
  const exact=text=>page.getByRole('button',{name:text,exact:true}).first().tap();
  const shot=async label=>{await page.waitForTimeout(250);await page.screenshot({path:'work/tests/doll-'+label+'.png'})};
- const reenter=async()=>{await page.reload({timeout:50000});await page.locator('#closet').waitFor()};
+ const reenter=async()=>{await page.reload({timeout:50000});await page.click('#enterMist');await page.locator('#closet').waitFor()};
  const back=()=>click('.tailor .back'),exit=()=>click('.xbtn:not(.back)');
  const task=async name=>{await pick(name);await pick('开始委托')};
  try{
   if(!live)await page.context().setOffline(true);
   await page.addInitScript(()=>{if(!localStorage.getItem('mistbell.save.v1'))localStorage.setItem('mistbell.save.v1',JSON.stringify({version:1,sound:false,journey:{intro:7}}))});
-  await page.goto(src,{timeout:55000});await click('#closet');
+  await page.goto(src,{timeout:55000});await page.click('#enterMist');await click('#closet');
   await pick('雏菊草帽');await page.getByText('试穿 · 还差 1 件').waitFor();
   assert.equal(await page.getByText('穿上这套',{exact:true}).count(),0);
   assert.ok(await page.getByText('保存搭配',{exact:true}).isDisabled());

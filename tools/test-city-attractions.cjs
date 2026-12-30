@@ -25,7 +25,7 @@ url.searchParams.set('starbayDev','1');url.searchParams.set('previewAll','1');
   }
  }));
  const normal=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mistbell.save.v1')).city);
- const sail=async()=>{await p.locator('#navmap').tap();await p.locator('#sailCity').tap();await p.locator('#bay .bayTop').waitFor()};
+ const sail=async()=>{await p.locator('#sailCity').tap();await p.locator('#bay .bayTop').waitFor()};
  const shot=async name=>{await p.waitForTimeout(260);await p.screenshot({path:'work/starbay-'+name+'.png'})};
  try{
   if(url.protocol==='file:')await p.context().setOffline(true);

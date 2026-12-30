@@ -142,7 +142,7 @@
      $('.bayReplies').insertAdjacentHTML('afterbegin',button('friendStory','听遗迹故事'))
    }
    const m=model.m,t=activeTask();
-   head.innerHTML='<div class="bayTop">'+(demoCity?button('leaveShowcase','‹ <span>退出参观</span>','bayBack',false,'退出参观'):button('exit','‹ <span>雾铃岛</span>','bayBack',false,'返回雾铃岛'))+
+   head.innerHTML='<div class="bayTop">'+(demoCity?button('leaveShowcase','‹ <span>退出参观</span>','bayBack',false,'退出参观'):button('exit','‹ <span>航线图</span>','bayBack',false,'返回海岛航线'))+
     button('finance',stamp('市政金',cash())+stamp('人口',m.pop)+stamp('满意度',m.happy+'%')+stamp('魔力',m.powerNeed+'/'+m.energy)+stamp('用水',m.waterNeed+'/'+m.water),'bayValues'+(m.ratio<1?' low':''))+'</div>'+
     '<div class="baySub">'+button(demoCity?'cityTour':'tasks','<i>'+m.level+'</i><span><small>'+(demoCity?'潮汐港 · 示范城':dev?'星湾岛 · 测试存档':'星湾岛 · 绵绵市长')+'</small><b>'+(demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
     button('people','街坊','bayOrb bayPeople',false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div><time class="bayTime">'+clockLabel()+' · '+life.climates[s.weather]+'</time>';

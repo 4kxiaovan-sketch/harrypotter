@@ -10,7 +10,7 @@ const input=process.argv[2]||'index.html';
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   p.setDefaultTimeout(18000);
   await p.addInitScript(()=>localStorage.setItem('mistbell.save.v1',JSON.stringify({version:1,sound:false})));
-  await p.goto(input.startsWith('https:')?input:pathToFileURL(input).href,{timeout:60000});
+  await p.goto(input.startsWith('https:')?input:pathToFileURL(input).href,{timeout:60000});await p.click('#enterMist');
   await p.locator('#boot').waitFor({state:'hidden'});
   const click=sel=>p.locator(sel).first().click();
   const choose=text=>p.locator('#overlay button').filter({hasText:text}).first().click();
