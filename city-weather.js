@@ -37,6 +37,22 @@ window.createStarbayRain=function(scene,model){
  const pose=new T.Object3D();
  let wetRoad=null,puddles=null,lastNetwork,wetness=0,ready=false,cursor=0;
  scene.add(rain,rings);rain.visible=rings.visible=false;
+ const flakes=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xf7fbff}),420);
+ flakes.name='星湾岛 · 飘雪';flakes.frustumCulled=false;flakes.visible=false;scene.add(flakes);
+ let winterTime=0;
+ function snowfall(active,dt,cx,cz,compact){
+  flakes.visible=active;if(!active)return;
+  winterTime+=dt;
+  flakes.count=compact?210:420;
+  const span=compact?11:16,wrap=v=>v-span*Math.floor(v/span+.5);
+  for(let i=0;i<flakes.count;i++){
+   const t=winterTime*(.42+(i%9)*.04);
+   pose.position.set(cx+wrap(i*7.337-cx+.43*t+.19*Math.sin(t+i)),7-(t+i*4.117)%7,
+    cz+wrap(i*3.714-cz+.23*Math.sin(i+t*1.4)));
+   pose.scale.setScalar(.008+.003*(i%5));pose.updateMatrix();flakes.setMatrixAt(i,pose.matrix)
+  }
+  flakes.instanceMatrix.needsUpdate=true
+ }
  function rebuildWetRoad(){
   if(wetRoad){scene.remove(wetRoad);wetRoad.dispose();wetRoad=null}
   if(puddles){scene.remove(puddles);puddles.dispose();puddles=null}
@@ -77,6 +93,7 @@ window.createStarbayRain=function(scene,model){
   seeds[i+4]=.15+Math.random()*.24
  }
  function update(dt,weather,cx,cz,groundHeight,reduced,compact,indoors){
+  snowfall(weather==='snow'&&!indoors&&!reduced,dt,cx,cz,compact);
   const enabled=weather==='rain'&&!indoors;
   const intensity=enabled?1:0;
   wetness+=(intensity-wetness)*Math.min(1,dt*1.8);
@@ -120,7 +137,7 @@ window.createStarbayRain=function(scene,model){
   ready=true
  }
  return {update,dispose(){
-  scene.remove(rain,rings);if(wetRoad){scene.remove(wetRoad);wetRoad.dispose()}
+  scene.remove(rain,rings,flakes);flakes.dispose();flakes.material.dispose();flakes.geometry.dispose();if(wetRoad){scene.remove(wetRoad);wetRoad.dispose()}
   if(puddles){scene.remove(puddles);puddles.dispose()}
   puddleOval.dispose();puddlePaint.dispose();rings.dispose();linesGeo.dispose();linePaint.dispose();ringGeo.dispose();ringPaint.dispose();puddleGeo.dispose();wetPaint.dispose()
  }}

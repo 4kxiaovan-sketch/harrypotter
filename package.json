@@ -19,6 +19,7 @@
     "test:city-road-rain": "node tools/test-city-road-rain.cjs",
     "test:guard": "node tools/test-guard.cjs",
     "test:guard-skills": "node tools/test-guard-skills.cjs",
-    "test:wilds": "node tools/test-wilds.cjs"
+    "test:wilds": "node tools/test-wilds.cjs",
+    "test:city-visual": "node tools/test-city-visual.cjs"
   }
 }

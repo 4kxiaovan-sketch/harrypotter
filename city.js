@@ -258,6 +258,7 @@
     card('市政金 '+cash()+'　·　每分钟 +'+m.rate,'税收随入住人口、商业和满意度变化。离岛最多累计 8 小时。',row(button('tax','领取税款 · '+s.tax,'main'),s.money<100?button('aid','申请周转金'):''))+
     card('城市运行', '人口 '+m.pop+' · 历史最高 '+s.peak+' · 满意度 '+m.happy+'%<br>魔力 '+m.powerNeed+' / '+m.energy+'　供水需求 '+m.waterNeed+' / '+m.water+
      '<br>供应率 '+Math.floor(m.ratio*100)+'% · 水电不足会减少入住人口，延长新订单工期。',row(button('build:power','建星晶塔'),button('build:water','建水塔'),disconnected>=0?button('locate:'+disconnected,'查看断路处'):''))
+    + card('画质 · '+['流畅','标准','高清'][view.lighting.quality],'标准开启实时阴影，高清增加环境遮蔽与灯光泛光。设置保存在此设备。',row(...['流畅','标准','高清'].map((q,i)=>button('quality:'+i,q,i===view.lighting.quality?'main':''))))
     + (dev?card('测试存档','测试资源和进度单独保存。',row(button('testTools','测试工具'),button('exitTest','返回正式城市'))):'')+card(button('guideTap','市长指南','bayGuideTitle'),'点建筑查看、升级和转向，长按可搬迁。道路要与市政厅相连，住宅和设施至少有一边临街。红色标志代表断路或居民不满意。<br><br>绿化覆盖 3 格，噪声影响 2 格，市政服务覆盖 4 格。按横竖步数计算，同类效果取最高值。拖动地图，双指缩放、旋转，电脑可用滚轮。'))
   }
   function testTools(){
@@ -472,6 +473,7 @@
    send:()=>{if(apply(()=>model.exchange(true))){orders();toast('委托完成，报酬已入账')}},
    swap:()=>{if(apply(()=>model.exchange(false)))orders()},
    night:()=>{setTime(s.night?480:1200);save()},
+   quality:q=>{view.lighting.grade(+q);finance()},
    layers:()=>{overlay=overlay===''?'roads':overlay==='roads'?'mood':'';view.mark(focus,!!tool,overlay,tool?{id:tool,src,rot}:null);hint()},
    range:()=>{overlay=overlay==='zone'?'':'zone';view.mark(focus,false,overlay);hint()},
    overview:()=>{reset();view.overview()},

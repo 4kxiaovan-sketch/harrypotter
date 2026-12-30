@@ -14,7 +14,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
  ];
  const shapesLocal={...shapes,robe:new T.CylinderGeometry(.61,1,1,14),ring:new T.TorusGeometry(1,.087,6,24),
   head:new T.SphereGeometry(1,18,14)};
- const matte=new T.MeshLambertMaterial(),bright=new T.MeshBasicMaterial(),parts={},meshes=[];
+ const matte=new T.MeshStandardMaterial({roughness:.76}),bright=new T.MeshBasicMaterial(),parts={},meshes=[];
  const ink=0x241c22,boot=0x492e25,wine=0x9c2431,gold=0xf9b842,white=0xfff6d9,coal=0x302c38;
  const group=(p,a=0,h=0,b=0)=>{const o=new T.Group();o.position.set(a,h,b);if(p)p.add(o);return o};
  function add(p,key,c,a,h,b,w,v=w,d=w,r=0){
@@ -63,7 +63,8 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    if(id===2)for(let k=0;k<3;k++)orb(head,0xbb683e,d*(.09+k*.04),-.115-(k%2)*.016,.375-k*.012,.009);
    if(!id||elder)ring(head,elder?0xbd8b4b:ink,ex,-.043,.43,.142).scale.y=elder?.082:.136
   }
-  for(const d of [-1,1])orb(head,0x7a4538,d*.028,-.181,.356,.036,.011,.01,d*(prof?-.24:.24));
+  const mouth=group(head,0,-.181,.356);
+  for(const d of [-1,1])orb(mouth,0x7a4538,d*.028,0,0,.036,.011,.01,d*(prof?-.24:.24));
   if(!id||elder)block(head,elder?gold:ink,0,-.044,.432,.081,.023,.017);
   if(!phantom){
    orb(head,hair,0,.094,-.087,.472,.438,.427);
@@ -143,16 +144,36 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    add(wand,'log',phantom?0xf0d797:boot,0,.162,0,.022,.417,.022);
    orb(wand,phantom?'#85ff98':'#ffdf77',0,.379,0,.04)
   }
+  // The canopy is attached to the torso so it follows each step and turn.
+  const canopy=group(body,0,1.91,0),cloth=[0x36748d,0xe96863,0xe5993e,0x735aad,0x3d8874,0x394d76,0x5a7d85][id];
+  add(canopy,'log',boot,.31,-.58,.19,.019,1.25,.019);
+  add(canopy,'pine',cloth,0,.093,0,.77,.34,.77);
+  add(canopy,'log',gold,0,.285,0,.032,.08,.032);
+  for(let j=0;j<9;j++){
+   const a=2*pi*j/9;
+   orb(canopy,0xffdf99,.75*Math.sin(a),-.075,.75*Math.cos(a),.026)
+  }
   function pose(t,moving,stop,follow,chat){
+   const rainy=model.s.weather==='rain',beat=Math.sin(t*3.2);
+   canopy.scale.setScalar(rainy?1:0);
+   canopy.rotation.z=.072+.031*beat;
+   body.rotation.z=moving?.041*Math.sin(t*9.8):.017*beat;
+   body.rotation.y=moving?.109*Math.cos(t*9.8):.041*beat;
+   mouth.scale.y=chat?1.4+1.12*Math.sin(16*t):1;
+   mouth.scale.x=chat?1.18:1;
    const walk=moving?Math.sin(t*9.8):0;
    body.position.y=.016*Math.cos(t*2.3)+.047*Math.abs(walk);
    head.rotation.set((follow?-.17:-.36)+.026*Math.sin(t*2.5),.11*Math.cos(t*1.93),.028*Math.sin(t*2));
    eyes.scale.y=(t+id*.74)%4.73<.112?.062:1;
-   gown.rotation.x=walk*.047;
+   head.rotation.x+=chat?.095*Math.sin(t*7):rainy?.12:0;
+   head.rotation.y+=stop&&!chat?.24*Math.sin(t*1.2):0;
+   gown.rotation.x=walk*.075;
+   gown.rotation.z=-body.rotation.z*.64;
    for(let k=0;k<2;k++){
     const d=k?1:-1;
     feet[k].rotation.x=walk*d*.676;
-    arms[k].rotation.x=chat&&k===hand?-1.15-.40*Math.sin(t*8):-.48-walk*d*.28-(k===hand&&!giant?(stop?1.5+.21*Math.sin(t*7):.85):0);
+    feet[k].position.y=.293+.082*Math.max(0,walk*d);
+    arms[k].rotation.x=rainy&&k===1?-1.16:chat&&k===hand?-1.15-.40*Math.sin(t*8):-.48-walk*d*.28-(k===hand&&!giant?(stop?1.5+.21*Math.sin(t*7):.85):0);
     arms[k].rotation.z=d*(.285+(stop&&k===hand?.39:0))
    }
   }
@@ -176,6 +197,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
  }
  for(const [key,list] of Object.entries(parts)){
   const mesh=new T.InstancedMesh(shapesLocal[key.replace('!','')],key==='shade'?shadeMat:key.endsWith('!')?bright:matte,list.length);
+  mesh.castShadow=mesh.receiveShadow=mesh.material===matte;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
   const color=new T.Color();list.forEach(({c},j)=>mesh.setColorAt(j,color.set(c)));
   scene.add(mesh);meshes.push({mesh,list})
@@ -274,7 +296,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   }
   a.root.rotation.y=a.face;a.pose(time+a.id,moving,!moving,watch)
  }
- function frame(dt,watch,yaw,reduced,hideSelf=false,paused=false){
+ function frame(dt,watch,yaw,reduced,hideSelf=false,paused=false,walker=null){
   if(network!==model.m.net)reset();
   const stepTime=reduced?0:dt;time+=stepTime;
   for(const a of actors){
@@ -295,15 +317,16 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
     break
    }
   }
-  const target=actors[watch]?.root.position;
+  const target=actors[watch]?.root.position,eye=walker||(hideSelf&&target);
   for(const a of actors){
    const pos=a.root.position;
    let covered=a.from<0||(hideSelf&&a.id===watch);
+   if(eye&&Math.hypot(pos.x-eye.x,pos.z-eye.z)<.36)covered=true;
    if(target&&!hideSelf&&a.id!==watch){
     const dx=pos.x-target.x,dz=pos.z-target.z;
     covered ||= Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<.49&&Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw))<1.32
    }
-   a.root.scale.setScalar(covered?0:a.scale*(target?1:.8));
+   a.root.scale.setScalar(covered?0:a.scale*(target?1:.69));
    if(a.root===courier)a.root.visible=!covered;
    else a.root.updateMatrixWorld(true)
   }

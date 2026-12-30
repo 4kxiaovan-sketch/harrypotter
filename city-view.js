@@ -13,25 +13,10 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  sun.position.set(-9,19,8);scene.add(sky,sun);
  const rideRing=new T.Mesh(new T.TorusGeometry(.30,.037,8,24),new T.MeshBasicMaterial({color:0xffdd88}));
  rideRing.visible=false;scene.add(rideRing);
- const sunBase=new T.Color(),hemisphereBase=new T.Color();
+ const lighting=createBayLighting(scene,sun,sky,model);
  const dayColor=new T.Color(0xb6dfe8),nightColor=new T.Color(0x394569);
- const horizon=new T.Fog(dayColor,22,85),clouds=new T.Group();
- const cloudShape=new T.SphereGeometry(1,12,8),cloudPaint=new T.MeshBasicMaterial({color:0xf4fbf7});
- for(let i=0;i<12;i++){
-  const a=i*Math.PI/6,r=30+(i%4)*7;
-  const center=new T.Group();
-  center.position.set(centerX+Math.sin(a)*r,5.4+(i%5)*1.15,centerZ+Math.cos(a)*r);
-  center.rotation.y=a;
-  for(let j=-1;j<=1;j++){
-   const p=new T.Mesh(cloudShape,cloudPaint);
-   p.position.set(j*1.66,j===0?.46:0,0);
-   p.scale.set(2.15-j*.25,.68+(j===0?.25:0),.83);
-   center.add(p)
-  }
-  clouds.add(center)
- }
- clouds.visible=false;scene.add(clouds);
- const material=new T.MeshLambertMaterial(),lit=new T.MeshBasicMaterial(),shapes={
+ const horizon=new T.Fog(dayColor,22,85);
+ const material=lighting.surface('basic'),lit=new T.MeshBasicMaterial(),shapes={
   box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,10,7),log:new T.CylinderGeometry(1,1,1,14),
   pine:new T.ConeGeometry(1,1,9),gem:new T.OctahedronGeometry(),roof:new T.CylinderGeometry(.46,1,1,4).rotateY(pi/4),
   peak:new T.ConeGeometry(1,1,4).rotateY(pi/4),disc:new T.CircleGeometry(1,24).rotateX(-pi/2),rock:new T.DodecahedronGeometry(1)
@@ -51,7 +36,31 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  }
  rideNose.visible=false;scene.add(rideNose);
  // Shared geometry survives city disposal and is also used by the main island.
- const imported={},painted=new T.MeshLambertMaterial({vertexColors:true});
+ const imported={},painted=lighting.surface('paint');
+ const finishes={road:lighting.surface('road'),lawn:lighting.surface('lawn'),Crown:lighting.surface('leaf'),
+  grass:lighting.surface('grass'),Lantern:new T.MeshStandardMaterial({vertexColors:true,metalness:.42,roughness:.38})};
+ shapes.road=shapes.box.clone();shapes.lawn=shapes.box.clone();
+ shapes.grass=new T.BufferGeometry();
+ const blades=[];
+ for(let j=0;j<7;j++){
+  const a=j*2.4,u=.042*Math.sin(a),v=.042*Math.cos(a);
+  blades.push(u-.011,0,v,u+.011,0,v,u*1.65,.049+.021*(j%3),v*1.65)
+ }
+ shapes.grass.setAttribute('position',new T.Float32BufferAttribute(blades,3));shapes.grass.computeVertexNormals();
+ finishes.grass.side=T.DoubleSide;
+ for(const [key,[verts,faces]] of Object.entries(StarbayStreets)){
+  const pos=[],colors=[],col=new T.Color();
+  for(let i=0;i<faces.length;i+=4){
+   col.setHex(faces[i+3]);
+   for(let j=0;j<3;j++){
+    const n=faces[i+j]*3;
+    pos.push(verts[n]*.0001,verts[n+1]*.0001,verts[n+2]*.0001);colors.push(col.r,col.g,col.b)
+   }
+  }
+  const g=shapes[key]=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+  if(!finishes[key])finishes[key]=painted
+ }
  if(window.islandModels){
   for(const part of ['HomeBase','HomeFloor','HomeGable','HomeRoof'])imported[part]=window.islandModels.geometry('home',part);
   for(const id of ['lantern','airship','broom','ferris','coaster'])imported[id]=window.islandModels.geometry(id,'Attraction');
@@ -117,7 +126,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    const dx=x(i)-cx,dz=z(i)-cz,depth=dx*u+dz*v;
    const hide=watch>=0&&!first&&!ride&&depth>.29&&depth<(positions.get(i)||.92)*1.73+.62&&Math.abs(dx*v-dz*u)<.87;
    if(hide===b.hidden)continue;
-   b.hidden=hide;
+   b.hidden=hide;lighting.invalidate(false);
    for(const [mesh,j,y] of b.parts){
     mesh.instanceMatrix.array[j*16+13]=hide?y-6:y;
     mesh.instanceMatrix.needsUpdate=true
@@ -139,10 +148,26 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  function flush(name){
   clear(name);
   if(name==='town')turntable=[];
-  for(const [key,entries] of Object.entries(batch)){
+  // Only split dense batches. Each block gets its own frustum bounds, shared geometry and paint.
+  for(const [key,all] of Object.entries(batch)){
+   if(name!=='town'||all.length<160){upload(key,all);continue}
+   const blocks=new Map();
+   for(const entry of all){
+    const lot=entry[2],id=Math.floor(x(lot)/8)+Math.ceil(N/8)*Math.floor(z(lot)/8);
+    if(!blocks.has(id))blocks.set(id,[]);
+    blocks.get(id).push(entry)
+   }
+   for(const entries of blocks.values())upload(key,entries)
+  }
+  batch={};
+  function upload(key,entries){
    const shape=key.replace('!','');
-   const finish=imported[shape]?painted:key==='shade'?shadeMat:key.endsWith('!')?lit:material;
+   const finish=finishes[shape]||(imported[shape]?painted:key==='shade'?shadeMat:key.endsWith('!')?lit:material);
    const mesh=new T.InstancedMesh(imported[shape]||shapes[shape],finish,entries.length);
+   const solid=name==='town'&&finish!==shadeMat&&finish!==lit;
+   mesh.receiveShadow=solid||name==='sea';
+   mesh.castShadow=solid&&!['road','lawn','disc','grass'].includes(shape);
+   mesh.name='星湾岛 · '+key;
    entries.forEach(([matrix,c,lot],i)=>{
     mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,paint.set(c));
     if(name==='town'&&(shape==='FerrisWheel'||shape==='FerrisCabin')){
@@ -155,7 +180,6 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    });
    layers[name].push(mesh);scene.add(mesh)
   }
-  batch={}
  }
  const box=(...p)=>piece('box',...p),ball=(...p)=>piece('ball',...p),post=(c,a,h,b,r,v,...q)=>piece('log',c,a,h,b,r,v,r,...q);
  const shadow=(a,b,r,w=r,h=.033)=>piece('shade',0x2b422f,a,h,b,r,1,w);
@@ -183,13 +207,6 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  }
  function coast(){
   origin((N-1)/2,(N-1)/2);
-  box(0x50bed0,0,-.32,0,160,.2,160);
-  for(let i=0;i<980;i++){
-   const a=rand()*60-30,b=rand()*60-30;
-   if(Math.abs(a)<N/2+.7&&Math.abs(b)<N/2+.7)continue;
-   box(i%4===0?0xc0f3e3:0x80d8d9,a,-.209,b,.17+rand()*.47,.014,.052,0,-.48)
-  }
-  box(0x83e1cf,0,-.207,0,N+2.6,.038,N+2.6);box(0xf8f4ba,0,-.163,0,N+1.98,.08,N+1.98);
   box(sand,0,-.096,0,N+1.77,.14,N+1.77);box(0xb78654,0,-.04,0,N+.49,.09,N+.49);
   box(0x9ecf67,0,-.011,0,N+.36,.04,N+.36);
   for(let side=0;side<4;side++){
@@ -225,7 +242,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    return
   }
   const a=x(i),b=z(i),edge=Math.min(a,b,N-1-a,N-1-b);
-  box((a+b)%2?0x99cb6c:0x9ed16d,0,.008,0,1,.014,1);
+  piece('lawn',(a+b)%2?0x99cb6c:0x9ed16d,0,.008,0,1,.014,1);
   const coastal=a>N-7,woodland=b<7&&a<N-8;
   const thick=woodland&&rand()>.28||!coastal&&(edge<2||edge<5&&rand()>.49);
   if(coastal&&edge<4&&rand()>.4)piece('rock',0xe2c998,.22,.034,-.21,.13,.07,.10);
@@ -234,22 +251,24 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   if(rand()>.43)bush(-.23,.26,.053+rand()*.048);
   for(let j=0;j<3;j++){
    const a0=rand()*.85-.42,b0=rand()*.85-.42;
-   piece('disc',j===2?0xd8ea7b:0x96c959,a0,.017,b0,.043,1,.025)
+   piece('grass',j===2?0xb4d958:0x70b44a,a0,.016,b0,.7+rand()*.44,1,1,0,rand()*pi);
+   if(j===2&&i%4===1)for(let k=-1;k<=1;k++)ball(k?cream:gold,a0+.034*k,.077-.012*Math.abs(k),b0,.016)
   }
  }
  function road(i,on){
   const links=near(i).filter(n=>model.s.lots[n]?.id==='road'||n===hall);
   box(0xf6d69a,0,.013,0,1,.026,1);
-  box(on?0xbd9e82:0x847d81,0,.028,0,.68,.025,.68);
+  piece('road',on?0xc7aa91:0x847d81,0,.028,0,.68,.025,.68);
   for(const n of links){
    const a=x(n)-x(i),b=z(n)-z(i);
-   box(on?0xbd9e82:0x847d81,a*.392,.028,b*.392,a?.22:.68,.025,a?.68:.22);
+   piece('road',on?0xc7aa91:0x847d81,a*.392,.028,b*.392,a?.22:.68,.025,a?.68:.22);
    box(cream,a*.33,.044,b*.33,a?.165:.032,.007,a?.032:.165);
    if(links.length===2&&i%3===0)box(0xd4b698,a*.18,.043,b*.18,.077,.004,.064)
   }
   if(i%3===0){
-   post(slate,.405,.148,.406,.021,.29);ball('#fff4ae',.405,.32,.406,.056,.074,.056);
-   piece('pine',slate,.405,.406,.406,.072,.064,.072)
+   piece('Lantern',0xffffff,.405,.026,.406,1);
+   box(model.s.night?'#ffe191':cream,.405,.426,.406,.064,.092,.064);
+   if(model.s.night)piece('shade',0xffc057,.38,.052,.38,.41,1,.41)
   }
  }
  function house(d,lv,i){
@@ -262,6 +281,14 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    if(night&&i>=0)for(const d of [-1,1])for(let n=0;n<lv;n++){
     const y=base+(n?.526+(n-1)*.3:.235);
     for(const side of [-1,1])box(glass,.21*d,y,.328*side,.112,.123,.008)
+   }
+   if(lv>1)piece('Balcony',0xffffff,0,roof+.19,.38,1);
+   for(const d of [-1,1]){
+    box(wood,.262*d,.125,.406,.164,.066,.075);
+    for(let j=-1;j<=1;j++){
+     ball(0x48884a,.262*d+j*.052,.171,.406,.042,.052,.039);
+     ball(j?cream:0xff7559,.262*d+j*.052,.214,.413,.023)
+    }
    }
    return roof+.946
   }
@@ -286,6 +313,9 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   box(0x915139,0,.197,.318,.167,.259,.05);ball(gold,.049,.19,.35,.018);
   box(sand,0,.045,.407,.22,.062,.187);
   piece('roof',c,0,h+.21,0,.624,.285,.522);
+  piece('Shingles',c,0,h,0,1,1,.836);
+  piece('Shingles',c,0,h,0,.836,1,1,0,pi/2);
+  if(floors>1)piece('Balcony',0xffffff,0,.488,.36,1);
   box(c,0,h+.365,0,.415,.043,.341);
   box(c,0,h+.08,0,.867,.07,.76);
   box(0xd09965,-.207,h+.341,-.134,.094,.226,.115);box(cream,-.207,h+.46,-.134,.12,.052,.14);
@@ -413,6 +443,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   }
   if(['hall','home','mill','wood','shop','school','clinic','port','castle'].includes(k))return house(d,model.s.lots[source]?.lv||1,i);
   if(k==='park'||k==='fountain'||k==='grove'){
+   if(k==='park')piece('Bench',0xffffff,0,.049,.39,1,1,1,0,pi);
    for(const a of [-1,1]){tree(.298*a,-.24,a===1?.79:.98,k==='grove');bush(a*.314,.276)}
    if(k==='grove'){tree(0,.063,1.28);ball('#fff3a7',0,.78,.16,.056)}
    else{
@@ -480,7 +511,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  }
  function rebuild(){
   positions.clear();const {s,m}=model;
-  hemisphereBase.setHex(s.night?0x9daeee:0xfff8e4);sunBase.setHex(s.night?0xffad74:0xffeed1);
+  lighting.invalidate();lit.color.setScalar(s.night?2.45:1);
   townAnimation=true;for(const parts of Object.values(effects))parts.length=0;
   let chimneys=0,flags=0;
   s.lots.forEach((b,i)=>{
@@ -571,7 +602,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   const gl=renderer;if(!gl)return {};
   const screen=new T.Scene(),unit=128,width=7*unit,half=7,span=2.64;
   const light=sky.clone();light.color.setHex(0xfff8e4);light.intensity=2.02;
-  const lamp=sun.clone();lamp.intensity=2.14;lamp.color.setHex(0xffeed1);
+  const lamp=sun.clone();lamp.castShadow=false;lamp.position.set(-9,19,8);lamp.intensity=2.14;lamp.color.setHex(0xffeed1);
   screen.add(light,lamp);
   const dir=new T.Vector3(5,5,8).normalize(),right=new T.Vector3().crossVectors(new T.Vector3(0,1,0),dir).normalize();
   const up=new T.Vector3().crossVectors(dir,right);
@@ -837,7 +868,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  on('contextmenu',e=>e.preventDefault());
  on('wheel',e=>{e.preventDefault();adjust(Math.exp(-e.deltaY*.0015))});
  coast();rebuild();resize(innerWidth,innerHeight);
- return {actors:people.actors,cancelRoadStroke,follow,rebuild,mark,focus,adjust,overview,project,thumbnails,
+ return {lighting,actors:people.actors,cancelRoadStroke,follow,rebuild,mark,focus,adjust,overview,project,thumbnails,
   lead:people.lead,enterWalk,walk,demoRide,ruinRoom,get walker(){return walker},
   leaveWalk(){walker=null;lookYaw=pitch=0;clearTimeout(timer);touches.clear()},
   walkingTarget(){
@@ -888,7 +919,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   frame(gl,dt,width,height,reduced){
   if(!roadInput?.enabled())roadCursor.visible=false;
   renderer=gl;spinWheels(dt,reduced);animateCity(dt,reduced);
-  people.frame(dt,watch,yaw,reduced,first||!!ride,pause);
+  people.frame(dt,watch,yaw,reduced,first||!!ride,pause,walker);
   if(watch>=0){
    const pos=people.actors[watch].root.position;
    cx=pos.x;cz=pos.z;resize(width,height);revealStreet()
@@ -912,20 +943,15 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   const weather=model.s.weather,raining=weather==='rain',indoors=!!layers.ruinRoom?.length;
   const wetSky=model.s.night?nightRain:rainSky;
   if(raining&&!indoors&&street)scene.background=wetSky;
-  sun.color.copy(sunBase);sky.color.copy(hemisphereBase);
-  const damp=raining&&!indoors;
-  sun.intensity=(model.s.night?1.1:2.05)*(damp?.44:1);sky.intensity=(model.s.night?.79:1.96)*(damp?.84:1);
   horizon.near=weather==='fog'?2:22;horizon.far=weather==='fog'?16:85;
   scene.fog=street?horizon:null;
-  horizon.color.copy(damp?wetSky:skyColor);clouds.visible=street&&!damp;
-  cloudPaint.color.setHex(model.s.night?0x686c87:0xf4fbf7);
   if(street)eye.getWorldDirection(eyeDirection);
   rain.update(dt,weather,street?eye.position.x+eyeDirection.x*2.2:cx,street?eye.position.z+eyeDirection.z*2.2:cz,
    rainGround,reduced,width<720,indoors);
-  gl.render(scene,street?eye:camera)
+  lighting.render(gl,street?eye:camera,dt,reduced,street?eye.position.x:cx,street?eye.position.z:cz,indoors)
  },dispose(){
   clearTimeout(timer);abort.abort();Object.keys(layers).forEach(clear);
-  cursorPaint.dispose();rain.dispose();people.dispose();rideRing.geometry.dispose();rideRing.material.dispose();cloudShape.dispose();cloudPaint.dispose();noseMaterials.forEach(m=>m.dispose());
-  painted.dispose();material.dispose();lit.dispose();shadeMat.dispose();tex.dispose();Object.values(shapes).forEach(g=>g.dispose())
+  cursorPaint.dispose();rain.dispose();people.dispose();rideRing.geometry.dispose();rideRing.material.dispose();noseMaterials.forEach(m=>m.dispose());
+  lighting.dispose();new Set(Object.values(finishes)).forEach(m=>m.dispose());material.dispose();lit.dispose();shadeMat.dispose();tex.dispose();Object.values(shapes).forEach(g=>g.dispose())
  }}
 };
