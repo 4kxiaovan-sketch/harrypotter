@@ -14,6 +14,7 @@
     "test:wardrobe-cache": "node tools/test-wardrobe-cache.cjs",
     "test:wardrobe": "node tools/test-wardrobe.cjs",
     "test:models": "node tools/test-models.cjs",
+    "test:city-calendar": "node tools/test-city-year.cjs && node tools/test-city-calendar.cjs",
     "test:city": "node tools/test-city-model.cjs && node tools/test-city-people.cjs && node tools/test-city.cjs",
     "test:city-attractions": "node tools/test-city-attractions.cjs",
     "test:city-life": "node tools/test-city-life.cjs",

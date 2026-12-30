@@ -209,6 +209,98 @@ window.StarbayRules=(()=>{
   ['点亮贸易站','人口达到 650 后建设星帆贸易站。',(s,m)=>m.has('port'),'port'],
   ['云顶城堡落成','人口达到 1100，建造港湾的标志。',(s,m)=>m.has('castle'),'castle']
  ];
+ // The civil clock never drives real-time production, tax or construction.
+ const seasons=['春樱','盛夏','金秋','冬霜'];
+ const birthdays=[23,49,74,106,36,82,57,96];
+ function date(day){
+  const ordinal=(day-1)%120+1,month=Math.ceil(ordinal/10);
+  return {ordinal,month,year:Math.ceil(day/120),date:(ordinal-1)%10+1,season:(Math.floor(month%12/3)+3)%4}
+ }
+ // Day, celebration, costume, headpiece, fabric, trim, quest, materials, conversations.
+ const festivals=[
+  [1,'新年庆典','朱砂团锦','knot',0xb72e34,0xffce58,'向两位街坊拜年',{},2],
+  [14,'心愿节','莓果情书','heart',0xb95971,0xffc8bc,'带一份木材，和街坊做心愿牌',{0:1},1],
+  [18,'星湾灯会','琥珀流苏','lantern',0x9d2529,0xffad34,'为花灯准备两块木板',{1:2}],
+  [22,'植树节','新芽园丁','leaf',0x347857,0xc4ed77,'为树苗搭支架，送去三份木材',{0:3}],
+  [28,'春日集市','蜜橘花商','bow',0xcf6238,0xffdd83,'和摊主准备一批货架',{1:1},1],
+  [38,'樱花祭','薄樱游春','flower',0xe68799,0xffeade,'约两位街坊去赏樱',{},2],
+  [45,'星湾劳动节','铜扣工装','cog',0x315c84,0xf8b34b,'捐出修路用的木板和石料',{1:2,2:2}],
+  [51,'童趣节','糖果气球','balloon',0x468bcc,0xff8378,'带着气球找三位街坊聊天',{},3],
+  [58,'海洋节','潮汐水手','anchor',0x176b9c,0xfff5ce,'和码头工人修补栈桥',{0:3,1:1},1],
+  [67,'夏夜烟花祭','绀蓝焰火','burst',0x394482,0xff9b51,'备好烟花架，20 时后点火',{1:2,2:1}],
+  [75,'海岛音乐节','蓝调乐手','note',0x653a90,0x5de0db,'邀请三位街坊组成合唱团',{},3],
+  [83,'丰收节','金穗田园','wheat',0xa34a24,0xf8c445,'把小麦送到丰收市集',{4:3}],
+  [88,'月光节','月白云锦','moon',0x366989,0xffe592,'备好河灯，19 时后放灯',{0:2}],
+  [100,'万圣节','南瓜夜巡','pumpkin',0x522e70,0xff8423,'寻找三位变装的街坊',{},3],
+  [105,'感恩节','栗香暖宴','maple',0x82442b,0xf29a38,'带面包向街坊道谢',{6:1},1],
+  [113,'初雪节','雪松绒衣','snow',0x679cc4,0xe6ffff,'准备雪人的石纽扣和树枝',{2:2,0:1}],
+  [118,'圣诞节','冬青红绒','santa',0xb82536,0xfff4da,'准备礼物，探望两位街坊',{1:1},2],
+  [120,'跨年夜','午夜星芒','star',0x25385f,0xffd768,'和街坊相约，22 时后倒数',{},2]
+ ].map(([day,name,suit,motif,color,trim,quest,needs,chats=0])=>({day,name,suit,motif,color,trim,quest,needs,chats,hour:({67:20,88:19,120:22})[day]||0}));
+ const feast=day=>festivals.find(e=>e.day===(day-1)%120+1);
+ const milestones={found:'建城',hundred:'百人入住',thousand:'千人入住',tram:'电车站落成',park:'乐园开园',wonder:'首座奇观落成'};
+ for(const d of Object.values(catalog))if(d.population)milestones[d.id]=d.name+'落成';
+ // The numeric slot is the persistent friend ID, not the arrival order.
+ const arrivals=[
+  [0,'夜巡第一站','我带来了一张巡逻图。咱们先在市政厅旁接一段路吧。',{},'road'],
+  [0,'借书角','想把旧书分给大家，能帮我钉一个小书架吗？',{1:1}],
+  [50,'码头糖果摊','我把糖果带来了，就差两根木杆撑起遮阳篷。',{0:2}],
+  [240,'点亮观星台','星光太暗了。带一颗结晶来，我们把镜片校准。',{9:1}],
+  [100,'树苗的新家','这些小树怕风，得拿木板和石块把它们围起来。',{1:2,2:1}],
+  [480,'第一瓶月露','我在海边找到一张旧药方。请带两株新鲜草药。',{7:2}],
+  [850,'雾中来信','旧码头的石碑缺了一角。用三块石料，或许能拼回那个名字。',{2:3}],
+  [0,'第一封信','我带来了第一袋信。去和另一位街坊打声招呼吧！',{},'meet']
+ ].map(([population,title,story,needs,task])=>({population,title,story,needs,task}));
+ function welcomeReady(s,id){
+  const a=arrivals[id],f=s.friends[id];
+  return !!f?.joined&&!f.welcomed&&Object.entries(a.needs).every(([k,n])=>s.inventory[k]>=n)&&
+   (a.task==='road'?s.roads>0:a.task==='meet'?s.friends.some((other,j)=>j!==id&&other.met>0):true)
+ }
+ function welcome(s,id){
+  if(!welcomeReady(s,id))return false;
+  for(const [k,n] of Object.entries(arrivals[id].needs))s.inventory[k]-=n;
+  const f=s.friends[id];f.welcomed=true;f.score=Math.min(12,f.score+2);
+  s.money+=25;s.medals++;return true
+ }
+ function remember(s,m){
+  s.friends.forEach((f,i)=>{
+   if(!f.joined&&(s.peak>=arrivals[i].population||f.score||f.met||f.gift))f.joined=arrivals[i].population?s.day:1
+  });
+  const mark=key=>s.history[key]??=s.day;
+  if(s.peak>=100)mark('hundred');
+  if(s.peak>=1000)mark('thousand');
+  if(m.has('tram'))mark('tram');
+  for(const i of m.active){
+   const b=s.lots[i],d=catalog[b.id];
+   if(d.reward)mark('park');
+   if(d.population&&!b.end){mark('wonder');mark(b.id)}
+  }
+ }
+ function party(s){
+  return feast(s.day)||(s.festival===s.day?festivals[2]:null)
+ }
+ function progress(s,e){
+  const chats=s.friends.filter(f=>f.met===s.day).length;
+  const enough=Object.entries(e.needs).every(([k,n])=>s.inventory[k]>=n);
+  return {chats,can:s.partyDay!==s.day&&e.day===date(s.day).ordinal&&chats>=e.chats&&enough&&s.minute>=e.hour*60}
+ }
+ function celebrate(s){
+  const e=feast(s.day);
+  if(!e||!progress(s,e).can)return false;
+  for(const [k,n] of Object.entries(e.needs))s.inventory[k]-=n;
+  s.partyDay=s.day;s.stamps[e.day]=s.day;s.medals+=3;s.money+=30;
+  return true
+ }
+ function tailor(s,day){
+  if(day===0){s.uniform=0;return true}
+  if(!festivals.some(e=>e.day===day))return false;
+  if(!s.outfits.includes(day)){
+   if(s.medals<3)return false;
+   s.medals-=3;s.outfits.push(day)
+  }
+  s.uniform=day;return true
+ }
+ const calendar={tailor,arrivals,welcomeReady,welcome,date,seasons,birthdays,festivals,feast,party,progress,celebrate,milestones};
  const num=(n,def=0,max=1e12)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:def;
  function load(raw,now=Date.now()){
   const old=raw?.lots?.length===400&&raw.lots[190]?.id==='hall';
@@ -261,6 +353,23 @@ window.StarbayRules=(()=>{
   if(Array.isArray(r.jobs))for(const j of r.jobs.slice(0,1200)){
    if(j&&Number.isInteger(j.g)&&goods[j.g]&&valid(j.i)&&lots[j.i]?.id===goods[j.g].site&&num(j.end,0,9e12))s.jobs.push({g:j.g,i:j.i,end:j.end})
   }
+  s.day=Math.max(1,s.day);
+  s.friends.forEach((f,i)=>{
+   const old=r.friends?.[i];
+   f.joined=num(old?.joined,0,s.day);
+   f.welcomed=!!f.joined&&old.welcomed===true;
+   f.read=!!f.joined&&(f.welcomed||old.read===true);
+   f.birthday=num(old?.birthday,0,s.day)
+  });
+  s.season=date(s.day).season;
+  s.speed=[0,1,2,5].includes(r.speed)?r.speed:1;
+  s.outfits=festivals.filter(e=>Array.isArray(r.outfits)&&r.outfits.includes(e.day)).map(e=>e.day);
+  s.uniform=s.outfits.includes(r.uniform)?r.uniform:0;
+  s.partyDay=num(r.partyDay,0,s.day);s.medals=num(r.medals);
+  s.history=Object.fromEntries(Object.keys(milestones).filter(k=>num(r.history?.[k],0,s.day)).map(k=>[k,r.history[k]]));s.history.found=1;
+  s.stamps=Object.fromEntries(festivals.filter(e=>num(r.stamps?.[e.day],0,s.day)).map(e=>[e.day,r.stamps[e.day]]));
+  s.reports=Array.isArray(r.reports)?r.reports.slice(-30).filter(a=>Array.isArray(a)&&a.length===5&&a.every(v=>num(v)===v)):[];
+  s.anniversary=num(r.anniversary,0,s.day);
   return s
  }
  function stats(s){
@@ -327,13 +436,13 @@ window.StarbayRules=(()=>{
    const due=m.projects.map(i=>s.lots[i]).filter(b=>b.end<=now).sort((a,b)=>a.end-b.end);
    if(due.length)s.last=Math.max(s.last,now-480*60000);
    for(const b of due){
-    settle(s,m,b.end);delete b.end;m=cityStats()
+    settle(s,m,b.end);delete b.end;m=cityStats();remember(s,m)
    }
    return settle(s,m,now)||due.length>0
   };
-  tick();s.peak=Math.max(m.pop,s.peak);
+  tick();s.peak=Math.max(m.pop,s.peak);remember(s,m);
   s.lots.forEach((b,i)=>{if(catalog[b?.id]?.reward&&!s.rides[i])s.rides[i]={fee:0,visitors:0,wear:0}});
-  const update=()=>{m=cityStats();s.peak=Math.max(s.peak,m.pop)};
+  const update=()=>{m=cityStats();s.peak=Math.max(s.peak,m.pop);remember(s,m)};
   const lack=needs=>Object.keys(needs).filter(i=>s.inventory[i]<needs[i]).map(i=>goods[i].name+' ×'+(needs[i]-s.inventory[i])).join('、');
   const pay=needs=>{for(const k in needs)s.inventory[k]-=needs[k]};
   const busy=i=>s.jobs.some(j=>j.i===i);
@@ -610,5 +719,5 @@ window.StarbayRules=(()=>{
    made:goods.map(()=>50),friends:Array.from({length:8},(_,j)=>({score:3+j%6})),
    minute:580,day:12,tax:1200,collected:3600,orders:30,quest:missions.length,last:now}
  }
- return {cost,facility,stages,phase,bridgeProfile,streetRise,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ return {calendar,cost,facility,stages,phase,bridgeProfile,streetRise,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();

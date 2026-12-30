@@ -7,6 +7,37 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,6,-6,.1,150);
  const eye=new T.PerspectiveCamera(75,1,.035,115);
  const rain=createStarbayRain(scene,model),eyeDirection=new T.Vector3();
+ // One shared cloud of embers. Gravity acts in world coordinates; moving
+ // the camera changes the angle from which each burst is seen.
+ const sparks=new T.BufferGeometry(),count=72,bursts=3;
+ const firePos=new T.BufferAttribute(new Float32Array(count*bursts*3),3);
+ const fireColor=new T.BufferAttribute(new Float32Array(count*bursts*3),3);
+ sparks.setAttribute('position',firePos);sparks.setAttribute('color',fireColor);
+ const fireworks=new T.Points(sparks,new T.PointsMaterial({vertexColors:true,size:4,sizeAttenuation:false,
+  transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+ fireworks.frustumCulled=false;fireworks.visible=false;fireworks.name='星湾庆典烟花';scene.add(fireworks);
+ const embers=Array.from({length:count},(_,i)=>{
+  const h=1-(i+.5)*2/count,r=Math.sqrt(1-h*h),a=i*2.39996;
+  return [Math.cos(a)*r,h,Math.sin(a)*r]
+ });
+ function lightShow(reduced,indoors){
+  const s=model.s,e=StarbayRules.calendar.feast(s.day);
+  fireworks.visible=!indoors&&!reduced&&s.night&&!!e&&[1,67,118,120].includes(e.day)&&s.minute>=Math.max(19,e.hour)*60;
+  if(!fireworks.visible)return;
+  const tone=new T.Color();
+  for(let j=0;j<bursts;j++){
+   const t=(cityMotion+j*1.37)%4.1,f=Math.max(0,t-.7),r=(1-Math.exp(-2.7*f))*1.09;
+   const dx=x(hall)+(j-1)*1.84,dz=z(hall)-.85-Math.cos(j*4)*.7;
+   const dy=t<.7?1+2.4*t/.7:3.4+.39*f-.64*f*f;
+   tone.setHex([0xff7169,0xffd154,0x58d5ff][j]);
+   for(let i=0;i<count;i++){
+    const [a,b,c]=embers[i],n=i+j*count,fade=t<.7?(i<2?1:0):Math.max(0,1-f/(1.1+i%5*.11));
+    firePos.setXYZ(n,dx+a*r,dy+b*r,dz+c*r);
+    fireColor.setXYZ(n,tone.r*fade,tone.g*fade,tone.b*fade)
+   }
+  }
+  firePos.needsUpdate=fireColor.needsUpdate=true
+ }
  const rainSky=new T.Color(0x8298ae),nightRain=new T.Color(0x303b58);
  const centerX=x(hall)-.35,centerZ=z(hall)+.68;
  const sky=new T.HemisphereLight(0xfff8e4,0xd1e2c4,1.82),sun=new T.DirectionalLight(0xffeed1,2.02);
@@ -440,6 +471,12 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    if(links.length===2&&i%3===0)box(0xd4b698,a*.18,.043,b*.18,.077,.004,.064)
   }
   if(i%3===0){
+   const party=townAnimation&&on&&StarbayRules.calendar.party(model.s);
+   if(party){
+    post(party.color,.405,.62,.406,.013,.34);
+    for(let j=0;j<3;j++)box(j===1?party.trim:party.color,.52,.76-j*.047,.406,.21,.049,.018);
+    ball(appearance().night?'#ffe7a1':party.trim,.405,.812,.406,.032)
+   }
    piece('Lantern',0xffffff,.405,.026,.406,1);
    box(appearance().night?'#ffe191':cream,.405,.426,.406,.064,.092,.064);
    if(appearance().night)piece('shade',0xffc057,.38,.052,.38,.41,1,.41)
@@ -940,6 +977,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   positions.clear();details.length=0;const {s,m}=model;
   lighting.sculpt();lighting.invalidate();lit.color.setScalar(s.night?2.45:1);
   townAnimation=true;for(const parts of Object.values(effects))parts.length=0;
+  const party=StarbayRules.calendar.party(s);
   let chimneys=0,flags=0;
   s.lots.forEach((b,i)=>{
    origin(x(i),z(i),b?.id==='road'?0:b?.rot||0);
@@ -972,7 +1010,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    if(m.active.has(i)&&(b.id==='hall'||b.id==='school'||b.id==='college'||b.id==='station')&&flags++<28){
     const y=(b.id==='station'?h-.20:h-.13);
     post(0xb06e37,-.29,y,.24,.015,.29);
-    for(let strip=0;strip<4;strip++)animatePart('box',strip%2?0xf1bd5f:0xfb9168,t=>{
+    for(let strip=0;strip<4;strip++)animatePart('box',party?(strip%2?party.trim:party.color):strip%2?0xf1bd5f:0xfb9168,t=>{
      return [-.27+strip*.041,y+.088,.24+Math.sin(t*3+strip*.67+i)*.020,.047,.096,.018,0,Math.cos(t*3+strip*.67+i)*.29]
     })
    }
@@ -1430,7 +1468,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  on('contextmenu',e=>e.preventDefault());
  on('wheel',e=>{e.preventDefault();if(!room.active)adjust(Math.exp(-e.deltaY*.0015))});
  coast();rebuild();resize(innerWidth,innerHeight);
- return {room,lighting,showExhibit,closeExhibit,actors:people.actors,cancelRoadStroke,follow,rebuild,mark,focus,adjust,overview,project,thumbnails,
+ return {room,lighting,showExhibit,closeExhibit,actors:people.actors,turnOutfit:people.turn,tryOn:people.tryOn,cancelRoadStroke,follow,rebuild,mark,focus,adjust,overview,project,thumbnails,
   photograph(value){photograph=value;resize(w,h)},
   lead:people.lead,lookUp(){pitch=.47},enterWalk,walk,demoRide,ruinRoom,get walker(){return walker},
   leaveWalk(){walker=null;lookYaw=pitch=0;clearTimeout(timer);touches.clear()},
@@ -1495,6 +1533,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   actorScreen(actor){const p=actor.root.position;return screen(p.x,p.y+actor.root.scale.x*2.2,p.z)},
   rideScreen(p){return screen(...p,eye)},
   frame(gl,dt,width,height,reduced){
+  if(people.portrait(gl,dt,width,height,reduced,watch))return;
   if(exhibit)return exhibit.frame(gl,dt,width,height,reduced);
   if(room.active)return room.frame(gl,width,height);
   if(!roadInput?.enabled())roadCursor.visible=false;
@@ -1526,6 +1565,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   const skyColor=model.s.night?nightColor:dayColor;
   scene.background=street?skyColor:null;
   const weather=model.s.weather,raining=weather==='rain',indoors=!!layers.ruinRoom?.length;
+  lightShow(reduced,indoors);
   const wetSky=model.s.night?nightRain:rainSky;
   if(raining&&!indoors&&street)scene.background=wetSky;
   horizon.near=weather==='fog'?2:22;horizon.far=weather==='fog'?16:85;
@@ -1536,6 +1576,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   lighting.render(gl,street?eye:camera,dt,reduced,street?eye.position.x:cx,street?eye.position.z:cz,indoors)
  },dispose(){
   closeExhibit();clearTimeout(timer);abort.abort();Object.keys(layers).forEach(clear);
+  sparks.dispose();fireworks.material.dispose();
   sprayMap.dispose();cursorPaint.dispose();rain.dispose();people.dispose();rideRing.geometry.dispose();rideRing.material.dispose();noseMaterials.forEach(m=>m.dispose());
   room.dispose();lighting.dispose();new Set(Object.values(finishes)).forEach(m=>m.dispose());material.dispose();lit.dispose();shadeMat.dispose();tex.dispose();Object.values(shapes).forEach(g=>g.dispose())
  }}

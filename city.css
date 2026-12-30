@@ -403,7 +403,7 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
 .bayShort{background:#ffeed9;border-radius:12px;padding:4px 5px 4px 9px;font-size:13px;flex-wrap:wrap;margin:3px 0}
 #bay .bayShort b{color:#973e20;margin-right:auto;font-size:13px}
 .bayShort button{padding:6px 8px;background:#ffda98;color:#753e16}
-.bayShort button[data-bay^=recipe]{background:#fffaf0;color:#185d61}
+.bayShort button[data-bay^=makeGood]{background:#fffaf0;color:#185d61}
 .bayQueue{max-height:min(18dvh,125px);overflow:auto;margin-bottom:11px}
 .bayOffice .bayLedger{background:linear-gradient(120deg,#fff9da,#ffe2a1)}
 .bayOffice .bayLedger b{font-size:24px}
@@ -431,3 +431,52 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
  .bayTools .bayBook button{padding:4px 6px;font-size:12px}
 }
 @media(max-height:510px) and (max-width:615px){.bayTools{display:block}.bayTools .bayRow{margin-bottom:5px}}
+
+/* Civic calendar, costume collection and arrivals */
+#bay .bayTime{min-height:32px;border:1px solid #ffeda9a6;padding:4px 11px;box-shadow:0 2px 5px #183f4f38;white-space:nowrap}
+#bay.bayFestival .bayTime{background:#7e4026;color:#fff6c6}
+.bayPeople{position:relative}
+.bayPeople.mail:after{content:'';position:absolute;right:0;top:-3px;background:#d74f33;border:2px solid #fff7d2;width:9px;height:9px;border-radius:50%}
+.bayResident{display:flex;align-items:center;gap:6px}
+.bayResident .bayNeighbor{flex:1;min-width:0}
+#bay .bayResident .bayNeighbor:disabled{opacity:.78}
+.bayLetter{background:#ffdf99;color:#784125;box-shadow:0 2px #c9934e;border-radius:14px;padding:9px;font-size:14px;min-height:44px}
+.bayLetter.read{background:#ede3c9;box-shadow:none}
+.bayOffice[data-page=calendar] .bayBook{margin-bottom:7px}
+.bayMonths{display:flex;align-items:center;gap:5px;margin-bottom:8px}
+.bayMonths b{margin-right:auto;font-size:16px}
+.bayMonths button,.bayDays button{background:#fffef3;border:1px solid #e4cfa8;border-radius:13px;color:#165353}
+.bayMonths button{min-width:38px;min-height:39px;padding:4px 9px}
+.bayMonths button:not([data-bay=today]){font-size:23px;line-height:1}
+.bayDays,.bayAlbum{display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 0 12px}
+.bayDays button{padding:6px 1px;display:grid;place-items:center}
+.bayDays .now{border:2px solid #dc8e40}
+.bayDays small{font-size:11px;color:#a25224}
+.bayDays .sel,.bayDays .sel small{background:#226760;color:#fff2c9}
+.baySwatch{display:inline-block;vertical-align:middle;flex:none;width:29px;height:30px;margin-right:7px;background:linear-gradient(135deg,var(--cloth) 41%,var(--trim) 42% 54%,var(--cloth) 55%);clip-path:polygon(0 21%,32% 2%,50% 25%,68% 2%,100% 21%,91% 49%,78% 43%,87% 94%,50% 100%,13% 94%,22% 43%,9% 49%)}
+.bayAlbum{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bayAlbum button{display:flex;align-items:center;background:#fffdf1;border-radius:16px;padding:11px;text-align:left;border:1px solid #e4cfa8}
+.bayAlbum span{flex:1}
+.bayAlbum small{display:block;color:#785b42;font-size:12px}
+@media(max-width:500px){
+ .bayAlbum{grid-template-columns:1fr}
+ #bay .bayResident .bayNeighbor{gap:7px;padding:8px}
+ .bayResident .bayBadge{width:33px}
+ .bayDays{gap:4px}
+ .bayDays small{font-size:10px}
+ .bayMonths b{font-size:14px}
+}
+@media(max-width:360px){.bayResident .bayNeighbor strong .ico{display:none}.bayResident .bayNeighbor b{font-size:15px}.bayLetter{padding:6px}}
+.bayFitting :is(.bayHead,.bayRail,.bayTip,.bayBubbles,.bayWeather){visibility:hidden}
+.bayFitting .bayField{pointer-events:none}
+.bayFitting .bayFoot{width:min(94%,400px)}
+.bayFitting .bayFollow .bayRow button:not(.main){font-size:20px;padding:2px}
+@media(max-height:500px){
+ .bayFitting .bayPlan.bayFollow{grid-template-columns:40px 38px 1fr 40px;gap:0 6px}
+ .bayFitting .bayFoot{bottom:5px}
+}
+.bayAlbum>div{display:flex;align-items:center;background:#fffdf1;border:1px solid #e4cfa8;border-radius:16px}
+.bayAlbum>div>button{border:0;flex:1;gap:4px;padding:10px 6px}
+.bayAlbum .bayRedeem{flex:none;color:#744524;background:#ffe1a1;margin-right:7px;font-size:13px;padding:9px 8px;border-radius:12px}
+.bayFitting:before{content:"星 湾  ·  试 衣 间";position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(var(--by) + 3dvh);white-space:nowrap;color:#19465a;background:#fffcdfd9;padding:8px 27px;border-radius:20px;box-shadow:0 3px #684b2726;pointer-events:none}
+@media(max-height:560px){.bayFitting:before{display:none}}

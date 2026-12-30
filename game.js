@@ -334,12 +334,12 @@ function enterMist(){
  passage.begin('驶向雾铃岛','沿着航线前往邮局…');
  closePanel();arrival='home';passage.update(85,'回到邮局广场…')
 }
-const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city.js'];
+const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city-calendar.js','city.js'];
 const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(['city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=20':'?v=11');
+  const url=file+(['city-calendar.js','city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=21':'?v=11');
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}

@@ -26,7 +26,7 @@ const input=process.argv[2]||'index.html';
   await p.locator('.bayShort [data-bay="source:0"]').first().tap();
   await shot('source');assert.equal(await p.locator('.bayLot').first().getAttribute('data-bay'),'build:wood');
   await act('available');assert.equal(await p.locator('.bayLot:not(.available)').count(),0);
-  await act('dismiss');await act('orders');await act('recipe:0');await act('workFilter:1');
+  await act('dismiss');await act('orders');await act('makeGood:0');await act('workFilter:1');
   await act('produce:0');await act('dismiss');
   await p.evaluate(()=>window.elapsed+=12000);
   await p.locator('.bayHarvest').waitFor();await shot('ready');await act('quickCollect');

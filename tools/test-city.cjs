@@ -19,9 +19,9 @@ const input=process.argv[2]||'index.html',url=input.startsWith('http')?input:req
   await p.locator('button').filter({hasText:'跳过序章'}).first().tap();await tap('.jnode.now');await tap('.xbtn:not(.back)');
   assert.equal(files.length,0);const old=await save();
   await sail();assert.equal((await s()).money,520);await shot('start');
-  await act('people');assert.equal(await p.locator('.bayNeighbor:enabled').count(),8);
+  await act('people');assert.equal(await p.locator('.bayNeighbor:enabled').count(),3);
   await act('watch:0');
-  for(const name of ['哈利','赫敏','罗恩','邓布利多','海格','斯内普','伏地魔的幻影','咕噜']){
+  for(const name of ['哈利','赫敏','咕噜']){
    assert.equal(await p.locator('.bayPlan>b').textContent(),name);
    await act('next')
   }

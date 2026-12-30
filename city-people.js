@@ -57,6 +57,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   const root=group(),body=joint(root,"躯干"),head=joint(body,"颈部",0,1.15,0),eyes=group(head),arms=[],feet=[],knees=[],elbows=[];
   root.scale.setScalar(giant?.495:elder?.404:.436);
   add(root,'shade',0x332b21,0,.007,0,.445,1,.312);
+  const start=parts.robe?.length||0;
   const gown=add(body,'robe',robe,0,.486,0,giant?.387:.316,.628,.249);
   add(body,'robe',elder?gold:giant?0x5a382b:student?wine:0x443e55,0,.188,0,giant?.393:.32,.044,.253);
   block(body,student?0x70504b:giant?boot:elder?0xb182bc:0x3a3948,0,.485,.196,.181,.484,.072);
@@ -73,12 +74,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    block(body,elder?gold:student?wine:ink,.117*d,.48,.213,.029,.464,.017,-d*.16);
    orb(head,skin,d*.393,-.035,0,.085,.103,.059)
   }
-  if(student){
-   orb(body,wine,0,.754,.012,.317,.096,.299);
-   for(let i=-2;i<=2;i++)block(body,gold,i*.116,.748,.299-Math.abs(i)*.033,.04,.125,.023);
-   block(body,wine,.151,.553,.261,.119,.42,.056,.118);
-   for(let i=0;i<3;i++)block(body,gold,.162-i*.014,.405+i*.112,.296,.118,.045,.017,.118)
-  }
+  for(const [index,{o}] of parts.robe.slice(start).entries()){o.dye=id;o.trim=index===1}
   add(head,'head',skin,0,0,0,.431,.412,.395);
   for(const d of [-1,1]){
    const ex=d*.166;
@@ -110,7 +106,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
     const a=j*.112,sign=Math.sign(j||1);
     const curl=prof||giant||elder;
     orb(head,hair,a,curl?.352-.016*Math.abs(j):.33-.02*Math.abs(j),.313-Math.abs(j)*.043,.122,curl?.18:.193,.129,curl?sign*.68:.36+j*.111);
-    if(student&&id!==1)add(head,'pine',hair,a,.38-.024*Math.abs(j),.075,.116,.421,.1,-sign*(.55+Math.abs(j)*.207))
+    if(student&&id!==1)add(head,'pine',hair,a*.86,.32-.024*Math.abs(j),.075,.091,.27,.095,-sign*(.55+Math.abs(j)*.207))
    }
   }
   if(!id){
@@ -192,7 +188,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    const reading=stop&&!chat&&['school','college','library'].includes(activity);
    const eating=stop&&!chat&&['baker','cafe','market'].includes(activity);
    book.scale.setScalar(reading?1:0);cheeks.scale.setScalar(chat?1:0);
-   const rainy=model.s.weather==='rain',beat=Math.sin(t*3.2);
+   const rainy=!preview&&model.s.weather==='rain',beat=Math.sin(t*3.2);
    canopy.scale.setScalar(rainy?1:0);
    canopy.rotation.z=.072+.031*beat;
    body.rotation.z=moving?.041*Math.sin(t*9.8):.017*beat;
@@ -221,7 +217,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
     arms[k].rotation.z=d*(.285+(stop&&k===hand?.39:0))
    }
   }
-  return resident(id,root,pose)
+  return {...resident(id,root,pose),neck:head,torso:body}
  }
  function resident(id,root,pose){
   return {id,name:cast[id][0],root,pose,from:-1,to:-1,face:0,f:0,rest:id*.21,route:[],status:'准备出发',scale:root.scale.x}
@@ -237,24 +233,150 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   courierShadow=shadeMat.clone();courierShadow.color.setHex(0x332b21);
   const shadow=new T.Mesh(shapes.shade,courierShadow);
   shadow.scale.set(.49,1,.37);shadow.position.y=.01;courier.add(shadow);
-  actors.push(resident(id,courier,courier.userData.animate))
+  actors.push({...resident(id,courier,courier.userData.animate),neck:courier.getObjectByName('Head'),torso:courier.getObjectByName('Torso')})
  }
+ function pack(){
  for(const [key,list] of Object.entries(parts)){
   const mesh=new T.InstancedMesh(shapesLocal[key.replace('!','')],key==='shade'?shadeMat:key.endsWith('!')?bright:matte,list.length);
   mesh.castShadow=mesh.receiveShadow=mesh.material===matte;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
   const color=new T.Color();list.forEach(({c},j)=>mesh.setColorAt(j,color.set(c)));
-  scene.add(mesh);meshes.push({mesh,list})
+  scene.add(mesh);meshes.push({mesh,list});delete parts[key]
  }
+ }
+ pack();
+ // Only rebuild the wearable batches when the outfit changes. Their transforms
+ // inherit the animated neck and spine, including the visiting postman's rig.
+ const seasonal=[
+  [0x428268,0xffc6c7,'flower','花瓣披肩'],[0x2576a2,0xfff1c5,'anchor','海风水手领'],
+  [0xa75932,0xffbd51,'wheat','麦穗格纹'],[0x395b84,0xf2f7ff,'snow','霜雪毛领']
+ ];
+ const accents=[0x296d77,0xb34a54,0x994520,0x7656a0,0x47623a,0x243746,0x324552,0x278591];
+ const mounts=[];
+ function applique(p,m,c,t){
+  const bead=(x,y,r,h=r,k=t)=>orb(p,k,x,y,0,r,h,.026);
+  const spoke=(a,r,w,h,k=t)=>block(p,k,-Math.sin(a)*r,Math.cos(a)*r,0,w,h,.034,a);
+  const radial=(n,fn)=>{for(let i=0;i<n;i++)fn(2*pi*i/n,i)};
+  if(m==='santa'||m==='leaf'||m==='maple'){
+   for(let i=-1;i<=1;i++)orb(p,m==='santa'?0x38824b:t,i*.066,.032,0,.048,.111,.034,-i*.97);
+   if(m==='santa')bead(0,-.03,.056,.057,0xff4034)
+  }else if(m==='moon'){
+   bead(0,0,.124);orb(p,c,.052,.029,.024,.097,.098,.024)
+  }else if(m==='wheat'){
+   spoke(0,0,.016,.24);
+   for(let i=0;i<3;i++)for(const d of [-1,1])orb(p,t,d*.035,i*.061-.054,.012,.027,.053,.021,-d*.63)
+  }else if(m==='pumpkin'){
+   for(let i=-1;i<=1;i++)bead(i*.064,0,.075,.103,t);
+   spoke(0,.115,.031,.055,0x62863d);
+   for(const d of [-1,1])add(p,'gem',ink,d*.051,.013,.035,.025,.03,.012)
+  }else if(m==='anchor'||m==='note'){
+   spoke(0,0,.031,.204);
+   if(m==='anchor'){ring(p,t,0,.101,0,.041);for(const d of [-1,1])spoke(d*.91,-.092,.027,.146)}
+   else{bead(-.048,-.084,.069,.046);spoke(-.57,.091,.1,.048)}
+  }else if(m==='heart'||m==='bow'||m==='knot'){
+   for(const d of [-1,1])orb(p,t,d*.058,.015,0,.067,.115,.043,m==='heart'?-d*.68:d*1.1);
+   if(m!=='heart')add(p,'gem',gold,0,0,.04,.053,.062,.032);
+   if(m==='knot')for(const d of [-1,1])spoke(.22*d,-.13,.026,.18)
+  }else if(m==='balloon'||m==='lantern'){
+   bead(0,0,.096,.113);spoke(0,-.145,.02,.116,gold);
+   if(m==='lantern')for(const d of [-1,1])block(p,gold,0,.1*d,.02,.108,.036,.042)
+  }else if(m==='flower'){
+   radial(5,a=>orb(p,t,.075*Math.sin(a),.075*Math.cos(a),0,.055,.075,.035,-a))
+  }else{
+   radial(m==='star'?5:m==='snow'?6:8,(a,i)=>{
+    spoke(a,.081,m==='cog'?.057:.023,.123);
+    if(m==='burst'||m==='snow')bead(-.146*Math.sin(a),.146*Math.cos(a),.026,.026,i%2?white:gold)
+   });
+   if(m==='cog')ring(p,t,0,0,.018,.088)
+  }
+  if(['star','snow','flower','burst'].includes(m))add(p,'gem',gold,0,0,.037,.055,.068,.04)
+ }
+ function wear(a,season,event){
+  const [base,edge,token,name]=seasonal[season],id=a.id;
+  const motif=event?.motif||token,trim=event?.trim||edge;
+  const fabric=new T.Color(event?.color||base).lerp(new T.Color(accents[id]),event?.22:.48).getHex();
+  a.outfit=event?.suit||name;
+  if(rigs[id])rigs[id].cloth.material.color.setHex(fabric).multiplyScalar(.74);
+  const anchor=parent=>{const g=group(parent);mounts.push(g);return g};
+  const neck=anchor(a.neck),body=anchor(a.torso),courier=id===7,wide=id===4?.41:.343;
+  const y=courier?.86:.76;
+  if(courier)add(body,'robe',fabric,0,.55,0,.37,.57,.298);
+  if(!courier){
+   for(let j=0;j<3;j++)orb(body,gold,0,.534-j*.114,.251,.025,.025,.016);
+   for(const d of [-1,1])block(body,trim,d*.135,.35,.229,.112,.022,.024,d*.14)
+  }
+  if(season===0||season===1){
+   add(body,'robe',season===0?trim:white,0,y-.053,0,wide,.198,.304);
+   for(const d of [-1,1])block(body,fabric,d*.102,y-.082,.316,.065,.277,.04,d*-.85);
+   orb(body,trim,0,y-.17,.344,.068,.062,.046)
+  }else{
+   orb(body,trim,0,y,0,wide+.028,.109,.335);
+   block(body,fabric,-.169,y-.183,.296,.14,.412,.068,-.14);
+   for(let i=0;i<3;i++)block(body,trim,-.147-i*.012,y-.338+i*.086,.335,.14,.027,.014,-.14);
+   if(season===3)for(let j=-3;j<=3;j++)orb(body,trim,j*.094,y,.322-.013*j*j,.094,.078,.068);
+   else for(let j=-1;j<=1;j++)block(body,edge,-.17+.047*j,y-.175,.341,.012,.39,.011,-.14)
+  }
+  const special=id===3||courier,top=id===6?.354:.484;
+  if(!special){
+   if(motif==='santa'||motif==='pumpkin'){
+    orb(neck,motif==='santa'?white:fabric,0,top-.044,0,motif==='santa'?.551:.646,.121,.548);
+    add(neck,'pine',fabric,.054,top+.173,0,.46,.57,.437,-.19);
+    if(motif==='santa')orb(neck,white,.122,top+.44,0,.103)
+   }else if(season===3){
+    orb(neck,fabric,0,top-.01,0,.49,.256,.455);
+    orb(neck,trim,0,top-.066,0,.51,.093,.472);
+    orb(neck,trim,0,top+.26,0,.09)
+   }else if(season===1){
+    orb(neck,0xf5cb79,0,top-.046,0,.637,.052,.58);
+    add(neck,'robe',0xe7ac53,0,top+.06,0,.501,.25,.452);
+    orb(neck,fabric,0,top+.005,0,.472,.05,.444)
+   }else{
+    const cap=group(neck,-.068,top,0);cap.rotation.z=.18;
+    orb(cap,fabric,0,0,0,.493,.171,.445);
+    orb(cap,trim,0,.17,0,.056,.042,.056)
+   }
+  }
+  const pin=group(neck,-.265,special?(courier?.32:.39):top,.416);
+  pin.position.z=special?.45:season===1||motif==='pumpkin'||motif==='santa'?.553:.448;pin.rotation.y=-.36;pin.rotation.z=.13;
+  orb(pin,fabric,0,0,-.034,.144,.143,.034);
+  applique(pin,motif,fabric,trim);
+  return {fabric,trim}
+ }
+ let lookKey='',preview=null;
+ const fixedBatches=meshes.length;
+ function changeLook(){
+  const s=model.s,K=StarbayRules.calendar,party=K.party(s);
+  const event=preview?preview.event:party||(s.uniform?K.feast(s.uniform):null);
+  const season=preview?.season??(!party&&event?K.date(event.day).season:s.season);
+  const key=season*200+(event?.day||0);
+  if(key===lookKey)return;
+  lookKey=key;
+  for(const g of mounts.splice(0))g.removeFromParent();
+  for(const {mesh} of meshes.splice(fixedBatches)){scene.remove(mesh);mesh.dispose()}
+  const palette=actors.map(a=>wear(a,season,event)),tone=new T.Color();
+  for(const {mesh,list} of meshes){
+   let dirty=false;
+   list.forEach(({o},i)=>{
+    if(o.dye==null)return;
+    mesh.setColorAt(i,tone.setHex(palette[o.dye][o.trim?'trim':'fabric']));dirty=true
+   });
+   if(dirty)mesh.instanceColor.needsUpdate=true
+  }
+  pack()
+ }
+ changeLook();
  let time=0,lastMeet=0,network,roads=[],visits=[];
  function reset(){
   network=model.m.net;roads=[...network].filter(i=>i!==hall);
   visits=[...model.m.active].filter(i=>i!==hall&&model.s.lots[i].id!=='road').map(i=>({i,id:model.s.lots[i].id,doors:doors(i,model.s.lots[i].id,model.s.lots[i].rot).filter(j=>network.has(j))}));
-  actors.forEach((a,j)=>{
-   const visible=j<roads.length;
-   if(!visible){a.from=a.to=-1;a.status='等待接通道路';a.placed=false;a.root.position.y=-20;return}
+  let slot=0;
+  const count=actors.filter(a=>model.s.friends[a.id].joined).length;
+  actors.forEach(a=>{
+   const joined=model.s.friends[a.id].joined,j=joined?slot++:-1;
+   const visible=joined&&j<roads.length;
+   if(!visible){a.from=a.to=-1;a.status=joined?'等待接通道路':'尚未抵达';a.placed=false;a.root.position.y=-20;return}
    if(!network.has(a.from)||!network.has(a.to)){
-    a.from=a.to=roads[Math.floor(j*roads.length/Math.min(actors.length,roads.length))];a.f=0;a.rest=.35+j*.36
+    a.from=a.to=roads[Math.floor(j*roads.length/Math.min(count,roads.length))];a.f=0;a.rest=.35+j*.36
    }
    a.route=[];a.goal=null;a.partner=null;a.status='沿街散步'
   })
@@ -342,6 +464,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   a.root.rotation.y=a.face;a.pose(time+a.id,moving,!moving,watch,false,a.goal?.id)
  }
  function frame(dt,watch,yaw,reduced,hideSelf=false,paused=false,walker=null){
+  changeLook();
   if(network!==model.m.net)reset();
   const stepTime=reduced?0:dt;time+=stepTime;
   for(const a of actors){
@@ -373,9 +496,11 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    }
    a.root.scale.setScalar(covered?0:a.scale*(eye?.265:target?.46:.53));
    a.root.visible=!covered;
-   if(a.root===courier)continue;
-   else a.root.updateMatrixWorld(true)
+   a.root.updateMatrixWorld(true)
   }
+  upload()
+ }
+ function upload(){
   for(const {mesh,list} of meshes){
    for(let j=0;j<list.length;j++)mesh.setMatrixAt(j,list[j].o.matrixWorld);
    mesh.instanceMatrix.needsUpdate=true
@@ -387,8 +512,56 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   if(a.partner)a.partner.partner=null;
   a.partner=null;a.to=a.from;a.f=0;a.rest=3.2;a.face=yaw;a.route=[];a.goal=null;a.status='向绵绵市长打招呼';return true
  }
+ // Borrow the actual rigs and shared clothing batches for a separate portrait
+ // pass. Never change the character's position, route or saved wardrobe.
+ let studio=null;
+ function tryOn(look){
+  if(studio){
+   for(const a of actors)scene.add(a.root);
+   for(const {mesh} of meshes)scene.add(mesh);
+   for(const m of studio.paints)m.dispose();
+   studio=null
+  }
+  preview=look;changeLook();
+  if(!look)return;
+  const display=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,30),paints=[];
+  display.background=new T.Color([0xb8e2cc,0x91dce7,0xf1c797,0xafcee0][look.season]);
+  const sun=new T.DirectionalLight(0xffedd3,1.75);sun.position.set(-3,5,4);
+  display.add(new T.HemisphereLight(0xfffaff,0xc4a99c,1.75),sun);
+  for(const a of actors)display.add(a.root);
+  for(const {mesh} of meshes)display.add(mesh);
+  const podium=group(display);
+  for(const [y,r,c] of [[-.12,.87,0x216468],[-.074,.89,0xf4bb5e],[-.032,.86,0xffedb6]]){
+   const paint=new T.MeshStandardMaterial({color:c});paints.push(paint);
+   const m=new T.Mesh(shapes.log,paint);m.scale.set(r,.065,r);m.position.y=y;podium.add(m)
+  }
+  studio={paints,display,cam,podium,angle:0}
+ }
+ function portrait(gl,dt,width,height,reduced,id){
+  if(!studio)return false;
+  const {cam,display,podium,angle}=studio,a=actors[id];
+  time+=reduced?0:dt;
+  for(const actor of actors){
+   actor.root.visible=a===actor;
+   actor.root.scale.setScalar(actor===a?1:0)
+  }
+  const root=a.root,rotation=root.rotation.y;
+  root.rotation.y=angle;
+  a.pose(time,false,true,true,false,null);
+  for(const actor of actors)actor.root.updateMatrixWorld(true);
+  upload();
+  podium.position.copy(root.position);
+  const center=root.position.clone();center.y+=.97;
+  const room=Math.min(width/2.05,(height>500?height-216:height*.64)/2.65);
+  const mid=height>500?(height-80)*.5:height*.34;
+  cam.left=-width/(2*room);cam.right=-cam.left;cam.top=mid/room;cam.bottom=(mid-height)/room;cam.updateProjectionMatrix();
+  cam.position.set(0,1.27,8).add(center);cam.lookAt(center);
+  gl.render(display,cam);root.rotation.y=rotation;
+  return true
+ }
  reset();
- return {actors,frame,greet,lead,dispose(){
+ return {actors,frame,greet,lead,tryOn,portrait,turn(delta){if(studio)studio.angle+=delta},dispose(){
+  if(studio)tryOn(null);
   for(const {root,cloth} of rigs){scene.remove(root);cloth.geometry.dispose();cloth.material.dispose();cloth.skeleton.dispose()}
   if(courier){scene.remove(courier);courierShadow.dispose()}
   for(const {mesh} of meshes){scene.remove(mesh);mesh.dispose()}

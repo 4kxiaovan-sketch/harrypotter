@@ -4,7 +4,7 @@ global.window=global;
 global.THREE=require('../vendor/three.min.js');
 require('../city-rules.js');
 require('../city-people.js');
-const R=StarbayRules,model=R.create(),scene=new THREE.Scene();
+const R=StarbayRules,model=R.create({...R.create().s,peak:850}),scene=new THREE.Scene();
 const shapes=Object.fromEntries(['ball','box','pine','log','gem','shade'].map(k=>[k,new THREE.BoxGeometry()]));
 const people=createStarbayPeople(scene,model,shapes,new THREE.MeshBasicMaterial()),actors=people.actors;
 let seed=854;

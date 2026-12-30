@@ -31,7 +31,7 @@ window.StarbayLife=(()=>{
   function board(){
    modal('life','星湾生活',
     card('第 '+s.day+' 日 · '+climates[s.weather],s.eventDay===s.day?'今天的委托已完成。':'查看天气和今日委托。',
-     row(button('daily','今日委托'),button('festival','庆典')))+
+     row(button('daily','今日委托'),button('festival','办灯会'),button('calendar','星湾历')))+
     card('乐园与城市交通','管理设施门票、维护和游客记录，或搭乘连通道路的电车。',
      row(button('parkOffice','乐园经营'),button('transit','电车线路')))+
     card('市容与遗迹','建设池塘、小丘、小广场，或去东南方的沉潮遗迹。',
@@ -65,8 +65,17 @@ window.StarbayLife=(()=>{
    s.inventory[slot]--;return true
   }
   function advanceDay(){
+   const {date,feast}=R.calendar,old=date(s.day);
+   if(old.ordinal===120){
+    s.reports.push([old.year,model.m.pop,model.m.happy,s.collected,Object.values(s.stamps).filter(d=>date(d).year===old.year).length]);
+    s.reports=s.reports.slice(-30)
+   }
    s.day=Math.min(100000,s.day+1);
-   const choices=R.weather.filter(key=>key!==s.weather);s.weather=choices[Math.floor(Math.random()*choices.length)]
+   s.season=date(s.day).season;
+   const choices=R.weather.filter(key=>key!==s.weather&&(key!=='snow'||s.season===3));
+   const e=feast(s.day);
+   s.weather=e?.hour?'stars':e?.day===113?'snow':choices[Math.floor(Math.random()*choices.length)];
+   view.rebuild()
   }
   function festival(){
    modal('festival','星湾灯会',note(s.festival===s.day?'灯会正在进行。晚上去广场看灯。':'花 20 市政金举办灯会。当天与居民聊天可以额外增加亲密度。')+
@@ -139,7 +148,7 @@ window.StarbayLife=(()=>{
     model.tick();const v=s.rides[i];if(v?.wear&&funds(12)){v.wear=0;changed();parkOffice()}
    },
    dailyClaim:()=>{if(s.eventDay!==s.day&&pendingDaily?.()){s.eventDay=s.day;s.money+=30;changed();daily()}},
-   festivalStart:()=>{if(s.festival!==s.day&&funds(20)){s.festival=s.day;changed();festival()}},
+   festivalStart:()=>{if(s.festival!==s.day&&funds(20)){s.festival=s.day;view.rebuild();changed();festival()}},
    gift:index=>{
     const f=s.friends[+index];if(!f||f.gift===s.day||!consume(6,'需要一份面包作为礼物'))return;
     f.gift=s.day;f.score=Math.min(12,f.score+2);changed();toast('街坊收下了你的礼物')
