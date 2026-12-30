@@ -13,6 +13,17 @@ window.StarbayRules=(()=>{
  const valid=i=>Number.isInteger(i)&&i>=0&&i<size;
  const near=i=>[i-N,i+N,x(i)?i-1:-1,x(i)<N-1?i+1:-1].filter(valid);
  const dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(z(i)-z(j));
+ function roadLine(start,end){
+  if(!valid(start)||!valid(end))return [];
+  let col=x(start),row=z(start),stepsX=0,stepsZ=0;
+  const dx=x(end)-col,dz=z(end)-row,nx=Math.abs(dx),nz=Math.abs(dz),path=[start];
+  while(stepsX<nx||stepsZ<nz){
+   if(stepsX<nx&&(stepsZ===nz||(2*stepsX+1)*nz<=(2*stepsZ+1)*nx)){col+=Math.sign(dx);stepsX++}
+   else{row+=Math.sign(dz);stepsZ++}
+   path.push(at(col,row))
+  }
+  return path
+ }
  const levels=[0,50,100,160,240,340,480,650,850,1100],capacity=[0,10,30,60,120,250];
  const testPier=[-6,14];
  const groups=['基础','生产','商业','市政','景观','游乐'];
@@ -288,6 +299,25 @@ window.StarbayRules=(()=>{
    else{s.money-=catalog[id].price;s.lots[i]={id,lv:1,rot};if(catalog[id].reward)s.rides[i]={fee:0,visitors:0,wear:0};if(id==='home')s.built++;if(id==='road')s.roads++}
    update();return ''
   }
+  function roadDraft(path){
+   const cells=[],blocked=[];
+   for(const i of new Set(path)){
+    if(i===hall||s.lots[i]?.id==='road')continue;
+    if(!valid(i)||i===ruinGate||m.occupied.has(i)||['hill','water'].includes(s.terrain[i]))blocked.push(i);
+    else cells.push(i)
+   }
+   const cost=cells.length*catalog.road.price;
+   const error=blocked.length?'路线经过建筑或不可施工的地块':!cells.length?'这条路线没有新的路格':cost>s.money?'市政金不足':'';
+   return {cells,blocked,cost,error}
+  }
+  function buildRoads(path){
+   const draft=roadDraft(path);
+   if(draft.error)return draft;
+   tick();
+   for(const i of draft.cells)s.lots[i]={id:'road',lv:1,rot:0};
+   s.money-=draft.cost;s.roads+=draft.cells.length;
+   update();return draft
+  }
   function rotate(i){
    const b=s.lots[i];if(!b||i===hall)return '此处不能转向';
    if(!catalog[b.id].footprint){b.rot=(b.rot+1)%4;return ''}
@@ -365,7 +395,7 @@ window.StarbayRules=(()=>{
    const options=events.map((ev,i)=>i).filter(i=>i!==s.event&&catalog[goods[events[i][3]].site].lv<=m.level);
    s.event=options[Math.floor(Math.random()*options.length)];return ''
   }
-  return {s,get m(){return m},tick,build,validate,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
+  return {s,get m(){return m},tick,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
  }
- return {N,size,hall,x,z,at,near,dist,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ return {N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();

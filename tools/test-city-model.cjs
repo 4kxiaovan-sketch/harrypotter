@@ -81,3 +81,18 @@ assert.equal(testCity.m.level,R.levels.length);
 assert.equal(testCity.s.peak,30);
 assert(Object.values(R.catalog).every(testCity.unlocked));
 assert.deepEqual([390,480,570,750,1110,1320].map(R.routine),['home','breakfast','work','lunch','leisure','home']);
+
+const roadCity=R.create(undefined,()=>0);
+const line=R.roadLine(R.at(16,16),R.at(19,19));
+assert.equal(line.length,7);
+assert(line.slice(1).every((tile,i)=>R.near(line[i]).includes(tile)));
+const stroke=R.roadLine(R.at(15,19),R.at(15,22));
+const count=roadCity.s.roads,balance=roadCity.s.money;
+assert.equal(roadCity.buildRoads(stroke).error,'');
+assert.equal(roadCity.s.roads,count+3);
+assert.equal(roadCity.s.money,balance-9);
+const before=roadCity.s.money;
+const blocked=roadCity.buildRoads([R.at(14,15),R.at(13,15),R.at(13,14)]);
+assert(blocked.error);
+assert.equal(roadCity.s.money,before);
+assert.equal(roadCity.s.lots[R.at(13,14)],null);

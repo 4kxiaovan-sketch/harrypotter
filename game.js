@@ -306,7 +306,7 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  if(css){el.rel='stylesheet';el.href=file+'?v=7'}else el.src=file+'?v=7';
+  if(css){el.rel='stylesheet';el.href=file+'?v=8'}else el.src=file+'?v=8';
   el.onload=resolve;el.onerror=()=>{bayAssets.delete(file);el.remove();reject(new Error(file))};
   document.head.append(el)
  }));
@@ -322,7 +322,7 @@ async function sailCity(){
  trigger.disabled=true;trigger.textContent='邮船正在靠岸…';
  try{
   if(!window.startStarbay||cityLoad||bayAssets.size){
-   cityLoad??=Promise.all(['city.css','city-rules.js','city-people.js','city-view.js','city-play.js','city-life.js','city.js'].map(loadBay));
+   cityLoad??=Promise.all(['city.css','city-rules.js','city-people.js','city-weather.js','city-view.js','city-play.js','city-life.js','city.js'].map(loadBay));
    await cityLoad
   }
   if(!trigger.isConnected)return;

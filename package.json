@@ -16,6 +16,7 @@
     "test:city": "node tools/test-city-model.cjs && node tools/test-city-people.cjs && node tools/test-city.cjs",
     "test:city-attractions": "node tools/test-city-attractions.cjs",
     "test:city-life": "node tools/test-city-life.cjs",
+    "test:city-road-rain": "node tools/test-city-road-rain.cjs",
     "test:guard": "node tools/test-guard.cjs",
     "test:guard-skills": "node tools/test-guard-skills.cjs",
     "test:wilds": "node tools/test-wilds.cjs"

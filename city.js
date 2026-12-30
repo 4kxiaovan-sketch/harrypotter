@@ -17,7 +17,24 @@
   let first=false,exploring=false,nearWalker=null,paused=false,nearRide=-1,dialogCycle=0,conversation=null,returnFocus=-1;
   let terrainTool='',train=null;
   let watching=-1,tool='',src=-1,focus=-1,rot=0,overlay='',page='',category=0,message='',timer,closed=false;
-  const view=createStarbayView(model,$('.bayField'),select,i=>{if(!play.active&&i>=0&&s.lots[i]&&i!==R.hall)relocate(i)},courierLook);
+  const view=createStarbayView(model,$('.bayField'),select,i=>{if(!play.active&&i>=0&&s.lots[i]&&i!==R.hall)relocate(i)},courierLook,{
+   enabled:()=>tool==='road'&&src<0&&!page&&!train,
+   preview(path){
+    const draft=model.roadDraft(path);
+    const info=foot.querySelector('.bayRoadInfo');
+    if(info)info.textContent=draft.error||'松开鼠标铺设 '+draft.cells.length+' 格 · '+draft.cost+' 市政金';
+    return draft
+   },
+   finish(path){
+    if(!path){preview();return}
+    const result=model.buildRoads(path);
+    focus=-1;
+    if(result.error){toast(result.error);preview();return}
+    view.rebuild();save();hud();sfx('good');preview();
+    const info=foot.querySelector('.bayRoadInfo');
+    if(info)info.textContent='已铺设 '+result.cells.length+' 格，可继续拖动。'
+   }
+  });
   const button=(key,label,cls='',disabled=false,aria='')=>'<button type="button" data-bay="'+key+'" class="'+cls+'"'+(aria?' aria-label="'+aria+'"':'')+(disabled?' disabled':'')+'>'+label+'</button>';
   const row=(...a)=>'<div class="bayRow">'+a.join('')+'</div>';
   const note=t=>'<p class="bayNote">'+t+'</p>';
@@ -129,7 +146,7 @@
    if(page==='talk'&&!play.active)setPause(paused);
    sheet.hidden=true;sheet.replaceChildren();page=''}
   function reset(){
-   train=null;terrainTool='';play.stop();view.demoRide(null);root.classList.remove('bayPlaying','bayExploring');first=paused=exploring=false;nearRide=-1;
+   view.cancelRoadStroke();train=null;terrainTool='';play.stop();view.demoRide(null);root.classList.remove('bayPlaying','bayExploring');first=paused=exploring=false;nearRide=-1;
    view.leaveWalk();clearMove();stick.hidden=true;nearWalker=null;
    if(watching>=0){view.follow(-1);watching=-1}
    dismiss();tool='';focus=src=-1;overlay='';rot=0;view.mark(-1,false);dock();hint()
@@ -164,8 +181,8 @@
    const d=C[tool];view.mark(focus,true,'',{id:tool,src,rot});
    const err=focus<0?'':model.validate(focus,tool,src,rot);
    const byRoad=focus>=0&&(tool==='road'?near(focus):R.doors(focus,tool,rot)).some(i=>model.m.net.has(i));
-   const guidance=focus<0?'点空地预览，入口朝向决定从哪条路进场':err||(byRoad?'已连通市政厅':'此处未通路，建好后需补路');
-   foot.innerHTML='<section class="bayPlan"><b>'+(src>=0?'搬迁 · ':'')+d.name+'　'+(src>=0?'免费':'市政金 '+d.price)+'</b>'+note(guidance)+
+   const guidance=focus<0?(tool==='road'&&src<0?'按住鼠标左键拖动铺路 · Alt + 拖动平移 · 点地块可铺单格':'点空地预览，入口朝向决定从哪条路进场'):err||(byRoad?'已连通市政厅':'此处未通路，建好后需补路');
+   foot.innerHTML='<section class="bayPlan"><b>'+(src>=0?'搬迁 · ':'')+d.name+'　'+(src>=0?'免费':'市政金 '+d.price)+'</b>'+(tool==='road'&&src<0?'<p class="bayNote bayRoadInfo" aria-live="polite">'+guidance+'</p>':note(guidance))+
     row(button('cancel','取消'),button('suggest','推荐位置'),d.footprint?button('planTurn','旋转入口'):'',button('place',src>=0?'确认搬迁':tool==='road'?'确认铺路':'确认建造','main',focus<0||!!err))+'</section>'
   }
   function suggest(){
