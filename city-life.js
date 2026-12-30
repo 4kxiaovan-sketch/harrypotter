@@ -76,12 +76,6 @@ window.StarbayLife=(()=>{
    const f=s.friends[id];
    if(f&&f.met!==s.day){f.met=s.day;f.score=Math.min(12,f.score+(s.festival===s.day?2:1));save()}
   }
-  function friend(id,name){
-   const f=s.friends[id];if(!f)return '';
-   return card('与'+name+'的亲密度 '+f.score+' / 12',
-    f.score>=6?'熟悉的街坊愿意告诉你遗迹线索。':f.score>=3?'街坊已经记得你的礼物。':'每天打招呼和送面包都能增进亲密度。',
-    row(button('gift:'+id,'赠送面包','',f.gift===s.day),f.score>=6?button('friendStory','听遗迹故事'):''))
-  }
   function room(i){
    const key=roomKind(i);if(!key)return;
    interior=i;recipeKey=key;step=0;view.room.open(i);renderRoom()
@@ -186,7 +180,7 @@ window.StarbayLife=(()=>{
     ruin()
    }
   });
-  return {board,roomKind,paintGround,advanceDay,greet,friend,climates}
+  return {board,roomKind,paintGround,advanceDay,greet,climates}
  }
  return {create,route}
 })();

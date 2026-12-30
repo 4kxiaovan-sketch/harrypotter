@@ -3,7 +3,7 @@
  const html=()=>'<section id="bay" role="dialog" aria-label="星湾岛 · 魔法市长" tabindex="-1">'+
   '<div class="bayField" aria-label="星湾岛城市地图"></div><div class="bayHead"></div><div class="bayRail"></div>'+
   '<div class="bayStick" aria-hidden="true" hidden><i></i></div><div class="bayWeather" aria-hidden="true"></div><div class="bayBubbles"></div><div class="bayTargets"></div><canvas class="bayMini" width="88" height="88" role="img" aria-label="居民位置小地图" hidden></canvas><div class="bayTip" role="status"></div><div class="bayFoot"></div><div class="baySheet" hidden></div></section>';
- function start({S,save,sfx,close,toast,icon,letterhead,courierLook,mount,testMode,showTools=false,showcase=false}){
+ function start({S,save,sfx,close,toast,icon,courierLook,mount,testMode,showTools=false,showcase=false}){
   const R=StarbayRules,{catalog:C,goods:G,groups,missions,events,capacity,levels,near,x,z}=R;
   const params=new URLSearchParams(location.search),dev=testMode??(params.get('starbayDev')==='1');
   const testKey='mistbell.starbay.dev.v1';
@@ -79,9 +79,11 @@
    modal('rideResult',C[type].name,note('得分 '+score+' / '+max+(reward?' · 初次体验奖励 '+reward+' 市政金':''))+
     note(demo?'试乘成绩单':('最好成绩 '+(s.rideScores[type]||0)+' / '+max))+row(button(demo?'demo:'+demo:'ride:'+index,'再玩一次','main'),button('dismiss','返回')))
   }});
+  const emblems=['star','book','mail','sun','leaf','moon','key','bag'];
+  const badge=id=>'<i class="bayBadge" data-cast="'+id+'" aria-hidden="true">'+icon(emblems[id])+'</i>';
   const bubbles=$('.bayBubbles'),speech=view.actors.map(a=>{
    const el=document.createElement('button');el.type='button';el.className='baySpeech';el.hidden=true;
-   el.dataset.bay='speak:'+a.id;bubbles.append(el);return el
+   el.dataset.bay='speak:'+a.id;el.innerHTML=badge(a.id)+'<span></span>';bubbles.append(el);return el
   });
   function endRide(){
    play.stop();view.demoRide(null);root.classList.remove('bayPlaying');
@@ -111,11 +113,15 @@
     const atSlot=(a.id-group%view.actors.length+view.actors.length)%view.actors.length;
     if(play.active||train||exploring||first||watching>=0||page||tool||focus>=0||a.from<0||atSlot>1||now%5800<620){el.hidden=true;continue}
     const [u,v,depth]=view.actorScreen(a);
-    if(depth>1||u<80||u>root.clientWidth-105||v<130||v>root.clientHeight-124||
-       shown.some(([x,y])=>Math.abs(x-u)<145&&Math.abs(y-v)<50)){el.hidden=true;continue}
+    if(depth>1||u<80||u>root.clientWidth-112||v<130||v>root.clientHeight-124||
+       shown.some(([x,y])=>Math.abs(x-u)<174&&Math.abs(y-v)<64)){el.hidden=true;continue}
     const opinion=StarbayPlay.reaction(model,a,group+a.id);
     if(!opinion){el.hidden=true;continue}
-    if(el.textContent!==opinion.line)el.textContent=opinion.line;
+    el.opinion=opinion;
+    if(el.lastChild.textContent!==opinion.line){
+     el.lastChild.textContent=opinion.line;
+     el.setAttribute('aria-label',a.name+'：'+opinion.line)
+    }
     el.style.transform='translate('+Math.round(u)+'px,'+Math.round(v)+'px) translate(-45%,-95%)';
     el.hidden=false;shown.push([u,v])
    }
@@ -128,10 +134,12 @@
   }
   function hud(){
    root.dataset.weather=s.weather;root.dataset.night=String(s.night);root.classList.toggle('bayFestival',s.festival===s.day);
-   const friend=$('.postFriend');
+   const friend=$('.bayBond');
    if(friend){
     const id=+friend.dataset.friend;
-    friend.innerHTML=life.friend(id,view.actors[id].name)
+    friend.innerHTML=bond(id);
+    if(s.friends[id].score>=6&&!$('.bayReplies [data-bay=friendStory]'))
+     $('.bayReplies').insertAdjacentHTML('afterbegin',button('friendStory','听遗迹故事'))
    }
    const m=model.m,t=activeTask();
    head.innerHTML='<div class="bayTop">'+(demoCity?button('leaveShowcase','‹ <span>退出参观</span>','bayBack',false,'退出参观'):button('exit','‹ <span>雾铃岛</span>','bayBack',false,'返回雾铃岛'))+
@@ -536,9 +544,34 @@
     '<div class="bayGrid">'+G.map((g,k)=>button('sell:'+k,'<b>'+g.name+' ×'+qty(k)+'</b><small>'+g.en+'</small><strong>售 1 件 · +'+g.price+'</strong>','bayLot',!qty(k))).join('')+'</div>',keep)
   }
   function enqueue(k,n){if(apply(()=>model.order(k,n))){production(true);toast(G[k].name+' · 已安排 '+n+' 批')}}
+  // The harbour illustration follows the city's day/night palette.
+  const beacon=`<svg class="bayBeacon" viewBox="0 0 205 90" aria-hidden="true">
+   <circle fill="#ffda89" cx="71" cy="50" r="15"/>
+   <path class="bayCrescent" d="M75 35a15 15 0 0 0 10 24A15 15 0 0 0 75 35"/>
+   <path fill="#8cc5b2" d="M0 82Q35 72 53 57Q65 50 81 60Q119 36 151 57Q180 69 205 48V90H0"/>
+   <path fill="#427c79" d="M48 90Q72 62 108 63Q119 49 143 64Q178 53 205 69V90"/>
+   <path fill="#fff2a0" opacity=".57" d="M99 29L12 13L12 47L99 35Z"/>
+   <g stroke="#234856" stroke-width="2" stroke-linejoin="round">
+    <path fill="#fff0bd" d="M95 35H106L112 72H89Z"/>
+    <path fill="#dd684d" stroke="none" d="M95 42H106L108 52H93ZM92 60H109L111 69H90Z"/>
+    <path fill="#ffe78e" d="M94 26H107V36H94Z"/><path fill="#d75d42" d="M90 26L100 18L111 26Z"/>
+    <path d="M89 36H112M100 18V13M100 55V58"/><path fill="#ffeed5" d="M111 60H130V74H111Z"/>
+    <path fill="#cb563e" d="M108 61L113 54H128L133 61Z"/>
+   </g>
+   <path fill="#265b59" d="M60 83L85 68L138 72L167 84Z"/>
+   <path fill="#60b7b8" d="M0 78Q32 71 73 79T140 78T205 76V90H0"/>
+   <path fill="none" stroke="#fff2c4" stroke-width="2" stroke-linecap="round" d="M60 27q4-4 8 0q3-6 8-5M41 37q3-3 6 0q3-4 6-3M55 82h18m70-1h22m-42 5h17"/>
+  </svg>`;
+  function bond(id){
+   const f=s.friends[id],given=f.gift===s.day;
+   return '<div class="bayTrust"><b>'+icon('heart')+'亲密度 <span>'+f.score+' / 12</span></b>'+
+    '<small>'+(f.score>=6?'解锁了遗迹故事':'达到 6 点可听遗迹故事')+'</small></div>'+
+    button('gift:'+id,given?'今日已送':'赠送面包','bayGift',given)
+  }
   function people(){
-   modal('people','街坊行踪',row(button('explore','自由探索','main'),button('life','星湾生活'))+note('选一位街坊，沿着新铺的路散步、聊聊，也可以用他的眼睛看星湾岛。')+
-    view.actors.map(a=>button('watch:'+a.id,'<span><b>'+a.name+'</b><small data-live="'+a.id+'">'+a.status+'</small></span><strong>跟随 ›</strong>','bayNeighbor',a.from<0)).join(''))
+   modal('people','街坊行踪',row(button('explore','自由探索','main'),button('life','星湾生活'))+
+    '<div class="bayDirectory">'+view.actors.map(a=>button('watch:'+a.id,badge(a.id)+
+     '<span><b>'+a.name+'</b><small data-live="'+a.id+'">'+a.status+'</small></span><strong>跟随 '+icon('arrow')+'</strong>','bayNeighbor',a.from<0)).join('')+'</div>')
   }
   function watch(i){
    if(watching<0)reset();else dismiss();
@@ -547,9 +580,10 @@
   }
   function watchPanel(){
    const a=view.actors[watching];
-   foot.innerHTML='<section class="bayPlan"><b>'+a.name+'</b><p class="bayNote" data-live="'+watching+'">'+a.status+'</p>'+
-    row(button('prev','上一位'),button('eyes',first?'跟随视角':'第一人称','main'),button('talk','聊聊'),button('next','下一位'))+
-    row(first?button('pauseWalk',paused?'继续走':'停下看看'):'',nearRide>=0?button('ride:'+nearRide,'游玩 · '+C[s.lots[nearRide].id].name,'main'):'',button('cancel','回到建设'))+'</section>'
+   foot.innerHTML='<section class="bayPlan bayFollow">'+badge(a.id)+'<b>'+a.name+'</b><p class="bayNote" data-live="'+watching+'">'+a.status+'</p>'+
+    button('prev',icon('arrow'),'bayPrev',false,'上一位')+button('next',icon('arrow'),'bayNext',false,'下一位')+
+    row(button('eyes',first?'跟随视角':'第一人称'),button('talk',icon('chat')+'聊聊','main'),
+     first?button('pauseWalk',paused?'继续走':'停下看看'):'',nearRide>=0?button('ride:'+nearRide,'游玩 · '+C[s.lots[nearRide].id].name,'main'):'',button('cancel','回到建设'))+'</section>'
   }
    const mini=$('.bayMini'),miniPen=mini.getContext('2d');
   function drawMini(){
@@ -576,22 +610,25 @@
    }
    return entrances.sort((a,b)=>a[1]-b[1])[0]?.[0]??-1
   }
-  function talk(id=watching){
+  function talk(id=watching,opening=null){
    const a=view.actors[id];if(!a||play.active)return;
-   life.greet(a.id);
-   conversation=StarbayPlay.reaction(model,a,dialogCycle++);
+   conversation=opening||StarbayPlay.reaction(model,a,dialogCycle++);
    if(!conversation)return;
-   setPause(true);clearMove();
+   const next=[dialogCycle,dialogCycle+1].find(n=>StarbayPlay.reaction(model,a,n)?.line!==conversation.line);
+   life.greet(a.id);setPause(true);clearMove();
    const lot=conversation.lot,b=s.lots[lot];
-   const emblem=['star','book','mail','sun','leaf','moon','key'][a.id];
    page='talk';sheet.hidden=false;sheet.classList.add('bayConversation');
-   sheet.innerHTML='<section class="bayPanel postDialogue" role="dialog" aria-modal="true" aria-label="'+a.name+'的对话" tabindex="-1">'+
-    letterhead(a.name,icon(emblem),'星湾岛 · '+a.status,button('dismiss',icon('close'),'xbtn',false,'关闭对话'))+
-    '<div class="bayBody postBody"><div class="lines">'+conversation.line+'<br>'+conversation.more+'</div>'+
-    row(!exploring&&b&&model.m.active.has(lot)?button('lead','带我看看','main'):'',
-     nearRide>=0?button('ride:'+nearRide,'一起去游玩','main'):'',button('dismiss','我知道了'))+
-    '<div class="postFriend" data-friend="'+a.id+'">'+life.friend(a.id,a.name)+'</div></div></section>';
-   $('.postDialogue').focus({preventScroll:true})
+   sheet.innerHTML='<section class="bayPanel bayChat" role="dialog" aria-modal="true" aria-label="'+a.name+'的对话" tabindex="-1">'+
+    '<header>'+beacon+badge(a.id)+'<div><h2>'+a.name+'</h2><small>'+a.status+'</small></div>'+
+    button('dismiss',icon('close'),'bayOrb',false,'关闭对话')+'</header>'+
+    '<div class="bayBody"><div class="bayWords"><p>'+conversation.line+'</p><p>'+conversation.more+'</p></div>'+
+    '<div class="bayBond" aria-live="polite" data-friend="'+a.id+'">'+bond(a.id)+'</div>'+
+    '<div class="bayRow bayReplies">'+
+    (!exploring&&b&&model.m.active.has(lot)?button('lead','带我看看','main'):'')+
+    (nearRide>=0?button('ride:'+nearRide,'一起去游玩','main'):'')+
+    (s.friends[a.id].score>=6?button('friendStory','听遗迹故事'):'')+
+    (next!=null?button('moreTalk:'+next,'再聊聊'):'')+button('dismiss','我知道了','main')+'</div></div></section>';
+   $('.bayChat').focus({preventScroll:true})
   }
   function clockLabel(){return String(Math.floor(s.minute/60)).padStart(2,'0')+':'+String(s.minute%60).padStart(2,'0')}
   function setTime(minute){
@@ -674,7 +711,8 @@
    testTime:i=>{if(dev&&[480,750,1200].includes(+i)){setTime(+i);save();testTools()}},
    rideCatch:play.rideCatch,stopTransit,demo:demoRide,explore:()=>explore(),walkTalk:i=>{if(exploring&&view.walkingTarget()?.a?.id===+i)talk(+i)},
    testGrant:()=>{if(dev){window.starbayDebug.grant({coins:50000,allGoods:200});testTools();toast('测试资源已入库')}},
-   people,watch:i=>watch(+i),speak:i=>{watch(+i);talk()},talk,
+   people,watch:i=>watch(+i),speak:i=>{const opening=speech[i].opinion;watch(+i);talk(+i,opening)},talk,
+   moreTalk:n=>{dialogCycle=+n;talk(+$('.bayBond').dataset.friend)},
    eyes:()=>{first=!first;paused=false;view.first(first);setPause(false);watchPanel()},
    pauseWalk:()=>{paused=!paused;setPause(paused);watchPanel()},
    lead:()=>{if(view.lead(watching,conversation?.lot)){paused=false;dismiss();setPause(false);watchPanel()}},

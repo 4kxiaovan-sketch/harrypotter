@@ -81,7 +81,7 @@ const closeB=(fn=close)=>b(icon('close'),fn,'xbtn','aria-label="关闭"');
 function panel(title,html,variant='',back=null){
  open('<section class="panel '+variant+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'" tabindex="-1"><header>'+(back?b(icon('arrow'),back,'xbtn back','aria-label="返回"'):'')+'<h2>'+title+'</h2>'+closeB()+'</header><div class="content">'+html+'</div></section>','sheet');
 }
-// A shared letterhead keeps story and street conversations in the same visual family.
+// Letterhead for Mistbell story conversations.
 function letterhead(who,portrait,caption,closeButton){
  return '<header class="postHead"><span class="postPortrait">'+portrait+'</span>'+
   '<div class="postIdentity"><h2>'+esc(who)+'</h2>'+(caption?'<div class="eyebrow">'+caption+'</div>':'')+'</div>'+
@@ -328,7 +328,7 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(['city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=17':'?v=11');
+  const url=file+(['city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=18':'?v=11');
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
@@ -340,7 +340,7 @@ function loadBay(file){
 }
 function mountStarbay(options){
  open(window.startStarbay.html(),'city');
- city=window.startStarbay({S,save,sfx,close,toast,icon,letterhead,courierLook:wardrobe.modelLook('咕噜'),mount:switchStarbay,...options});
+ city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜'),mount:switchStarbay,...options});
  cleanup=()=>{city.dispose();city=null}
 }
 async function switchStarbay(options){
