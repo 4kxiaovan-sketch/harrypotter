@@ -306,7 +306,7 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  if(css){el.rel='stylesheet';el.href=file+'?v=5'}else el.src=file+'?v=5';
+  if(css){el.rel='stylesheet';el.href=file+'?v=6'}else el.src=file+'?v=6';
   el.onload=resolve;el.onerror=()=>{bayAssets.delete(file);el.remove();reject(new Error(file))};
   document.head.append(el)
  }));

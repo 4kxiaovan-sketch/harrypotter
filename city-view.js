@@ -63,7 +63,8 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
  shapes.shade=new T.PlaneGeometry(2,2).rotateX(-pi/2);
  const sand=0xffdc92,cream=0xffefc1,bark=0x935933,wood=0xb7753f,gold=0xffbb37,mint=0x36ac92,slate=0x495679,pond=0x50c7e9;
  const temp=new T.Object3D(),place=new T.Object3D(),paint=new T.Color(),layers={},positions=new Map();
- let batch={},seed=44,wheelTime=0,turntable=[];
+ let batch={},seed=44,wheelTime=0,turntable=[],townAnimation=false,cityMotion=0;
+ const effects={box:[],ball:[]},animated=[];
  const wheelMatrix=new T.Matrix4(),wheelRotation=new T.Matrix4();
  function spinWheels(dt,reduced){
   if(!reduced)wheelTime=(wheelTime+dt*.3)%(2*pi);
@@ -78,6 +79,31 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
     wheelMatrix.elements[14]-=d*Math.sin(rot)
    }else wheelMatrix.multiply(wheelRotation.makeRotationZ(angle));
    mesh.setMatrixAt(j,wheelMatrix);mesh.instanceMatrix.needsUpdate=true
+  }
+ }
+ function animatePart(shape,color,pose){
+  effects[shape].push({color,pose,base:place.matrix.clone()})
+ }
+ function buildEffects(){
+  clear('effects');animated.length=0;
+  for(const [shape,parts] of Object.entries(effects)){
+   if(!parts.length)continue;
+   const mesh=new T.InstancedMesh(shapes[shape],material,parts.length);
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
+   parts.forEach((p,i)=>mesh.setColorAt(i,paint.set(p.color)));
+   scene.add(mesh);layers.effects.push(mesh);animated.push({mesh,parts})
+  }
+  animateCity(0,true)
+ }
+ function animateCity(dt,reduced){
+  if(!reduced)cityMotion+=dt;
+  for(const {mesh,parts} of animated){
+   parts.forEach(({base,pose},i)=>{
+    const [x,y,z,w,h,d,tilt=0,turn=0]=pose(cityMotion);
+    temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(0,turn,tilt);temp.updateMatrix();
+    mesh.setMatrixAt(i,wheelMatrix.multiplyMatrices(base,temp.matrix))
+   });
+   mesh.instanceMatrix.needsUpdate=true
   }
  }
  // Keep the street surface visible when foreground lots hide a tracked visitor.
@@ -338,7 +364,13 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
    else{
     post(cream,0,.078,.055,.238,.133);post(pond,0,.15,.055,.204,.023);
     post(gold,0,.23,.055,.043,.189);post(sand,0,.331,.055,.116,.035);
-    for(let j=0;j<5;j++)ball('#b5fcfc',Math.sin(j*1.256)*.074,.389,.055+Math.cos(j*1.256)*.074,.021,.094,.021)
+    for(let j=0;j<5;j++){
+     if(townAnimation)animatePart('ball',0xbaf8ff,t=>{
+      const f=(t*.85+j/5)%1,a=j*1.256,r=.03+f*.13;
+      return [Math.sin(a)*r,.34+Math.sin(f*pi)*.24-f*.18,.055+Math.cos(a)*r,.016,.040,.016]
+     });
+     else ball('#b5fcfc',Math.sin(j*1.256)*.074,.389,.055+Math.cos(j*1.256)*.074,.021,.094,.021)
+    }
    }
    return .76
   }
@@ -368,7 +400,11 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
    post(cream,0,.353,0,.251,.65);piece('pine',c,0,.841,0,.335,.387,.335);
    for(let a=0;a<4;a++){
     const t=a*pi/2+.445;
-    box(wood,Math.cos(t)*.206,.601+Math.sin(t)*.206,.318,.428,.095,.038,t)
+    if(townAnimation)animatePart('box',wood,time=>{
+     const a=t+time*1.8;
+     return [Math.cos(a)*.206,.601+Math.sin(a)*.206,.318,.428,.095,.038,a]
+    });
+    else box(wood,Math.cos(t)*.206,.601+Math.sin(t)*.206,.318,.428,.095,.038,t)
    }
    ball(gold,0,.6,.36,.064);return 1.05
   }
@@ -392,6 +428,8 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
   positions.clear();const {s,m}=model;
   sky.intensity=s.night?.79:1.96;sky.color.setHex(s.night?0x9daeee:0xfff8e4);
   sun.intensity=s.night?1.1:2.05;sun.color.setHex(s.night?0xffad74:0xffeed1);
+  townAnimation=true;for(const parts of Object.values(effects))parts.length=0;
+  let chimneys=0,flags=0;
   s.lots.forEach((b,i)=>{
    origin(x(i),z(i),b?.rot||0);
    if(!b){if(!m.occupied.has(i))lawn(i);return}
@@ -401,6 +439,19 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
    box(d.group===1?0xcaba8d:0xb3d471,0,.043,0,.887,.019,.887);
    shadow(.06,-.06,.63,.55,.058);
    const h=landmark(d,i);positions.set(i,h);
+   if(m.active.has(i)&&['mill','shop','wood','clinic'].includes(d.style)&&chimneys++<36){
+    for(let puff=0;puff<3;puff++)animatePart('ball',0xe1e9e3,t=>{
+     const f=(t*.46+puff/3+i*.31)%1,r=.045+f*.085;
+     return [-.20+f*.28,h-.13+f*.50,-.14+Math.sin(t*1.7+puff)*.046,r,r*.77,r]
+    })
+   }
+   if(m.active.has(i)&&(b.id==='hall'||b.id==='school'||b.id==='college'||b.id==='station')&&flags++<28){
+    const y=(b.id==='station'?h-.20:h-.13);
+    post(0xb06e37,-.29,y,.24,.015,.29);
+    for(let strip=0;strip<4;strip++)animatePart('box',strip%2?0xf1bd5f:0xfb9168,t=>{
+     return [-.27+strip*.041,y+.088,.24+Math.sin(t*3+strip*.67+i)*.020,.047,.096,.018,0,Math.cos(t*3+strip*.67+i)*.29]
+    })
+   }
    if(!m.active.has(i)||m.details[i]?.happy<70){
     ball('#d94d2a',0,h+.14,0,.126);
     for(const dir of [-1,1]){
@@ -409,7 +460,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
     }
    }
   });
-  blockers.clear();flush('town');mark(selected,editing,layer,preview)
+  townAnimation=false;blockers.clear();flush('town');buildEffects();mark(selected,editing,layer,preview)
  }
  let selected=-1,editing=false,layer='',preview=null;
  function mark(index,mode,overlay='',spec=null){
@@ -566,9 +617,41 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
   cx=cz=(N-1)/2;yaw=.63;zoom=.135;resize(w,h)
  }
  function adjust(factor,angle=0){
-  if(first||ride){lookYaw-=angle;if(factor!==1)wide=factor<1;return}
+  if(first||ride||walker){lookYaw-=angle;if(factor!==1)wide=factor<1;return}
   zoom=clamp(zoom*factor,watch<0?.135:2,watch<0?2.02:6);yaw+=angle;resize(w,h)}
- let drag=false,timer=0;
+ let drag=false,timer=0,walker=null;
+ function enterWalk(){
+  const spawn=near(hall).find(i=>model.s.lots[i]?.id==='road')??near(hall).find(i=>!model.m.occupied.has(i))??
+   model.s.lots.findIndex((b,i)=>b?.id==='road'||!model.m.occupied.has(i));
+  if(spawn<0)return false;
+  walker={x:x(spawn),z:z(spawn)};lookYaw=Math.atan2(x(spawn)-x(hall),z(spawn)-z(hall));pitch=0;
+  clearTimeout(timer);touches.clear();return true
+ }
+ function walkable(px,pz){
+  for(const dx of [-.15,.15])for(const dz of [-.15,.15]){
+   const a=Math.round(px+dx),b=Math.round(pz+dz);
+   if(a<0||a>=N||b<0||b>=N)return false;
+   const lot=model.s.lots[model.m.occupied.get(at(a,b))];
+   if(lot&&lot.id!=='road')return false
+  }
+  return true
+ }
+ function walk(dt,side,forward,run){
+  if(!walker||ride||!dt||!side&&!forward)return;
+  const speed=(run?2.65:1.55)*Math.min(dt,.045)/Math.max(1,Math.hypot(side,forward));
+  const dx=(Math.sin(lookYaw)*forward-Math.cos(lookYaw)*side)*speed;
+  const dz=(Math.cos(lookYaw)*forward+Math.sin(lookYaw)*side)*speed;
+  if(walkable(walker.x+dx,walker.z))walker.x+=dx;
+  if(walkable(walker.x,walker.z+dz))walker.z+=dz
+ }
+ function demoRide(type){
+  clear('demo');
+  if(!type)return;
+  const [a,b]=StarbayRules.testPier;
+  origin(a,b);const d=catalog[type],[w,l]=d.footprint;
+  box(0xd9c095,(w-1)/2,.017,-(l-1)/2,w+.43,.1,l+.43);
+  landmark(d,-1);flush('demo')
+ }
  const abort=new AbortController(),on=(k,fn)=>field.addEventListener(k,fn,{signal:abort.signal});
  function pair(){
   const [a,b]=[...touches.values()];return [Math.hypot(a.x-b.x,a.y-b.y),Math.atan2(a.y-b.y,a.x-b.x)]
@@ -578,14 +661,14 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
   field.setPointerCapture(e.pointerId);clearTimeout(timer);
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY});
   drag=touches.size>1;
-  if(watch<0&&!ride&&!drag&&!editing)timer=setTimeout(()=>{drag=true;hold(hit(e.clientX,e.clientY))},550)
+  if(watch<0&&!ride&&!walker&&!drag&&!editing)timer=setTimeout(()=>{drag=true;hold(hit(e.clientX,e.clientY))},550)
  });
  on('pointermove',e=>{
   const p=touches.get(e.pointerId);if(!p)return;
   if(!drag&&Math.hypot(e.clientX-p.ox,e.clientY-p.oy)<6)return;
   drag=true;clearTimeout(timer);
   if(touches.size===1){
-   if(first||ride){
+   if(first||ride||walker){
     lookYaw+= (p.x-e.clientX)*.008;pitch=clamp(pitch+(e.clientY-p.y)*.007,-.65,.57);
     p.x=e.clientX;p.y=e.clientY;return
    }
@@ -598,14 +681,25 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
  });
  function release(e){
   if(!touches.delete(e.pointerId))return;
-  clearTimeout(timer);if(watch<0&&!ride&&!drag&&e.type==='pointerup')pick(hit(e.clientX,e.clientY,editing))
+  clearTimeout(timer);if(watch<0&&!ride&&!walker&&!drag&&e.type==='pointerup')pick(hit(e.clientX,e.clientY,editing))
  }
  for(const k of ['pointerup','pointercancel','lostpointercapture'])on(k,release);
  on('contextmenu',e=>e.preventDefault());
  on('wheel',e=>{e.preventDefault();adjust(Math.exp(-e.deltaY*.0015))});
  coast();rebuild();resize(innerWidth,innerHeight);
  return {actors:people.actors,follow,rebuild,mark,focus,adjust,overview,project,thumbnails,
-  lead:people.lead,
+  lead:people.lead,enterWalk,walk,demoRide,get walker(){return walker},
+  leaveWalk(){walker=null;lookYaw=pitch=0;clearTimeout(timer);touches.clear()},
+  walkingTarget(){
+   if(!walker)return null;
+   const distance=(x,z)=>Math.hypot(x-walker.x,z-walker.z);
+   const a=people.actors.filter(a=>a.from>=0&&distance(a.root.position.x,a.root.position.z)<.95)
+    .sort((a,b)=>distance(a.root.position.x,a.root.position.z)-distance(b.root.position.x,b.root.position.z))[0];
+   const lot=[...model.m.active].find(i=>{
+    const b=model.s.lots[i];return catalog[b.id].reward&&StarbayRules.doors(i,b.id,b.rot).some(j=>distance(x(j),z(j))<.83)
+   });
+   return {a,lot}
+  },
   first(value){
    first=value;lookYaw=pitch=0;wide=false;
    const a=people.actors[watch];
@@ -620,7 +714,12 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
   },
   pause(value){pause=value},
   ride(value){
-   if(!!ride!==!!value){lookYaw=pitch=0;wide=false}
+   if(!!ride!==!!value){
+    if(value&&walker)walker.heading=[lookYaw,pitch];
+    if(!value&&walker?.heading){[lookYaw,pitch]=walker.heading;delete walker.heading}
+    else lookYaw=pitch=0;
+    wide=false
+   }
    ride=value;
    rideRing.visible=!!value?.ring;
    if(value?.ring){
@@ -632,7 +731,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
   actorScreen(actor){const p=actor.root.position;return screen(p.x,p.y+actor.scale*2.2,p.z)},
   rideScreen(p){return screen(...p,eye)},
   frame(gl,dt,width,height,reduced){
-  renderer=gl;spinWheels(dt,reduced);
+  renderer=gl;spinWheels(dt,reduced);animateCity(dt,reduced);
   people.frame(dt,watch,yaw,reduced,first||!!ride,pause);
   if(watch>=0){
    const pos=people.actors[watch].root.position;
@@ -645,11 +744,13 @@ window.createStarbayView=function(model,field,pick,hold,courierLook){
     rideNose.position.copy(eye.position);rideNose.quaternion.copy(eye.quaternion)
    }
    setEye(ride.pos,ride.yaw+lookYaw,clamp(ride.pitch+pitch,-1.3,.9),ride.roll,ride.boost)
+  }else if(walker){
+   setEye([walker.x,.72,walker.z],lookYaw,pitch-.09)
   }else if(first&&watch>=0){
    const a=people.actors[watch],p=a.root.position,direction=a.face+lookYaw;
    setEye([p.x,p.y+a.scale*1.63,p.z],direction,pitch-.07)
   }
-  const street=!!ride||first;
+  const street=!!ride||first||!!walker;
   const skyColor=model.s.night?nightColor:dayColor;
   scene.background=street?skyColor:null;
   scene.fog=street?horizon:null;

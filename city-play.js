@@ -12,7 +12,13 @@
   const h=m.details[home];
   const nearby=closest([...m.active].filter(j=>catalog[s.lots[j].id].reward),5);
   const park=closest([...m.active].filter(j=>catalog[s.lots[j].id].green&&!catalog[s.lots[j].id].reward),4);
-  const choices=[];
+  const schedule=({home:['天色晚了，我要回家啦。','回家的路上还能看见窗户亮起来。'],
+   breakfast:['早上好！我正准备找点早餐。','逛完早市，我就去忙今天的事。'],
+   lunch:['到午饭时间了。','我想找个街边座位歇歇脚。'],
+   work:['我在忙今天的差事。','等忙完这一趟，就去街上走走。'],
+   leisure:['今天的事忙完了，出来转转。','去公园和游乐设施门口，总能碰见熟人。']})[R().routine(s.minute)];
+  const choices=[{line:schedule[0],more:schedule[1],lot:actor.goal?.i}];
+  if(actor.partner)choices.unshift({line:'我在和'+actor.partner.name+'聊天。',more:'我们在聊今天去了哪里。下次在街上碰见，也来打个招呼吧。'});
   if(nearby!=null){
    const title=catalog[s.lots[nearby].id].name;
    choices.push({line:'听说'+title+'开放了！',more:'入口和老街连着。我也想去看看，沿这条路就能过去。',lot:nearby})
@@ -41,13 +47,13 @@
    return el
   });
   let state=null,label=null,steer=()=>{};
-  function start(index,reduced){
-   const {catalog,x,z}=R(),lot=model.s.lots[index];
+  function start(index,reduced,demo){
+   const {catalog,x,z}=R(),lot=demo?{id:demo,rot:0}:model.s.lots[index];
    const type=lot?.id;
-   if(!catalog[type]?.reward||!model.m.active.has(index))return false;
-   const a=lot.rot*PI/2;
-   const pos=(u,h,v)=>[x(index)+u*cos(a)+v*sin(a),h,z(index)-u*sin(a)+v*cos(a)];
-   state={index,type,a,pos,reduced,t:0,score:0,next:0,lane:0,offset:0,hit:new Set(),feedback:''};
+   if(!catalog[type]?.reward||!demo&&!model.m.active.has(index))return false;
+   const a=lot.rot*PI/2,[cx,cz]=demo?R().testPier:[x(index),z(index)];
+   const pos=(u,h,v)=>[cx+u*cos(a)+v*sin(a),h,cz-u*sin(a)+v*cos(a)];
+   state={index,type,demo,a,pos,reduced,t:0,score:0,next:0,lane:0,offset:0,hit:new Set(),feedback:''};
    render();return true
   }
   function stop(){
@@ -118,9 +124,9 @@
    if(p.reduced&&p.score===R().coasterCues.length)finish();else status()
   }
   function finish(){
-   const {index,type,score}=state;
-   const reward=model.rewardRide(index,score);
-   stop();done(type,score,reward,index)
+   const {index,type,score,demo}=state;
+   const reward=demo?0:model.rewardRide(index,score);
+   stop();done(type,score,reward,index,demo)
   }
   function rune(i){
    if(state?.type!=='lantern'||!Number.isInteger(i)||i<0||i>2)return;

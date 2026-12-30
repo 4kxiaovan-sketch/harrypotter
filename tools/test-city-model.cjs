@@ -74,3 +74,9 @@ assert.equal(park.remove(entrance),'');assert(!park.m.active.has(pad));
 assert.equal(park.rewardRide(pad,1),0);
 assert.equal(park.remove(pad),'');assert(!park.m.occupied.has(R.at(21,13)));
 console.log('PASS legacy save and production migration, 32×32 lots, footprints, entrances and first-visit reward');
+
+const testCity=R.create(undefined,()=>0,{maxLevel:true});
+assert.equal(testCity.m.level,R.levels.length);
+assert.equal(testCity.s.peak,30);
+assert(Object.values(R.catalog).every(testCity.unlocked));
+assert.deepEqual([390,480,570,750,1110,1320].map(R.routine),['home','breakfast','work','lunch','leisure','home']);

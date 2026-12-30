@@ -2,7 +2,7 @@
 // Articulate individual joints, then pack all their parts into shared batches.
 window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
  'use strict';
- const T=THREE,{near,x,z,hall,catalog,doors}=StarbayRules,pi=Math.PI;
+ const T=THREE,{near,x,z,hall,catalog,doors,routine}=StarbayRules,pi=Math.PI;
  const cast=[
   ['哈利','巡查街道',['watch','station','school','hall'],'和雪鸮一起巡查街灯'],
   ['赫敏','整理藏书',['library','school','college','park'],'打开笔记本核对书目'],
@@ -143,7 +143,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    add(wand,'log',phantom?0xf0d797:boot,0,.162,0,.022,.417,.022);
    orb(wand,phantom?'#85ff98':'#ffdf77',0,.379,0,.04)
   }
-  function pose(t,moving,stop,follow){
+  function pose(t,moving,stop,follow,chat){
    const walk=moving?Math.sin(t*9.8):0;
    body.position.y=.016*Math.cos(t*2.3)+.047*Math.abs(walk);
    head.rotation.set((follow?-.17:-.36)+.026*Math.sin(t*2.5),.11*Math.cos(t*1.93),.028*Math.sin(t*2));
@@ -152,7 +152,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    for(let k=0;k<2;k++){
     const d=k?1:-1;
     feet[k].rotation.x=walk*d*.676;
-    arms[k].rotation.x=-.48-walk*d*.28-(k===hand&&!giant?(stop?1.5+.21*Math.sin(t*7):.85):0);
+    arms[k].rotation.x=chat&&k===hand?-1.15-.40*Math.sin(t*8):-.48-walk*d*.28-(k===hand&&!giant?(stop?1.5+.21*Math.sin(t*7):.85):0);
     arms[k].rotation.z=d*(.285+(stop&&k===hand?.39:0))
    }
   }
@@ -180,7 +180,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   const color=new T.Color();list.forEach(({c},j)=>mesh.setColorAt(j,color.set(c)));
   scene.add(mesh);meshes.push({mesh,list})
  }
- let time=0,network,roads=[],visits=[];
+ let time=0,lastMeet=0,network,roads=[],visits=[];
  function reset(){
   network=model.m.net;roads=[...network].filter(i=>i!==hall);
   visits=[...model.m.active].filter(i=>i!==hall&&model.s.lots[i].id!=='road').map(i=>({i,id:model.s.lots[i].id,doors:doors(i,model.s.lots[i].id,model.s.lots[i].rot).filter(j=>network.has(j))}));
@@ -190,7 +190,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    if(!network.has(a.from)||!network.has(a.to)){
     a.from=a.to=roads[Math.floor(j*roads.length/Math.min(actors.length,roads.length))];a.f=0;a.rest=.35+j*.36
    }
-   a.route=[];a.goal=null;a.status='沿街散步'
+   a.route=[];a.goal=null;a.partner=null;a.status='沿街散步'
   })
  }
  function paths(from){
@@ -212,17 +212,35 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   const taken=new Set(actors.filter(b=>b!==a).map(b=>b.route.at(-1)??b.to));
   const open=i=>prev.has(i)&&i!==a.from&&!taken.has(i);
   const dests=visits.filter(v=>v.doors.some(open));
-  const favorite=dests.filter(v=>cast[a.id][2].includes(v.id)||catalog[v.id].reward);
-  const target=favorite.length&&Math.random()<.67?favorite:dests;
-  const goal=Math.random()<.8?target[Math.floor(Math.random()*target.length)]:null;
+  const phase=routine(model.s.minute);
+  const matches=({home:v=>v.id==='home',breakfast:v=>['baker','market','cafe'].includes(v.id),
+   lunch:v=>['cafe','baker','market'].includes(v.id),work:v=>cast[a.id][2].includes(v.id),
+   leisure:v=>catalog[v.id].reward||catalog[v.id].group===4})[phase];
+  const scheduled=dests.filter(matches),target=scheduled.length?scheduled:dests;
+  const home=visits.filter(v=>v.id==='home');
+  const assignedHome=home.length?home[a.id%home.length]:null;
+  if(phase==='home'&&assignedHome?.doors.includes(a.from)){
+   a.rest=3;a.goal=assignedHome;a.status='在家门口休息';return
+  }
+  const goal=phase==='home'&&scheduled.includes(assignedHome)?assignedHome:
+   Math.random()<.86?target[Math.floor(Math.random()*target.length)]:null;
   const possible=goal?goal.doors.filter(open):q.filter(open);
   if(!possible.length){a.rest=1;a.status='在路边休息';return}
   let p=possible[Math.floor(Math.random()*possible.length)];
   while(p!==a.from){a.route.unshift(p);p=prev.get(p)}
-  a.goal=goal;a.status=goal?'前往'+catalog[goal.id].name:'沿街散步'
+  a.goal=goal;
+  const activity={home:'回家',breakfast:'买早餐',lunch:'吃午饭',work:cast[a.id][1],leisure:'休闲散步'}[phase];
+  a.status=goal?activity+' · 前往'+catalog[goal.id].name:activity+' · 沿街走走'
  }
  function step(a,dt,watch,yaw){
   if(a.from<0)return;
+  const partner=a.partner;
+  if(partner&&time<a.chatUntil){
+   const p=a.root.position,b=partner.root.position;
+   a.root.rotation.y=a.face=Math.atan2(b.x-p.x,b.z-p.z);
+   a.pose(time+a.id,false,true,watch,true);return
+  }
+  a.partner=null;
   const walking=a.to!==a.from;
   if(!walking){
    a.rest-=dt;
@@ -236,7 +254,11 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
     a.from=a.to;a.f=0;
     if(!a.route.length){
      a.rest=1.4+Math.random()*1.85;
-     if(a.goal)a.status=cast[a.id][2].includes(a.goal.id)?cast[a.id][3]:'在'+catalog[a.goal.id].name+'旁歇脚'
+     if(a.goal){
+      const id=a.goal.id;
+      a.status=id==='home'&&routine(model.s.minute)==='home'?'到家了 · 在门口道晚安':
+       cast[a.id][2].includes(id)?cast[a.id][3]:'在'+catalog[id].name+'门前歇脚'
+     }
     }else a.to=a.route.shift()
    }
   }
@@ -259,6 +281,20 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    const self=a.id===watch;
    step(a,self&&paused?0:stepTime,self,self&&hideSelf?a.face:yaw)
   }
+  if(stepTime&&time-lastMeet>1){
+   lastMeet=time;
+   for(const a of actors){
+    if(a.id===watch||a.from<0||a.to!==a.from||a.partner||time<(a.nextChat||0))continue;
+    const b=actors.find(b=>b.id>a.id&&b.id!==watch&&b.from>=0&&b.from===b.to&&!b.partner&&time>=(b.nextChat||0)&&
+     a.root.position.distanceTo(b.root.position)<.78);
+    if(!b)continue;
+    for(const [person,other] of [[a,b],[b,a]]){
+     person.partner=other;person.chatUntil=time+2.6;person.nextChat=time+17;
+     person.rest=Math.min(person.rest,.35);person.status='正在和'+other.name+'聊天'
+    }
+    break
+   }
+  }
   const target=actors[watch]?.root.position;
   for(const a of actors){
    const pos=a.root.position;
@@ -279,7 +315,8 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
  function greet(i,yaw){
   const a=actors[i];if(!a||a.from<0)return false;
   if(a.f>.5)a.from=a.to;
-  a.to=a.from;a.f=0;a.rest=3.2;a.face=yaw;a.route=[];a.goal=null;a.status='向绵绵市长打招呼';return true
+  if(a.partner)a.partner.partner=null;
+  a.partner=null;a.to=a.from;a.f=0;a.rest=3.2;a.face=yaw;a.route=[];a.goal=null;a.status='向绵绵市长打招呼';return true
  }
  reset();
  return {actors,frame,greet,lead,dispose(){

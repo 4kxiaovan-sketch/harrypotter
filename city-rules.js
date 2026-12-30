@@ -14,6 +14,7 @@ window.StarbayRules=(()=>{
  const near=i=>[i-N,i+N,x(i)?i-1:-1,x(i)<N-1?i+1:-1].filter(valid);
  const dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(z(i)-z(j));
  const levels=[0,50,100,160,240,340,480,650,850,1100],capacity=[0,10,30,60,120,250];
+ const testPier=[-6,14];
  const groups=['基础','生产','商业','市政','景观','游乐'];
  const catalog={};
  function add(id,name,en,group,price,lv,style,color,stats={}){
@@ -172,7 +173,7 @@ window.StarbayRules=(()=>{
    const best=num(r.rideScores?.[d.id],0,9);
    return best?[[d.id,best]]:[]
   })),inventory:arr('inventory'),made:arr('made'),money:num(r.money,520),aidAfter:Math.min(now+60000,num(r.aidAfter,0,9e12)),last:Math.min(now,num(r.last,now,9e12)),tax:num(r.tax),peak:num(r.peak,30,100000),
-   jobs:[],quest:num(r.quest,0,missions.length),orders:num(r.orders),event:num(r.event,0,events.length-1),night:r.night===true,
+   jobs:[],quest:num(r.quest,0,missions.length),orders:num(r.orders),event:num(r.event,0,events.length-1),night:r.night===true,minute:num(r.minute,r.night?1200:480,1439),
    roads:num(r.roads),built:num(r.built),up:num(r.up),collected:num(r.collected)};
   if(Array.isArray(r.jobs))for(const j of r.jobs.slice(0,1200)){
    if(j&&Number.isInteger(j.g)&&goods[j.g]&&valid(j.i)&&lots[j.i]?.id===goods[j.g].site&&num(j.end,0,9e12))s.jobs.push({g:j.g,i:j.i,end:j.end})
@@ -210,16 +211,25 @@ window.StarbayRules=(()=>{
   const rate=Math.floor((Math.min(pop,business)+pop*.34)*happy/100);
   return {net,active,occupied,details,pop,happy,rate,ratio,energy,water,powerNeed,waterNeed,has:id=>!!counts[id],level:1+levels.slice(1).filter(t=>Math.max(pop,s.peak)>=t).length}
  }
+ function routine(minute){
+  if(minute<420||minute>=1260)return 'home';
+  if(minute<540)return 'breakfast';
+  if(minute<720||minute>=840&&minute<1020)return 'work';
+  if(minute<840)return 'lunch';
+  return 'leisure'
+ }
  function settle(s,m,now){
   const minutes=Math.floor((now-s.last)/60000);
   if(minutes>0){s.tax+=Math.min(minutes,480)*m.rate;s.last+=minutes*60000;return true}
   return false
  }
- function create(raw,clock=Date.now,{previewAll=false}={}){
-  const s=load(raw,clock());let m=stats(s);
+ function create(raw,clock=Date.now,{previewAll=false,maxLevel=false}={}){
+  const s=load(raw,clock());
+  const cityStats=()=>{const result=stats(s);if(maxLevel)result.level=levels.length;return result};
+  let m=cityStats();
   const tick=()=>settle(s,m,clock());
   tick();s.peak=Math.max(m.pop,s.peak);
-  const update=()=>{m=stats(s);s.peak=Math.max(s.peak,m.pop)};
+  const update=()=>{m=cityStats();s.peak=Math.max(s.peak,m.pop)};
   const lack=needs=>Object.keys(needs).filter(i=>s.inventory[i]<needs[i]).map(i=>goods[i].name+' ×'+(needs[i]-s.inventory[i])).join('、');
   const pay=needs=>{for(const k in needs)s.inventory[k]-=needs[k]};
   const busy=i=>s.jobs.some(j=>j.i===i);
@@ -320,5 +330,5 @@ window.StarbayRules=(()=>{
   }
   return {s,get m(){return m},tick,build,validate,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
  }
- return {N,size,hall,x,z,at,near,dist,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,create}
+ return {N,size,hall,x,z,at,near,dist,testPier,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();

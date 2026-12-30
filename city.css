@@ -145,3 +145,13 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
 .bayCoaster .bayRow button.cue{background:#f8be56;color:#293844;box-shadow:0 2px #c58231,0 0 14px #ffcf7390}
 .bayRush::before{content:'';position:absolute;inset:0;opacity:var(--rush,0);background:radial-gradient(ellipse at 50% 46%,transparent 48%,#66ebeb22 72%,#6cebea55 100%);pointer-events:none}
 .bayGuideTitle{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.bayTime{position:absolute;top:100%;left:0;margin-top:6px;padding:3px 9px;border-radius:12px;background:#153847de;color:#f5f2df;font-size:12px;font-variant-numeric:tabular-nums}
+.bayPlaying .bayTime,.bayExploring .bayRail{visibility:hidden}
+.bayStick{display:none;position:absolute;z-index:2;left:20px;bottom:214px;width:92px;height:92px;border-radius:50%;border:2px solid #fff9;background:#15384785;touch-action:none}
+.bayStick i{position:absolute;left:calc(50% - 16px);top:calc(50% - 16px);width:32px;height:32px;border-radius:50%;background:#fcf5d6;pointer-events:none}
+.bayExploring .bayMini{right:var(--bx);left:auto;bottom:214px}
+.bayRideList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.bayRideList button{min-height:38px;border-radius:10px;background:#e5eddc;color:#254e46;padding:5px}
+@media(pointer:coarse){.bayStick:not([hidden]){display:block}}
+
+@media(orientation:landscape) and (max-height:520px){.bayStick{bottom:145px;width:68px;height:68px}.bayExploring .bayMini{bottom:145px}}
