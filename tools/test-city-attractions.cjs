@@ -35,7 +35,7 @@ url.searchParams.set('starbayDev','1');url.searchParams.set('previewAll','1');
   });
   await p.goto(url.href);await p.locator('#boot').waitFor({state:'hidden'});await sail();
   const baseline=await normal();
-  assert.equal((await state()).lots.length,1024);
+  assert.equal((await state()).lots.length,48*48);
   const grant=await p.evaluate(()=>starbayDebug.grant({coins:50000,allGoods:200,goods:{plank:3}}));
   assert.equal(grant.coins,50520);assert.equal(grant.goods.plank,203);
   assert.equal((await state()).inventory[1],203);
@@ -54,8 +54,8 @@ url.searchParams.set('starbayDev','1');url.searchParams.set('previewAll','1');
   // can use the real catalog, preview and construction path.
   await p.evaluate(()=>{
    const key='mistbell.starbay.dev.v1',s=JSON.parse(localStorage.getItem(key));
-   for(let x=3;x<=29;x++)s.lots[16*32+x]={id:'road',lv:1,rot:0};
-   for(let z=20;z<=28;z++)s.lots[z*32+15]={id:'road',lv:1,rot:0};
+   for(let x=3;x<=29;x++)s.lots[16*StarbayRules.N+x]={id:'road',lv:1,rot:0};
+   for(let z=20;z<=28;z++)s.lots[z*StarbayRules.N+15]={id:'road',lv:1,rot:0};
    localStorage.setItem(key,JSON.stringify(s))
   });
   await act('exit');await sail();
@@ -108,7 +108,7 @@ url.searchParams.set('starbayDev','1');url.searchParams.set('previewAll','1');
   await p.reload();await p.locator('#boot').waitFor({state:'hidden'});await sail();
   assert.equal((await state()).rideScores.airship,3);
   assert.deepEqual(errors,[]);
-  console.log('PASS 32×32 map, resident bubbles and first-person dialogue, five playable attractions, rewards and isolated debug save');
+  console.log('PASS 48×48 map, resident bubbles and first-person dialogue, five playable attractions, rewards and isolated debug save');
  }catch(err){console.error(err,errors);await shot('attractions-error').catch(()=>{});process.exitCode=1}
  finally{await browser.close()}
 })();

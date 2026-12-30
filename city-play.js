@@ -38,6 +38,10 @@
  }
  function create({model,view,button,row,foot,targets,done}){
   const glyphs=['◇','✦','☾'],route=[0,2,1],lanes=[0,-1,1,-1,0],cues=[3.5,9,15];
+  const newRide={
+   drop:{action:'抓住星晶',timing:[4.4,6.4,9.4],success:'抓住星晶'},
+   carousel:{action:'接住月铃',timing:[2.5,5.5,8.5],success:'接住月铃'}
+  };
   const colorNames=['橙色菱形','蓝色星芒','紫色月牙'];
   const runes=[[.48,.65,0],[1.08,.78,-.36],[.68,.91,-1.04]];
   const runeTargets=runes.map((_,i)=>{
@@ -68,6 +72,8 @@
     controls=button('beacon','点亮航标','main')
    }else if(p.type==='ferris'){
     controls=button('scenic','记录观景印章','main')
+   }else if(newRide[p.type]){
+    controls=button('rideCatch',newRide[p.type].action,'main');
    }else if(p.type==='coaster'){
     controls=button('hands','举手冲关','main')
    }else{
@@ -88,6 +94,10 @@
     text='航标 '+p.score+'/3 · '+(p.reduced||near?'现在可以点亮航标':'沿海岸飞行，留意下一座航标')
    }else if(p.type==='ferris'){
     text='观景印章 '+p.score+'/3 · '+(p.reduced||cueReady(p,[4,10,16])?'现在可以记录印章':'留意窗外，等待进入观景区')
+   }else if(newRide[p.type]){
+    const ready=p.reduced||cueReady(p,newRide[p.type].timing);
+    text=(ready?'现在可以'+newRide[p.type].action:'准备接住下一颗')+' · '+p.score+'/3';
+    foot.querySelector('[data-bay=rideCatch]')?.classList.toggle('cue',ready)
    }else if(p.type==='coaster'){
     const cues=R().coasterCues,ready=coasterCue(p);
     const next=p.reduced?cues[p.score]:cues.find((g,i)=>g.time+cueWindow>=p.t&&!p.hit.has(i));
@@ -160,6 +170,16 @@
     const ring=p.reduced||beaconIndex>=0?p.pos(.5+sin(turn)*radius*.46,1.62,-1+cos(turn)*radius*.46):null;
     view.ride({pos:p.pos(.5+sin(turn)*radius,2.65+sin(progress*PI)*2.25,-1+cos(turn)*radius),yaw:viewIn,pitch:-.36,ring});
     if(progress>=1){finish();return}
+   }else if(p.type==='drop'){
+    const t=p.reduced?newRide.drop.timing[p.score]:p.t;
+    const height=t<4?.8+t*.70:t<5.2?3.6:t<6.2?3.6-2.85*((t-5.2)**2):.76+Math.abs(Math.sin((t-6.2)*2.6))*Math.exp(-(t-6.2))*.82;
+    view.ride({pos:p.pos(.50,height,-.24),yaw:p.a,pitch:t>5.2&&t<6.2?-.47:-.10,
+     boost:!p.reduced&&t>5.2&&t<6.2?.5:0});
+    if(!p.reduced&&t>=11){finish();return}
+   }else if(p.type==='carousel'){
+    const t=p.reduced?newRide.carousel.timing[p.score]:p.t,a=t*1.26;
+    view.ride({pos:p.pos(.5+sin(a)*.60,1.0+.06*sin(a*3),-.5+cos(a)*.60),yaw:p.a+a+PI/2,pitch:-.14});
+    if(!p.reduced&&t>=10.7){finish();return}
    }else if(p.type==='ferris'){
     const turn=p.reduced?Math.PI:Math.min(p.t/21,1)*2*PI;
     view.ride({pos:p.pos(1+Math.sin(turn)*1.08,1.58-Math.cos(turn)*1.08,-.745),yaw:p.a+.16+sin(turn)*.22,pitch:-.24,ferris:{i:p.index,turn}});
@@ -198,7 +218,7 @@
     if(!el.hidden)el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)'
    }
   }
-  return {start,stop,pose,projectTargets,rune,beacon,
+  return {start,stop,pose,projectTargets,rune,beacon,rideCatch:()=>{const d=newRide[state?.type];if(d)collectCue(state.type,d.timing,d.success)},
    scenic:()=>collectCue('ferris',[4,10,16],'已盖观景印章'),
    hands:coasterHands,
    lane:n=>steer(n),cross:()=>{if(state?.reduced)cross()},get active(){return !!state}}

@@ -35,12 +35,13 @@ const e=city(broken);assert.equal(e.s.lots[23],null);assert.equal(e.s.lots[43],n
 console.log('PASS road network, services, jobs, offline cap, tax, upgrades, tasks, invalid imports');
 const max=clone(fresh);max.peak=1100;max.money=99999;
 const lab=city(max);
-const sites=Object.keys(R.catalog).filter(id=>!['hall','road'].includes(id)&&!R.catalog[id].footprint);
+const sites=Object.keys(R.catalog).filter(id=>!['hall','road','tram'].includes(id)&&!R.catalog[id].footprint);
 for(let col=1;col<=17;col++){
  assert.equal(lab.build(R.at(col+6,11),'road'),'');
  if(col===9)assert.equal(lab.build(R.at(15,12),'road'),'');
 }
 for(let i=0;i<sites.length;i++)assert.equal(lab.build(R.at(i%16+7+(i>=24?1:0),i<16?10:12),sites[i]),'');
+assert.equal(lab.build(R.at(24,11),'tram'),'');
 for(let i=0;i<R.goods.length;i++){
  for(const k of Object.keys(R.goods[i].needs))lab.s.inventory[k]+=R.goods[i].needs[k];
  assert.equal(lab.order(i),'');time+=900000;assert.equal(lab.collect(),'')
@@ -54,7 +55,7 @@ console.log('PASS every construction type, all production lines, levels and fina
 
 const old={...clone(fresh),lots:Array.from({length:400},(_,i)=>fresh.s.lots[lot(i)]),jobs:[{i:186,g:0,end:time+9000}]};
 const migrated=city(old);
-assert.equal(migrated.s.lots.length,1024);
+assert.equal(migrated.s.lots.length,48*48);
 assert.equal(migrated.s.lots[R.hall].id,'hall');
 assert.equal(migrated.s.jobs[0].i,lot(186));
 assert.equal(migrated.s.money,old.money);
@@ -73,7 +74,7 @@ assert.equal(park.s.rideScores.airship,3);
 assert.equal(park.remove(entrance),'');assert(!park.m.active.has(pad));
 assert.equal(park.rewardRide(pad,1),0);
 assert.equal(park.remove(pad),'');assert(!park.m.occupied.has(R.at(21,13)));
-console.log('PASS legacy save and production migration, 32×32 lots, footprints, entrances and first-visit reward');
+console.log('PASS legacy save and production migration, 48×48 lots, footprints, entrances and first-visit reward');
 
 const testCity=R.create(undefined,()=>0,{maxLevel:true});
 assert.equal(testCity.m.level,R.levels.length);

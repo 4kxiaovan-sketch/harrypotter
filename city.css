@@ -155,3 +155,26 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
 @media(pointer:coarse){.bayStick:not([hidden]){display:block}}
 
 @media(orientation:landscape) and (max-height:520px){.bayStick{bottom:145px;width:68px;height:68px}.bayExploring .bayMini{bottom:145px}}
+.bayWeather{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#bay[data-weather=rain] .bayWeather{background:repeating-linear-gradient(113deg,transparent 0 30px,#c2e9ff45 31px 32px,transparent 33px 77px);background-size:240px 300px;animation:bayRain .85s linear infinite}
+#bay[data-weather=snow] .bayWeather{background:radial-gradient(circle,#fff9 0 2px,transparent 3px) 0 0/41px 69px,radial-gradient(circle,#effbfebb 0 1px,transparent 2px) 10px 10px/66px 44px;animation:baySnow 9s linear infinite}
+#bay[data-weather=fog] .bayWeather{background:linear-gradient(#d5e3df75,#dee8e34d,transparent)}
+#bay[data-weather=stars].bayPlaying .bayWeather,#bay[data-weather=stars].bayExploring .bayWeather{background:radial-gradient(circle,#fff0ae 0 1px,transparent 2px) 0 0/93px 70px;mask-image:linear-gradient(#000,transparent 48%)}
+.bayFestival .baySub .bayTask{box-shadow:0 0 14px #ffd8959c}
+@keyframes bayRain{to{background-position:-50px 300px}}
+@keyframes baySnow{to{background-position:41px 207px,76px 142px}}
+@media(prefers-reduced-motion:reduce){#bay .bayWeather{animation:none!important}}
+.bayInterior{position:relative;height:128px;overflow:hidden;border-radius:18px;background:linear-gradient(#e4bea0 68%,#b38769 68%);display:grid;place-items:center}
+.bayInterior span{z-index:1;background:#fff8e1d9;color:#644e42;border-radius:10px;padding:4px 8px;font-weight:700}
+.bayInterior i,.bayInterior b{position:absolute;bottom:18px;background:#6e9ba0;border:5px solid #785846;border-radius:9px}
+.bayInterior i{width:62px;height:82px;left:15%}
+.bayInterior b{width:85px;height:42px;right:15%;background:#9e735c}
+.bayInterior[data-decor="1"] i{background:repeating-linear-gradient(#936d92 0 11px,#ecd8ad 11px 14px)}
+.bayInterior[data-decor="2"] i{height:51px;background:#ea9969}
+.bayRide .cue{outline:3px solid #fce294}
+#bay.bayFestival[data-night=true] .bayWeather::after{content:'';position:absolute;inset:0 0 50%;background:radial-gradient(circle at 20% 48%,#ffdda86d,transparent 10%),radial-gradient(circle at 57% 28%,#dca0ff82,transparent 12%),radial-gradient(circle at 81% 58%,#a8f8ff74,transparent 9%);animation:bayLanternGlow 6s ease-in-out infinite alternate}
+@keyframes bayLanternGlow{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#bay .bayWeather::after{animation:none!important}}
+.bayRuin .baySheet{align-items:end;background:linear-gradient(transparent 15%,#15162a9e);backdrop-filter:none}
+.bayRuin .bayPanel{background:#222b47eb;color:#f5f3ff}
+.bayRuin .bayPanel h2,.bayRuin .bayPanel .bayNote{color:#f5f3ff}

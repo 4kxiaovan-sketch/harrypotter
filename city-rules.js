@@ -2,7 +2,7 @@
 // absolute timestamps persist. All connectivity and coverage are derived.
 window.StarbayRules=(()=>{
  'use strict';
- const N=32,size=N*N,at=(x,z)=>z*N+x,x=i=>i%N,z=i=>Math.floor(i/N);
+ const N=48,size=N*N,at=(x,z)=>z*N+x,x=i=>i%N,z=i=>Math.floor(i/N);
  const legacyLot=i=>at(i%20+6,Math.floor(i/20)+6),hall=legacyLot(190);
  const inside=(a,b)=>a>=0&&a<N&&b>=0&&b<N;
  const offset=(i,a,b,rot)=>{
@@ -59,6 +59,12 @@ window.StarbayRules=(()=>{
  add('broom','云轨扫帚训练场','Cloud Track',5,550,4,'broom',0x4f8f7c,{footprint:[2,3],green:15,reward:60});
  add('ferris','星潮摩天轮','Tideglass Ferris Wheel',5,420,3,'ferris',0x48868a,{footprint:[3,3],green:20,reward:55});
  add('coaster','潮汐过山车','Tide Run Coaster',5,680,5,'coaster',0x248e99,{footprint:[3,4],green:15,reward:75});
+ add('drop','星落跳楼机','Starfall Tower',5,360,3,'drop',0x7b61b1,{footprint:[2,2],green:16,reward:55});
+ add('carousel','月鹿旋转木马','Moon Deer Carousel',5,220,2,'carousel',0x9e5467,{footprint:[2,2],green:19,reward:40});
+ add('tram','星湾电车站','Tram Stop',3,55,2,'tram',0x377f83,{ride:5});
+ const ruinGate=at(37,35);
+ const weather=['clear','rain','snow','fog','stars'];
+ const ground=['water','hill','plaza'];
  // The camera follows the same banked centerline used for the Blender rails.
  // Points are local [x, height, z, bank] inside the existing 3 × 4 footprint.
  const coasterPoints=[
@@ -149,6 +155,11 @@ window.StarbayRules=(()=>{
    const jobs=Array.isArray(raw.jobs)?raw.jobs.filter(j=>Number.isInteger(j?.i)&&j.i>=0&&j.i<400).map(j=>({...j,i:legacyLot(j.i)})):[];
    raw={...raw,lots,jobs}
   }
+  if(raw?.lots?.length===1024&&raw.lots[15*32+16]?.id==='hall'){
+   const remap=i=>at(i%32,Math.floor(i/32)),lots=Array(size).fill(null);
+   raw.lots.forEach((b,i)=>{lots[remap(i)]=b});
+   raw={...raw,lots,jobs:Array.isArray(raw.jobs)?raw.jobs.filter(j=>j&&Number.isInteger(j.i)&&j.i>=0&&j.i<1024).map(j=>({...j,i:remap(j.i)})):[]}
+  }
   const fresh=!Array.isArray(raw?.lots)||raw.lots[hall]?.id!=='hall',r=fresh?{}:raw;
   const lots=Array.from({length:size},(_,i)=>{
    const b=r.lots?.[i];
@@ -169,7 +180,16 @@ window.StarbayRules=(()=>{
    else for(const j of cells)reserved.add(j)
   });
   const arr=key=>goods.map((_,i)=>num(r[key]?.[i]));
-  const s={lots,rideScores:Object.fromEntries(Object.values(catalog).filter(d=>d.reward).flatMap(d=>{
+  const keyed=(value,read)=>Object.fromEntries(Object.entries(value||{}).filter(([i])=>/^(0|[1-9]\d*)$/.test(i)&&valid(+i))
+   .map(([i,v])=>[i,read(v,+i)]).filter(([,v])=>v!=null));
+  const s={lots,terrain:keyed(r.terrain,(v,i)=>!reserved.has(i)&&!lots[i]&&ground.includes(v)?v:null),
+   rooms:keyed(r.rooms,(v,i)=>lots[i]?.id==='home'&&['花窗','书柜','壁炉'].includes(v)?v:null),
+   rides:keyed(r.rides,(v,i)=>catalog[lots[i]?.id]?.reward?{fee:num(v?.fee,0,20),visitors:num(v?.visitors),wear:num(v?.wear,0,100)}:null),
+   friends:Array.from({length:8},(_,i)=>({score:num(r.friends?.[i]?.score,0,12),met:num(r.friends?.[i]?.met,0,100000),gift:num(r.friends?.[i]?.gift,0,100000)})),
+   day:num(r.day,1,100000),weather:weather.includes(r.weather)?r.weather:'clear',
+   craftDay:num(r.craftDay,0,100000),crafts:Array.isArray(r.crafts)?r.crafts.filter(v=>['baker','potion','cafe','library'].includes(v)).slice(0,4):[],
+   festival:num(r.festival,0,100000),eventDay:num(r.eventDay,0,100000),ruin:r.ruin===true,
+   rideScores:Object.fromEntries(Object.values(catalog).filter(d=>d.reward).flatMap(d=>{
    const best=num(r.rideScores?.[d.id],0,9);
    return best?[[d.id,best]]:[]
   })),inventory:arr('inventory'),made:arr('made'),money:num(r.money,520),aidAfter:Math.min(now+60000,num(r.aidAfter,0,9e12)),last:Math.min(now,num(r.last,now,9e12)),tax:num(r.tax),peak:num(r.peak,30,100000),
@@ -219,8 +239,19 @@ window.StarbayRules=(()=>{
   return 'leisure'
  }
  function settle(s,m,now){
+
   const minutes=Math.floor((now-s.last)/60000);
-  if(minutes>0){s.tax+=Math.min(minutes,480)*m.rate;s.last+=minutes*60000;return true}
+  if(minutes>0){
+   const elapsed=Math.min(minutes,480);s.tax+=elapsed*m.rate;
+   if(m.pop)for(const [i,config] of Object.entries(s.rides)){
+    if(!m.active.has(+i)||config.wear>=100)continue;
+    const demand=Math.max(0,Math.min(8,Math.ceil(m.pop/20))-Math.ceil(config.fee/5)+1);
+    const visits=Math.min(elapsed*demand,2*(100-config.wear));
+    config.visitors+=visits;config.wear=Math.min(100,config.wear+Math.ceil(visits/2));
+    s.tax+=visits*config.fee
+   }
+   s.last+=minutes*60000;return true
+  }
   return false
  }
  function create(raw,clock=Date.now,{previewAll=false,maxLevel=false}={}){
@@ -229,6 +260,7 @@ window.StarbayRules=(()=>{
   let m=cityStats();
   const tick=()=>settle(s,m,clock());
   tick();s.peak=Math.max(m.pop,s.peak);
+  s.lots.forEach((b,i)=>{if(catalog[b?.id]?.reward&&!s.rides[i])s.rides[i]={fee:0,visitors:0,wear:0}});
   const update=()=>{m=cityStats();s.peak=Math.max(s.peak,m.pop)};
   const lack=needs=>Object.keys(needs).filter(i=>s.inventory[i]<needs[i]).map(i=>goods[i].name+' ×'+(needs[i]-s.inventory[i])).join('、');
   const pay=needs=>{for(const k in needs)s.inventory[k]-=needs[k]};
@@ -239,7 +271,9 @@ window.StarbayRules=(()=>{
    if(!valid(i)||num(rot,-1,3)<0)return '请在岛上的绿地选址';
    if(src>=0&&(!valid(src)||s.lots[src]?.id!==id||busy(src)))return '请先完成生产并收货';
    const cells=footprint(i,id,rot);
+   if(cells.includes(ruinGate))return '这块地保留给地下遗迹';
    if(cells.includes(-1))return '全部地块都要留在岛上';
+   if(cells.some(j=>['hill','water'].includes(s.terrain[j])))return '先把地形恢复为平地';
    if(cells.some(j=>m.occupied.has(j)&&m.occupied.get(j)!==src))return '这里已有建筑，请另选空地';
    if(src<0&&s.money<d.price)return '市政金不足，可到财政页领税或申请补助';
    return ''
@@ -247,8 +281,11 @@ window.StarbayRules=(()=>{
   function build(i,id,src=-1,rot=0){
    const err=validate(i,id,src,rot);if(err)return err;
    tick();
-   if(src>=0){const b=s.lots[src];s.lots[src]=null;s.lots[i]={...b,rot}}
-   else{s.money-=catalog[id].price;s.lots[i]={id,lv:1,rot};if(id==='home')s.built++;if(id==='road')s.roads++}
+   if(src>=0){
+    const b=s.lots[src];s.lots[src]=null;s.lots[i]={...b,rot};
+    if(src!==i)for(const list of [s.rooms,s.rides])if(list[src]!=null){list[i]=list[src];delete list[src]}
+   }
+   else{s.money-=catalog[id].price;s.lots[i]={id,lv:1,rot};if(catalog[id].reward)s.rides[i]={fee:0,visitors:0,wear:0};if(id==='home')s.built++;if(id==='road')s.roads++}
    update();return ''
   }
   function rotate(i){
@@ -266,7 +303,7 @@ window.StarbayRules=(()=>{
   function remove(i){
    const b=s.lots[i];if(!b||i===hall)return '市政厅不可回收';
    if(busy(i))return '请先完成生产并收货';
-   tick();s.money+=refund(i);s.lots[i]=null;update();return ''
+   tick();s.money+=refund(i);s.lots[i]=null;delete s.rooms[i];delete s.rides[i];update();return ''
   }
   function refund(i){
    const b=s.lots[i];return Math.floor((catalog[b.id].price+upgrades.slice(1,b.lv).reduce((n,u)=>n+u[0],0))*.8)
@@ -330,5 +367,5 @@ window.StarbayRules=(()=>{
   }
   return {s,get m(){return m},tick,build,validate,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
  }
- return {N,size,hall,x,z,at,near,dist,testPier,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ return {N,size,hall,x,z,at,near,dist,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();
