@@ -6,9 +6,6 @@ button{cursor:pointer;color:inherit;border:0;padding:0;font:inherit;background:t
 button:active{scale:.96}button:focus-visible{outline:3px solid #e2813c;outline-offset:3px}
 button:disabled{opacity:.56;cursor:default}
 [hidden]{display:none!important}
-#boot{position:fixed;inset:0;z-index:20;display:grid;gap:14px;align-content:center;justify-items:center;background:#fffae8;color:#367968}
-#boot b{font-size:42px;letter-spacing:.1em}#boot span{font-weight:500}#boot i{width:24px;height:24px;border:3px solid #d1e3be;border-top-color:#38806b;border-radius:50%;animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
 #world{position:fixed;inset:0;display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair;outline:0}
 #ui{position:fixed;inset:0;pointer-events:none;transition:opacity .22s}
 #ui button{pointer-events:auto}

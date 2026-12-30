@@ -510,7 +510,7 @@ window.startIsland=function(opt){
   const ne=nearest(),tr=things.get(opt.target());
   opt.hud({near:ne,zone:zone(),player:{x:P.x,z:P.z},moving,auto:!!destination,target:tr,screen:tr&&screen(tr.x,tr.h+.12,tr.z)});
   gl.render(sc,cam);
-  if(first){first=false;opt.ready()}
+  if(first){first=false;opt.ready()}else opt.islandRendered?.()
  }
  setInterval(refresh,1500);requestAnimationFrame(frame);
  return {go,action,cancel,refresh,things,nearest,screen,guidePath,zone,position:P,renderInfo:()=>gl.info.render};
