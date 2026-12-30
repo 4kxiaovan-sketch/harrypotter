@@ -356,3 +356,78 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
  .bayChat .bayReplies{grid-column:1/-1;margin:0 0 4px}
  .bayFollow .bayRow{margin-top:6px}
 }
+
+/* Starbay harbour controls and workshop */
+#bay,#bay button{font-family:var(--bayRound)}
+.bayFoot nav,.bayBack,.bayTask i{background:linear-gradient(#286b70,#184756);color:#fff5d4;border-color:#fff5ce}
+.bayFoot nav{box-shadow:inset 0 2px #ffffff30,0 4px #143949,0 8px 18px #16384755}
+.bayFoot nav button{color:#fff7db}
+.bayFoot nav i{box-shadow:inset 0 2px #ffffff70,0 2px 3px #112f4080}
+.bayHarvest{position:absolute;bottom:calc(100% + 9px);left:4%;background:linear-gradient(#fff2a9,#ffc15c);color:#69401f;box-shadow:0 3px #aa652a,0 5px 10px #143e4a40;border:2px solid #fff7d9;border-radius:24px;display:flex;align-items:center;font-size:14px;gap:5px;padding:6px 13px;min-height:42px}
+.bayHarvest .ico,.bayBook .ico{width:24px;height:24px}
+#bay:has(.bayHarvest) .bayTip{margin-bottom:48px}
+.bayOffice{border-color:#fff9df;background:#fff5db;color:var(--bayDeep);box-shadow:0 5px #bc8851,0 18px 45px #102f4566}
+.bayOffice:is([data-page=work],[data-page=catalog],[data-page=stock]){width:min(100%,710px)}
+.bayOffice>header{background:linear-gradient(110deg,#144355,#268587);isolation:isolate;position:relative;overflow:hidden;border-bottom:3px solid #f3cf86;flex:none}
+#bay[data-night=true] .bayOffice>header{background:linear-gradient(110deg,#162e46,#254d71)}
+.bayOffice h2,.bayBook b{display:flex;align-items:center;gap:7px}
+.bayOffice h2{color:#fffae0;text-shadow:0 2px #143944;font-size:21px;letter-spacing:.04em}
+.bayOffice h2 .ico{width:34px;height:34px}
+.bayOffice header .bayOrb{background:#fff4d2;border:2px solid #fffce6;box-shadow:0 2px #14394966}
+.bayTools{padding:10px 15px 8px;background:#fffaeb;box-shadow:0 2px 6px #94652e21;z-index:1}
+.bayTools .bayRow{margin:0 0 9px}
+.bayTools .bayBook{margin:0}
+.bayTools .bayTabs+.bayBook{margin-top:8px}
+.bayBook b{margin-right:auto}
+.bayTools .bayBook button,.baySupply button,.bayShort button{border-radius:13px;color:#195c5e;background:#d8ede1;padding:6px 11px;min-height:38px;font-weight:750}
+.bayTools .bayBook .sel,.bayOffice .bayTabs .sel,.bayRow button.main,.bayLot.available strong{color:#fffce4;background:linear-gradient(#308980,#186460);box-shadow:0 2px #11494c}
+.bayOffice .bayTabs{background:#efe5cc}
+.bayOffice .bayCard,.bayOffice .bayLot{border:1px solid #ecdbb6;background:#fffdf3;box-shadow:0 2px #dfc69b}
+.bayOffice .bayCard b,.bayOffice .bayLot b{color:var(--bayDeep)}
+.bayOffice .bayCard .bayRow button:not(.main){background:#f8eac8}
+.bayOffice .bayLot{justify-content:flex-start;text-align:center;padding:10px 7px;line-height:1.4}
+.bayOffice .bayLot img{width:100px;height:100px}
+.bayOffice .bayLot span{margin-bottom:4px}
+.bayOffice .bayLot strong{margin-top:auto;width:96%;border-radius:12px;padding:8px 3px}
+.bayOffice .bayLot.target{outline:3px solid #eda638;background:#fff3c7}
+#bay .bayOffice button:disabled{opacity:1;filter:none;background:#efe8d7;color:#756753;box-shadow:none}
+.bayOffice .bayLot:disabled img{filter:saturate(.55)}
+.bayRecipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bayRecipe{margin:0;padding:11px;display:flex;flex-direction:column;gap:7px}
+.bayRecipe>div:first-child,.bayShort,.baySupply{display:flex;align-items:center;gap:7px}
+.bayCargo{width:46px;height:46px;background:#f8edce;border-radius:15px;padding:3px;vertical-align:middle;flex:none}
+.bayRecipe small{display:block;color:#536a62;font-size:12px}
+.bayRecipe span{margin-left:auto;color:#245b5c;font-size:13px}
+.bayRecipe .bayRow{margin-top:auto}
+.bayRecipe .bayNote{margin:0}
+.bayShort{background:#ffeed9;border-radius:12px;padding:4px 5px 4px 9px;font-size:13px;flex-wrap:wrap;margin:3px 0}
+#bay .bayShort b{color:#973e20;margin-right:auto;font-size:13px}
+.bayShort button{padding:6px 8px;background:#ffda98;color:#753e16}
+.bayShort button[data-bay^=recipe]{background:#fffaf0;color:#185d61}
+.bayQueue{max-height:min(18dvh,125px);overflow:auto;margin-bottom:11px}
+.bayOffice .bayLedger{background:linear-gradient(120deg,#fff9da,#ffe2a1)}
+.bayOffice .bayLedger b{font-size:24px}
+.baySupply{margin:10px 0;font-size:14px}
+.baySupply div{flex:1}
+.baySupply progress{display:block;width:100%;height:9px;margin-top:5px;accent-color:#288779}
+.baySupply.short{color:#a33c21}
+.baySupply.short progress{accent-color:#c65836}
+@media(min-width:640px){.bayOffice .bayGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:639px){
+ .bayRecipes{grid-template-columns:minmax(0,1fr)}
+ .bayTools{padding:8px 10px}
+ .bayOffice h2{font-size:17px}
+ .bayOffice .bayBeacon{width:147px;right:4px}
+ .bayOffice .bayTabs button{font-size:13px}
+ .bayOffice .bayLot img{width:85px;height:85px}
+ .bayTools .bayBook button{padding:5px 8px;font-size:13px}
+}
+@media(max-height:510px){
+ .bayOffice>header{padding:4px 12px}
+ .bayTools{display:flex;align-items:center;gap:7px;padding:5px 9px}
+ .bayTools .bayRow,.bayTools .bayTabs+.bayBook{margin:0}
+ .bayTools .bayTabs{flex:1}
+ .bayTools .bayBook:only-child{width:100%}
+ .bayTools .bayBook button{padding:4px 6px;font-size:12px}
+}
+@media(max-height:510px) and (max-width:615px){.bayTools{display:block}.bayTools .bayRow{margin-bottom:5px}}

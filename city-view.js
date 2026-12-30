@@ -1339,8 +1339,16 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   roadCursor.position.set(x(i),.085,z(i));
   cursorPaint.color.setHex(model.roadDraft([i]).error?0xf7c675:0x9defdf)
  }
- let stroke=null;
- function cancelRoadStroke(notify=false){
+ let stroke=null,lastRoadTap=null;
+ function tapCell(e,ground){
+  const i=hit(e.clientX,e.clientY,ground);
+  const road=i>=0&&roadInput?.enabled()&&!e.altKey;
+  const twice=road&&lastRoadTap?.i===i&&lastRoadTap.type===e.pointerType&&e.timeStamp-lastRoadTap.time<=400;
+  lastRoadTap=road&&!twice?{i,type:e.pointerType,time:e.timeStamp}:null;
+  pick(i,twice)
+ }
+ function cancelRoadStroke(notify=false,keepTap=false){
+  if(!keepTap)lastRoadTap=null;
   if(!stroke)return;
   const id=stroke.pointer;
   stroke=null;touches.delete(id);clear('roadDraft');
@@ -1371,7 +1379,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   if(e.button!==0||!w)return;
   field.setPointerCapture(e.pointerId);clearTimeout(timer);
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY});
-  drag=touches.size>1;
+  drag=touches.size>1;if(drag)lastRoadTap=null;
   if(e.pointerType==='mouse'&&!e.altKey&&touches.size===1&&roadInput?.enabled()){
    const i=hit(e.clientX,e.clientY,true);
    if(i>=0){roadCursor.visible=false;stroke={pointer:e.pointerId,last:i,path:new Set([i]),begun:false}}
@@ -1381,7 +1389,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  on('pointermove',e=>{
   const p=touches.get(e.pointerId);if(!p){showRoadCursor(e);return}
   if(!drag&&Math.hypot(e.clientX-p.ox,e.clientY-p.oy)<6)return;
-  drag=true;clearTimeout(timer);
+  drag=true;lastRoadTap=null;clearTimeout(timer);
   if(stroke?.pointer===e.pointerId){
    if(!roadInput.enabled()){cancelRoadStroke();return}
    stroke.begun=true;extendRoadStroke(e);return
@@ -1406,14 +1414,15 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    const commit=e.type==='pointerup'&&stroke.begun&&roadInput.enabled();
    if(commit)extendRoadStroke(e);
    const {path,begun}=stroke;
-   cancelRoadStroke();
+   cancelRoadStroke(false,!begun&&e.type==='pointerup');
    if(commit)roadInput.finish(path);
-   else if(e.type==='pointerup'&&!begun&&roadInput.enabled())pick(hit(e.clientX,e.clientY,true));
+   else if(e.type==='pointerup'&&!begun&&roadInput.enabled())tapCell(e,true);
    else if(begun&&roadInput.enabled())roadInput.finish(null);
    return
   }
   if(!touches.delete(e.pointerId))return;
-  clearTimeout(timer);if(!photograph&&!room.active&&watch<0&&!ride&&!walker&&!drag&&e.type==='pointerup')pick(hit(e.clientX,e.clientY,editing))
+  if(e.type!=='pointerup')lastRoadTap=null;
+  clearTimeout(timer);if(!photograph&&!room.active&&watch<0&&!ride&&!walker&&!drag&&e.type==='pointerup')tapCell(e,editing)
  }
  for(const k of ['pointerup','pointercancel','lostpointercapture'])on(k,release);
  window.addEventListener('blur',()=>cancelRoadStroke(true),{signal:abort.signal});

@@ -65,6 +65,13 @@ url.searchParams.set('starbayDev','1');
   assert.equal((await state()).lots[i(17,16)],null);
   await act('place');
   assert.equal((await state()).lots[i(17,16)].id,'road');
+  const [next]=await project([[18,16]]);
+  const balance=(await state()).money;
+  await page.mouse.dblclick(...next);
+  assert.equal((await state()).lots[i(18,16)].id,'road');
+  assert.equal((await state()).money,balance-3);
+  await page.mouse.dblclick(...next);
+  assert.equal((await state()).money,balance-3);
   await act('cancel');await act('finance');await act('testTools');await act('testWeather:rain');await act('dismiss');
   const sample=()=>page.evaluate(()=>new Promise(resolve=>{
    const proto=THREE.Scene.prototype,previous=proto.onBeforeRender;

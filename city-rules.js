@@ -418,7 +418,7 @@ window.StarbayRules=(()=>{
    if(lack(u[1]))return '还差 '+lack(u[1]);
    tick();s.money-=u[0];pay(u[1]);b.lv++;if(b.id==='home')s.up++;update();return ''
   }
-  function order(g,batch=1){
+  function order(g,batch=1,preview=false){
    const r=goods[g];
    if(!r||![1,3].includes(batch))return '订单无效';
    const sites=[...m.active].filter(i=>s.lots[i]?.id===r.site);
@@ -435,7 +435,7 @@ window.StarbayRules=(()=>{
     const line=lines.filter(l=>l.n<3).sort((a,b)=>a.end-b.end)[0];if(!line)return '每座工坊可排 3 批，请先收货或增建工坊';
     line.n++;line.end+=Math.ceil(r.seconds*1000/m.ratio);pending.push({i:line.i,g,end:line.end})
    }
-   pay(needs);s.jobs.push(...pending);return ''
+   if(!preview){pay(needs);s.jobs.push(...pending)}return ''
   }
   function collect(){
    const now=clock(),ready=s.jobs.filter(j=>j.end<=now);if(!ready.length)return '暂时没有完工的订单';
@@ -468,7 +468,7 @@ window.StarbayRules=(()=>{
    const options=events.map((ev,i)=>i).filter(i=>i!==s.event&&catalog[goods[events[i][3]].site].lv<=m.level);
    s.event=options[Math.floor(Math.random()*options.length)];return ''
   }
-  return {s,get m(){return m},tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
+  return {s,get m(){return m},tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,orderError:(g,n)=>order(g,n,true),collect,sell,tax,aid,claim,exchange,busy}
  }
  // A fresh, editable reference town. Coordinates are street positions, not
  // building centres, so every stop can also be used as a walking spawn.
