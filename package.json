@@ -22,6 +22,7 @@
     "test:wilds": "node tools/test-wilds.cjs",
     "test:city-visual": "node tools/test-city-visual.cjs",
     "test:city-rooms": "node tools/test-city-rooms.cjs",
-    "test:loading": "node tools/test-loading.cjs"
+    "test:loading": "node tools/test-loading.cjs",
+    "test:city-showcase": "node tools/test-city-showcase.cjs"
   }
 }

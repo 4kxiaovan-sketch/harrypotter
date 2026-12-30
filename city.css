@@ -181,3 +181,14 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
 .bayRoomControls .bayCard{padding:4px;border:0;background:none}
 .bayInside .bayStick{bottom:min(44dvh,282px)}
 @media(max-height:520px){.bayInside .bayFoot{left:auto;right:10px;width:62%;transform:none}.bayInside .bayStick{bottom:28px}.bayRoomControls{max-height:62dvh}}
+.bayTour{display:grid;grid-template-columns:44% 1fr;gap:12px;align-items:center;margin:10px 0}
+.bayTour canvas{display:block;width:100%;border-radius:16px;cursor:pointer}
+.bayTour>div{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#bay .bayTour button{padding:6px 2px;font-size:13px;min-height:38px;border-radius:12px;background:#f5eacb}
+#bay .bayTour button.main{background:#216856;color:white}
+@media(max-width:545px){
+ .bayTour{grid-template-columns:1fr;gap:8px}
+ .bayTour canvas{width:min(55vw,28dvh);justify-self:center}
+ .bayTour>div{grid-template-columns:repeat(2,1fr)}
+ #bay .bayTour button{font-size:12px;min-height:34px}
+}

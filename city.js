@@ -3,14 +3,17 @@
  const html=()=>'<section id="bay" role="dialog" aria-label="星湾岛 · 魔法市长" tabindex="-1">'+
   '<div class="bayField" aria-label="星湾岛城市地图"></div><div class="bayHead"></div><div class="bayRail"></div>'+
   '<div class="bayStick" aria-hidden="true" hidden><i></i></div><div class="bayWeather" aria-hidden="true"></div><div class="bayBubbles"></div><div class="bayTargets"></div><canvas class="bayMini" width="88" height="88" role="img" aria-label="居民位置小地图" hidden></canvas><div class="bayTip" role="status"></div><div class="bayFoot"></div><div class="baySheet" hidden></div></section>';
- function start({S,save,sfx,close,toast,icon,courierLook,mount,testMode,showTools=false}){
+ function start({S,save,sfx,close,toast,icon,courierLook,mount,testMode,showTools=false,showcase=false}){
   const R=StarbayRules,{catalog:C,goods:G,groups,missions,events,capacity,upgrades,levels,near,x,z}=R;
   const params=new URLSearchParams(location.search),dev=testMode??(params.get('starbayDev')==='1');
   const testKey='mistbell.starbay.dev.v1';
+  const demoCity=dev&&showcase;
   let raw=S.city;
-  if(dev)try{raw=JSON.parse(localStorage.getItem(testKey))??raw}catch{}
+  if(demoCity)raw=R.referenceCity();
+  else if(dev)try{raw=JSON.parse(localStorage.getItem(testKey))??raw}catch{}
   const model=R.create(raw,Date.now,{maxLevel:dev}),s=model.s;
-  if(dev)save=()=>{try{localStorage.setItem(testKey,JSON.stringify(s))}catch{}};
+  if(demoCity)save=()=>{};
+  else if(dev)save=()=>{try{localStorage.setItem(testKey,JSON.stringify(s))}catch{}};
   else S.city=s;
   const root=document.querySelector('#bay'),$=sel=>root.querySelector(sel);
   const sheet=$('.baySheet'),head=$('.bayHead'),foot=$('.bayFoot'),rail=$('.bayRail'),tip=$('.bayTip');
@@ -126,9 +129,9 @@
   function hud(){
    root.dataset.weather=s.weather;root.dataset.night=String(s.night);root.classList.toggle('bayFestival',s.festival===s.day);
    const m=model.m,t=activeTask();
-   head.innerHTML='<div class="bayTop">'+button('exit','‹ <span>雾铃岛</span>','bayBack',false,'返回雾铃岛')+
+   head.innerHTML='<div class="bayTop">'+(demoCity?button('leaveShowcase','‹ <span>退出参观</span>','bayBack',false,'退出参观'):button('exit','‹ <span>雾铃岛</span>','bayBack',false,'返回雾铃岛'))+
     button('finance',stamp('市政金',cash())+stamp('人口',m.pop)+stamp('满意度',m.happy+'%')+stamp('魔力',m.powerNeed+'/'+m.energy)+stamp('用水',m.waterNeed+'/'+m.water),'bayValues'+(m.ratio<1?' low':''))+'</div>'+
-    '<div class="baySub">'+button('tasks','<i>'+m.level+'</i><span><small>'+(dev?'星湾岛 · 测试存档':'星湾岛 · 绵绵市长')+'</small><b>'+(t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
+    '<div class="baySub">'+button(demoCity?'cityTour':'tasks','<i>'+m.level+'</i><span><small>'+(demoCity?'潮汐港 · 示范城':dev?'星湾岛 · 测试存档':'星湾岛 · 绵绵市长')+'</small><b>'+(demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
     button('people','街坊','bayOrb bayPeople',false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div><time class="bayTime">'+clockLabel()+' · '+life.climates[s.weather]+'</time>';
    rail.innerHTML=[['zin','＋','放大'],['zout','−','缩小'],['turn','↻','旋转视角'],['center','⌖','回到市中心'],['layers',icon('map'),'切换图层'],['overview','▣','全岛总览']].map(([a,b,c])=>button(a,b,'bayOrb',false,c)).join('');
    hint()
@@ -271,12 +274,60 @@
     card('城市运行', '人口 '+m.pop+' · 历史最高 '+s.peak+' · 满意度 '+m.happy+'%<br>魔力 '+m.powerNeed+' / '+m.energy+'　供水需求 '+m.waterNeed+' / '+m.water+
      '<br>供应率 '+Math.floor(m.ratio*100)+'% · 水电不足会减少入住人口，延长新订单工期。',row(button('build:power','建星晶塔'),button('build:water','建水塔'),disconnected>=0?button('locate:'+disconnected,'查看断路处'):''))
     + card('画质 · '+['流畅','标准','高清'][view.lighting.quality],'标准开启实时阴影，高清增加环境遮蔽与灯光泛光。设置保存在此设备。',row(...['流畅','标准','高清'].map((q,i)=>button('quality:'+i,q,i===view.lighting.quality?'main':''))))
-    + (dev?card('测试存档','测试资源和进度单独保存。',row(button('testTools','测试工具'),button('exitTest','返回正式城市'))):'')+card(button('guideTap','市长指南','bayGuideTitle'),'点建筑查看、升级和转向，长按可搬迁。道路要与市政厅相连，住宅和设施至少有一边临街。红色标志代表断路或居民不满意。<br><br>绿化覆盖 3 格，噪声影响 2 格，市政服务覆盖 4 格。按横竖步数计算，同类效果取最高值。拖动地图，双指缩放、旋转，电脑可用滚轮。'))
+    + (dev?card(demoCity?'示范城 · 临时体验':'测试存档',demoCity?'退出参观后改动复原。':'测试资源和进度单独保存。',row(button('testTools','测试工具'),button('exitTest','返回正式城市'))):'')+card(button('guideTap','市长指南','bayGuideTitle'),'点建筑查看、升级和转向，长按可搬迁。道路要与市政厅相连，住宅和设施至少有一边临街。红色标志代表断路或居民不满意。<br><br>绿化覆盖 3 格，噪声影响 2 格，市政服务覆盖 4 格。按横竖步数计算，同类效果取最高值。拖动地图，双指缩放、旋转，电脑可用滚轮。'))
+  }
+  let stop=0;
+  function cityTour(index=stop){
+   if(!demoCity||!R.districts[index])return;
+   stop=+index;
+   const stops=R.districts,m=model.m,colors=['#dc8054','#a06b49','#ffbd42','#378a91','#448452','#995da7'];
+   const buttons=stops.map(([,,name],j)=>button('cityTour:'+j,(j+1)+' '+name,j===stop?'main':'')).join('');
+   modal('cityTour','潮汐港 · 全岛导览',
+    note('人口 '+m.pop+' · 满意度 '+m.happy+'% · 水电供应 '+Math.floor(m.ratio*100)+'%')+
+    '<div class="bayTour"><canvas width="432" height="432" aria-label="潮汐港分区地图"></canvas><div>'+buttons+'</div></div>'+
+    card(stops[stop][2],stops[stop][3],row(button('tourFocus','俯瞰街区','main'),button('tourWalk','步行参观')))+
+    row(button('overview','全岛总览'),button('testTools','测试工具'),button('leaveShowcase','退出参观'))+
+    note('可自由改建，退出后示范城复原。'),page==='cityTour');
+   const canvas=$('.bayTour canvas'),ctx=canvas.getContext('2d'),unit=canvas.width/R.N;
+   ctx.fillStyle='#acd493';ctx.fillRect(0,0,canvas.width,canvas.height);
+   function tile(i,color){
+    ctx.fillStyle=color;ctx.fillRect(x(i)*unit,z(i)*unit,unit,unit)
+   }
+   for(const [i,key] of Object.entries(s.terrain))tile(+i,{hill:'#70ad68',water:'#55bddd',plaza:'#f0d8ad'}[key]);
+   for(const [i,j] of m.occupied){
+    const id=s.lots[j].id;
+    tile(i,id==='road'?'#fff5d7':colors[C[id].group])
+   }
+   ctx.font='bold 21px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   stops.forEach(([a,b],j)=>{
+    const u=(a+.5)*unit,v=(b+.5)*unit;
+    ctx.beginPath();ctx.arc(u,v,17,0,Math.PI*2);ctx.fillStyle=j===stop?'#df5429':'#164c49';ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(j+1,u,v+1)
+   });
+   canvas.onclick=e=>{
+    const box=canvas.getBoundingClientRect(),a=(e.clientX-box.left)*R.N/box.width-.5,b=(e.clientY-box.top)*R.N/box.height-.5;
+    const j=stops.findIndex(([u,v])=>Math.hypot(a-u,b-v)<3);
+    if(j>=0)cityTour(j)
+   }
+  }
+  function visitStop(walk){
+   if(!demoCity)return;
+   const [a,b]=R.districts[stop],i=R.at(a,b);
+   if(walk){
+    const road=[...model.m.net].filter(j=>j!==R.hall).sort((u,v)=>R.dist(i,u)-R.dist(i,v))[0];
+    if(road==null)return toast('请先修复市政厅旁的道路');
+    // Look along the street, with the attraction on the right.
+    const heading=b===45?0:i===R.ruinGate+R.N?Math.PI:-Math.PI*.56;
+    return explore(road,heading)
+   }
+   reset();view.focus(-1);view.focus(i);view.adjust(.5,-.3)
   }
   function testTools(){
    if(!dev)return;
    modal('testTools','星湾岛测试工具',
-    card('市政金 '+cash(),'本浏览器的测试存档 · 领取后可直接试建和升级。',
+    (demoCity?card('潮汐港 · 示范城','改动仅在本次参观中有效。',row(button('cityTour','全岛导览','main'),button('leaveShowcase','退出参观'))):
+     card('潮汐港 · 全岛示范城','10 个街区、100 栋住宅和 7 项游乐设施。可自由改建，退出后复原，原存档保留。',row(button('openShowcase','参观示范城','main'))))+
+    card('市政金 '+cash(),'领取后可直接试建和升级。',
      row(button('testGrant','领取 50,000 金币和各 200 份物资','main')))+
     card('市长 Lv.'+levels.length,'所有建筑和玩法已开放。试乘可直接体验设施。',
      row(button('explore','自由探索'))+'<div class="bayRideList">'+Object.values(C).filter(d=>d.reward).map(d=>button('demo:'+d.id,'试乘 '+d.name)).join('')+'</div>')+
@@ -405,9 +456,9 @@
   function clearMove(){
    held.clear();pointer=null;axisX=axisY=0;knob.style.transform=''
   }
-  function explore(nearby){
+  function explore(nearby,heading){
    reset();
-   if(!view.enterWalk(nearby))return toast('市政厅旁需要一格空地供探索入口使用');
+   if(!view.enterWalk(nearby,heading))return toast('市政厅旁需要一格空地供探索入口使用');
    exploring=true;root.classList.add('bayExploring');explorePanel();updateExplore();hint()
   }
   function explorePanel(){
@@ -461,6 +512,9 @@
    if(n)watch((watching+n+dir)%n)
   }
   Object.assign(actions,{
+   cityTour,tourFocus:()=>visitStop(false),tourWalk:()=>visitStop(true),
+   openShowcase:()=>{if(dev&&!demoCity)mount({testMode:true,showcase:true})},
+   leaveShowcase:()=>{if(demoCity)mount({testMode:true,showTools:true})},
    guideTap,testTools,enterTest:()=>mount({testMode:true,showTools:true}),
    exitTest:()=>{if(dev)mount({testMode:false})},
    testTime:i=>{if(dev&&[480,750,1200].includes(+i)){setTime(+i);save();testTools()}},
@@ -499,7 +553,7 @@
    const b=e.target.closest('[data-bay]');if(!b)return;
    const [key,arg]=b.dataset.bay.split(':');if(key!=='guideTap')guideTaps=0;sfx('tap');actions[key]?.(arg)
   });
-  function escape(){if(train)stopTransit();else if(play.active)endRide();else if(page)dismiss();else if(exploring||watching>=0||terrainTool||tool||focus>=0||overlay)reset();else close()}
+  function escape(){if(train)stopTransit();else if(play.active)endRide();else if(page)dismiss();else if(exploring||watching>=0||terrainTool||tool||focus>=0||overlay)reset();else if(demoCity)actions.leaveShowcase();else close()}
   let n=ready();
   const interval=setInterval(()=>{
    if(closed||document.hidden)return;
@@ -563,6 +617,7 @@
    })
   }
   save();hud();dock();if(showTools)testTools();
+  if(demoCity){view.focus(R.at(23,19));view.adjust(.24,-.3)}
   let bubbleTime=0,clockCarry=0;
   const pressed=(a,b)=>Number(held.has(a)||held.has(b));
   return {frame(gl,dt,width,height,reduced){

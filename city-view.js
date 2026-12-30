@@ -707,11 +707,11 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   if(first||ride||walker){lookYaw-=angle;if(factor!==1)wide=factor<1;return}
   zoom=clamp(zoom*factor,watch<0?.135:2,watch<0?2.02:6);yaw+=angle;resize(w,h)}
  let drag=false,timer=0,walker=null;
- function enterWalk(nearby){
+ function enterWalk(nearby,heading){
   const spawn=nearby??(near(hall).find(i=>model.s.lots[i]?.id==='road')??near(hall).find(i=>!model.m.occupied.has(i))??
    model.s.lots.findIndex((b,i)=>b?.id==='road'||!model.m.occupied.has(i)));
   if(spawn<0)return false;
-  walker={x:x(spawn),z:z(spawn)};lookYaw=Math.atan2(x(spawn)-x(hall),z(spawn)-z(hall));pitch=0;
+  walker={x:x(spawn),z:z(spawn)};lookYaw=heading??Math.atan2(x(spawn)-x(hall),z(spawn)-z(hall));pitch=0;
   clearTimeout(timer);touches.clear();return true
  }
  function walkable(px,pz){

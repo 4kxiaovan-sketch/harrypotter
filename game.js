@@ -313,7 +313,7 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(file==='city-view.js'?'?v=11':'?v=10');
+  const url=file+(['city-view.js','city.js','city.css','city-rules.js'].includes(file)?'?v=12':'?v=10');
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
@@ -325,8 +325,18 @@ function loadBay(file){
 }
 function mountStarbay(options){
  open(window.startStarbay.html(),'city');
- city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜'),mount:mountStarbay,...options});
+ city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜'),mount:switchStarbay,...options});
  cleanup=()=>{city.dispose();city=null}
+}
+async function switchStarbay(options){
+ if(!options.showcase)return mountStarbay(options);
+ const trip=++crossing;ov.inert=true;
+ passage.begin('参观潮汐港','铺设示范城街道…',backToMap);
+ try{
+  passage.update(36,'布置街区和游乐设施…');await passage.paint();
+  if(trip!==crossing)return;
+  mountStarbay(options);arrival='city';passage.update(90,'迎接街坊…')
+ }catch(err){console.error(err);if(trip===crossing)missedBoat()}
 }
 function backToMap(){
  crossing++;arrival=null;passage.hide();ov.inert=false;map()

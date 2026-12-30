@@ -397,5 +397,138 @@ window.StarbayRules=(()=>{
   }
   return {s,get m(){return m},tick,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
  }
- return {N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ // A fresh, editable reference town. Coordinates are street positions, not
+ // building centres, so every stop can also be used as a walking spawn.
+ const districts=[
+  [16,16,'邮钟广场','市政厅前的东西主街连接车站和商店，留出广场供人流集散。'],
+  [10,9,'花园新村','五级住宅与小屋错落排布。公园为周围 3 格提供绿化，学校和诊所服务周围 4 格。'],
+  [25,10,'云顶学园','城堡两侧是学院和图书馆，沿林荫路南下便是商业街。'],
+  [35,10,'星潮乐园','七个项目分两条街排布，入口面向道路。点摩天轮或过山车即可乘坐。'],
+  [25,16,'月光商街','从面包房到魔药店，店铺与车站共用主街。进店可体验制作。'],
+  [25,29,'星镜湖畔','湖滨步道环绕水面，沿岸布置水源、树丛和咖啡馆。'],
+  [10,36,'风麦田园','麦田、磨坊和牧场沿路布局。打开生产页，沿小麦、面粉、面包的顺序加工。'],
+  [25,36,'星砂工坊','把矿场和工坊放在南部，避开住宅周围 2 格的噪声影响范围。'],
+  [16,45,'南帆港','贸易站和车站分布在港口大道两侧。沿路向南走到尽头可以看海。'],
+  [37,36,'沉潮遗迹','从林间小路靠近石门，跟随铭文点亮符文。']
+ ];
+ function referenceCity(now=Date.now()){
+  const lots=Array(size).fill(null),terrain={},rooms={},rides={},used=new Set();
+  let roads=0,built=0,up=0;
+  function put(a,b,id,rot=0,lv=1){
+   const i=at(a,b);
+   if(id==='road'&&lots[i]?.id==='road')return;
+   if(!inside(a,b)||!catalog[id])throw Error('示范城选址无效 '+id+' '+a+','+b);
+   for(const j of footprint(i,id,rot)){
+    if(j<0||used.has(j)||j===ruinGate)throw Error('示范城地块冲突 '+id+' '+x(j)+','+z(j));
+    used.add(j)
+   }
+   lots[i]={id,lv,rot};
+   if(id==='home'){rooms[i]=['花窗','书柜','壁炉'][built%3];built++;up+=lv-1}
+   if(id==='road')roads++;
+   if(catalog[id].reward)rides[i]={fee:5+5*(a%3),visitors:180+a*11,wear:8+a%19}
+  }
+  const east=(b,l,r)=>{for(let a=l;a<=r;a++)put(a,b,'road')};
+  const south=(a,t,b)=>{for(let j=t;j<=b;j++)put(a,j,'road')};
+  // Each frontage faces its street. Digits denote house levels, dots are open spaces.
+  function row(a,b,line,rot=0){
+   line.split(' ').forEach((token,j)=>{
+    if(token==='.')return;
+    if(/^[1-5]$/.test(token))put(a+j,b,'home',rot,+token);
+    else put(a+j,b,token,rot)
+   })
+  }
+  put(x(hall),z(hall),'hall');
+  for(const b of [5,16,31,42])east(b,5,42);
+  for(const a of [5,14,20,30,42])south(a,5,42);
+  for(const b of [9,13,20,24,28])east(b,5,20);
+  for(const b of [10,13])east(b,20,30);
+  for(const b of [10,20,24,28])east(b,30,42);
+  for(const b of [18,29])east(b,20,30);
+  east(36,5,42);east(39,14,30);south(16,42,47);east(45,11,21);
+  // West-side residential courts alternate low terraces and taller apartments.
+  row(6,4,'wind grove . spring . water grove wind');
+  put(4,8,'park',1);row(15,4,'power . wind . spring');
+  row(6,6,'1 1 2 park 2 1 1 cafe',2);
+  row(6,8,'2 school 3 4 5 park clinic 2');
+  row(6,10,'market 1 park 2 3 2 1 tram',2);
+  row(6,12,'2 watch 3 clinic 2 grove 3 1');
+  row(15,6,'grove 1 2 1 school',2);
+  row(15,8,'2 3 park 2 1');
+  row(15,10,'cafe baker pond cloth market',2);
+  row(15,12,'college library park clinic school');
+  row(6,15,'station cafe baker . clock market cloth grove');
+  row(15,15,'pond . pond clock station');
+  row(6,17,'grove baker 2 3 park 2 2 clinic',2);
+  row(15,17,'market . cafe potion park',2);
+  row(6,19,'2 3 4 school 3 tram 2 1');
+  row(15,19,'1 3 park 2 clinic');
+  row(6,21,'1 2 pond 3 hospital 2 park 1',2);
+  row(15,21,'2 school 4 3 grove',2);
+  row(6,23,'watch 2 1 park 3 2 cafe 1');
+  row(15,23,'2 3 tram park 2');
+  row(6,25,'2 park 1 3 school 2 clinic 1',2);
+  row(15,25,'hospital 2 3 2 grove',2);
+  row(6,27,'1 2 3 grove 2 1 park watch');
+  row(15,27,'1 school 2 cafe 1');
+  row(6,30,'spring . garden . tram . garden spring');
+  row(15,30,'water grove . wind spring');
+  // North campus, retail frontages and the two-sided lake promenade.
+  row(21,4,'grove . sun . clock . sun . grove');
+  row(21,6,'garden school . college park library . school garden',2);
+  row(21,9,'watch library grove pond castle pond grove college watch');
+  row(21,12,'tram cafe . cloth park potion . baker market');
+  row(21,15,'market cloth cafe baker clock potion library cafe station');
+  row(21,17,'grove . cafe . pond . market . grove',2);
+  row(21,19,'spring park . . . . . park spring',2);
+  row(21,28,'grove spring . cafe . cafe . spring grove');
+  // Leave clearance behind the large ride models and at each ticket gate.
+  for(const [a,b,id] of [[31,9,'coaster'],[35,9,'ferris'],[39,9,'airship'],
+    [31,15,'carousel'],[34,15,'broom'],[37,15,'drop'],[40,15,'lantern']])put(a,b,id);
+  row(31,4,'sun . wind . . water . . wind . sun');
+  row(31,11,'tram market . park . clock . cafe . grove watch',2);
+  row(31,17,'station baker cafe . pond . cloth potion . market park',2);
+  row(31,19,'grove . . garden . spring . garden . . grove');
+  row(31,21,'1 2 school 3 2 park 1 2 1 clinic park',2);
+  row(31,23,'2 grove 3 2 watch 4 2 hospital 3 2 tram');
+  row(31,25,'clinic 1 2 park 1 3 2 school 2 park 1',2);
+  row(31,27,'park cafe 1 2 3 grove 2 1 market 2 watch');
+  row(31,30,'grove . spring . tram . pond . spring . grove');
+  // Farms, exports, workshops, and the preserved eastern dig site.
+  row(6,32,'farm farm flour garden pasture pasture farm wind',2);
+  row(6,35,'farm flour farm farm garden pasture pasture tram');
+  row(6,37,'garden farm wind . pasture garden farm flour',2);
+  row(6,41,'wind . garden spring . market . water');
+  row(15,32,'garden cloth . pasture farm',2);
+  row(15,35,'flour farm garden cloth tram');
+  row(21,32,'grove . water . sun . water . grove',2);
+  row(21,35,'wood mill wood mill forge mine mine forge watch');
+  row(21,37,'wood mill . forge mine forge . mill wood',2);
+  row(15,38,'market cloth port . water');
+  row(21,38,'sun . wind . station . wind . sun');
+  row(21,41,'port . port . market . port . water');
+  row(15,41,'cafe station market cloth port');
+  row(11,44,'grove market port cafe clock . station market port grove watch');
+  row(31,35,'watch . . grove . . . . . grove tram');
+  row(31,41,'spring . grove . wind . . water . sun grove');
+  function groundAt(a,b,key){
+   const i=at(a,b);
+   if(!used.has(i)&&i!==ruinGate)terrain[i]=key
+  }
+  for(let b=1;b<N-1;b++)for(let a=1;a<N-1;a++){
+   const lake=((a-25)/4.21)**2+((b-23.4)/4.36)**2;
+   if(lake<.92+.12*Math.sin(a*2+b))groundAt(a,b,'water');
+   else if(lake<1.39)groundAt(a,b,'plaza');
+   if((a<4||a>43||b<4||b>43&&a>25)&&Math.sin(a*.82)+Math.cos(b*1.4)>.88)groundAt(a,b,'hill');
+   if(a>=32&&a<=40&&b>=32&&b<=40&&(a-37)**2+(b-35)**2>5&&Math.sin(a+b*2)>.41)groundAt(a,b,'hill');
+   if(a>=12&&a<=20&&b>=13&&b<=18||a>=22&&a<=28&&b>=7&&b<=9||
+      a>=31&&a<=41&&b>=6&&b<=17||a>=11&&a<=21&&b>=43&&b<=45||
+      a>=36&&a<=38&&b>=34&&b<=36)groundAt(a,b,'plaza')
+  }
+  // Keep rewards and the puzzle playable. Existing job and tax code handles the sample economy.
+  const jobs=goods.map((g,index)=>({i:lots.findIndex(b=>b?.id===g.site),g:index,end:now+(index%4)*12000}));
+  return {lots,terrain,rooms,rides,jobs,roads,built,up,money:50000,inventory:goods.map(()=>200),
+   made:goods.map(()=>50),friends:Array.from({length:8},(_,j)=>({score:3+j%6})),
+   minute:580,day:12,tax:1200,collected:3600,orders:30,quest:missions.length,last:now}
+ }
+ return {referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();
