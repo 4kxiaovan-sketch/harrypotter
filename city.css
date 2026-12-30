@@ -174,3 +174,10 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
 .bayRuin .baySheet{align-items:end;background:linear-gradient(transparent 15%,#15162a9e);backdrop-filter:none}
 .bayRuin .bayPanel{background:#222b47eb;color:#f5f3ff}
 .bayRuin .bayPanel h2,.bayRuin .bayPanel .bayNote{color:#f5f3ff}
+.bayInside .bayHead,.bayInside .bayRail,.bayInside .bayMini,.bayInside .bayWeather,.bayInside .bayTip,.bayInside .bayBubbles{display:none}
+.bayInside .bayFoot{width:min(92%,520px)}
+.bayRoomControls{display:grid;gap:5px;max-height:40dvh;overflow:auto;background:#fff7e2f2;padding:10px 15px}
+.bayRoomControls .bayNote,.bayRoomControls .bayRow,.bayRoomControls .bayCard{margin:0}
+.bayRoomControls .bayCard{padding:4px;border:0;background:none}
+.bayInside .bayStick{bottom:min(44dvh,282px)}
+@media(max-height:520px){.bayInside .bayFoot{left:auto;right:10px;width:62%;transform:none}.bayInside .bayStick{bottom:28px}.bayRoomControls{max-height:62dvh}}

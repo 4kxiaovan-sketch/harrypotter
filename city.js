@@ -142,16 +142,28 @@
    }).join('')+'</nav>'
   }
   function dismiss(){
+   if(view.room.active){
+    view.room.close();root.classList.remove('bayInside');clearMove();page='';stick.hidden=!exploring;
+    if(exploring){explorePanel();updateExplore()}else if(focus>=0)inspect(focus);else dock();
+    return
+   }
    if(page==='ruin'){root.classList.remove('bayRuin');view.ruinRoom()}
    if(page==='talk'&&!play.active)setPause(paused);
    sheet.hidden=true;sheet.replaceChildren();page=''}
   function reset(){
+   if(view.room.active){view.room.close();root.classList.remove('bayInside')}
    view.cancelRoadStroke();train=null;terrainTool='';play.stop();view.demoRide(null);root.classList.remove('bayPlaying','bayExploring');first=paused=exploring=false;nearRide=-1;
    view.leaveWalk();clearMove();stick.hidden=true;nearWalker=null;
    if(watching>=0){view.follow(-1);watching=-1}
    dismiss();tool='';focus=src=-1;overlay='';rot=0;view.mark(-1,false);dock();hint()
   }
   function modal(name,title,body,keep=false){
+   if(name==='interior'){
+    page=name;clearMove();stick.hidden=false;root.classList.add('bayInside');
+    foot.innerHTML='<section class="bayPlan bayRoomControls"><b>'+view.room.label+'</b>'+note('拖动环顾 · 摇杆或 WASD 行走 · E 出门')+body+
+     row(button('roomLamp','开关灯'),button('dismiss','出门','main'))+'</section>';
+    return
+   }
    const pos=keep?$('.bayBody')?.scrollTop||0:0;
    page=name;sheet.hidden=false;
    sheet.innerHTML='<section class="bayPanel" role="dialog" aria-label="'+title+'"><header><h2>'+title+'</h2>'+button('dismiss',icon('close'),'bayOrb',false,'关闭面板')+'</header><div class="bayBody">'+body+'</div></section>';
@@ -233,7 +245,7 @@
    const options=[];
    if(b.id==='home'&&u)options.push(button('upgrade','升级至 '+(b.lv+1)+' 级','main'));
    if(d.reward)options.push(button('ride:'+i,'游玩','main',!active),button('parkOffice','乐园经营'));
-   if(life.roomKind(i))options.push(button('interior:'+i,'进入室内','main',!active));
+   if(life.roomKind(i))options.push(button('interior:'+i,d.reward?'进入候场厅':'进入室内','main'));
    if(['tram','station'].includes(b.id))options.push(button('startStop:'+i,'搭电车','main',!active));
    if(G.some(g=>g.site===b.id))options.push(button('work','安排生产','main'));
    if(i===R.hall)options.push(button('tasks','市长任务','main'),button('finance','财政'),button('orders','居民委托'),button('life','星湾生活'));
@@ -405,6 +417,7 @@
    nearWalker=null
   }
   function updateExplore(){
+   if(view.room.active)return;
    stick.hidden=!exploring||!!page||play.active||!!train;
    if(!exploring||page||play.active||train)return;
    const target=view.walkingTarget(),a=target?.a,i=target?.lot;
@@ -419,7 +432,8 @@
    controls.hidden=!a&&i==null&&building==null&&!ruin
   }
   function buildingButton(i){
-   return button(life.roomKind(i)?'interior:'+i:'startStop:'+i,life.roomKind(i)?'进入'+C[s.lots[i].id].name:'搭电车')
+   const id=s.lots[i].id;
+   return button('interior:'+i,'进入'+C[id].name)+(['tram','station'].includes(id)?button('startStop:'+i,'搭电车','',!model.m.active.has(i)):'')
   }
   function stopTransit(){
    if(!train)return;
@@ -473,6 +487,7 @@
    send:()=>{if(apply(()=>model.exchange(true))){orders();toast('委托完成，报酬已入账')}},
    swap:()=>{if(apply(()=>model.exchange(false)))orders()},
    night:()=>{setTime(s.night?480:1200);save()},
+   roomLamp:()=>view.room.toggle(),
    quality:q=>{view.lighting.grade(+q);finance()},
    layers:()=>{overlay=overlay===''?'roads':overlay==='roads'?'mood':'';view.mark(focus,!!tool,overlay,tool?{id:tool,src,rot}:null);hint()},
    range:()=>{overlay=overlay==='zone'?'':'zone';view.mark(focus,false,overlay);hint()},
@@ -502,6 +517,11 @@
   },500);
   const keyboard=new AbortController();
   window.addEventListener('keydown',e=>{
+   if(view.room.active){
+    if(walkKeys.has(e.code)){held.add(e.code);e.preventDefault()}
+    if(e.code==='KeyE'&&!e.repeat)dismiss();
+    return
+   }
    if(exploring&&!page&&!play.active&&!train&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
     if(walkKeys.has(e.code)){held.add(e.code);e.preventDefault()}
     if(e.code==='KeyE'&&!e.repeat){
@@ -555,7 +575,7 @@
      setTime((s.minute+elapsed)%1440)
     }
    }
-   if(exploring&&!page&&!play.active&&!train)view.walk(dt,
+   if(view.room.active||exploring&&!page&&!play.active&&!train)(view.room.active?view.room.move:view.walk)(dt,
     axisX+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),
     axisY+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),pressed('ShiftLeft','ShiftRight'));
    play.pose(dt);transitFrame(dt);view.frame(gl,dt,width,height,reduced);play.projectTargets();

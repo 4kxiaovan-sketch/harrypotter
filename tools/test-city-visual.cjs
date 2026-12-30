@@ -28,10 +28,12 @@ url.searchParams.set('starbayDev','1');
    proto.onBeforeRender=function(...args){
     prev.apply(this,args);
     const water=this.getObjectByName('星湾岛 · 潮汐');
-    if(!water)return;
+    if(!water?.visible)return;
     proto.onBeforeRender=prev;
     const sun=this.children.find(m=>m.isDirectionalLight),gl=args[0];
     resolve({map:sun.castShadow?sun.shadow.mapSize.x:0,sky:this.getObjectByName('星湾岛 · 天幕').visible,
+     reflection:water.material.uniforms.reflecting.value,
+     shore:this.getObjectByName('星湾岛 · 海湾沙洲')?.geometry.attributes.position.count,
      snow:this.getObjectByName('星湾岛 · 飘雪').visible,night:water.material.uniforms.dark.value,
      wind:water.material.uniforms.clock.value,roof:this.getObjectByName('星湾岛 · Shingles')?.count,
      pbr:this.getObjectByName('星湾岛 · road').material.isMeshStandardMaterial,
@@ -49,7 +51,9 @@ url.searchParams.set('starbayDev','1');
   await act('night');await snap('night');assert.equal((await sample()).night,1);
   await act('night');await act('people');await act('explore');await snap('street');
   assert((await sample()).sky);await act('cancel');
-  await act('overview');await snap('coast');await act('center');
+  await act('overview');await snap('coast');const coast=await sample();
+  assert(coast.shore>5000);assert.equal(coast.reflection,+coast.float);
+  await act('center');
   await act('finance');
   for(const [q,map] of [[0,0],[1,1024],[2,2048]]){
    await act('quality:'+q);

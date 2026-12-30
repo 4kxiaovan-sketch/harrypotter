@@ -27,7 +27,7 @@ window.StarbayLife=(()=>{
   const funds=(n)=>{if(s.money<n){toast('市政金不足');return false}s.money-=n;return true};
   const changed=()=>{save();refresh()};
   const rides=()=>[...model.m.active].filter(i=>C[s.lots[i].id].reward);
-  const roomKind=i=>s.lots[i]?.id==='home'?'home':Object.hasOwn(recipes,s.lots[i]?.id)?s.lots[i].id:null;
+  const roomKind=i=>s.lots[i]&&s.lots[i].id!=='road'?s.lots[i].id:null;
   function board(){
    modal('life','星湾生活',
     card('第 '+s.day+' 日 · '+climates[s.weather],s.eventDay===s.day?'今天的委托已完成。':'查看天气和今日委托。',
@@ -84,19 +84,19 @@ window.StarbayLife=(()=>{
   }
   function room(i){
    const key=roomKind(i);if(!key)return;
-   interior=i;recipeKey=key;step=0;renderRoom()
+   interior=i;recipeKey=key;step=0;view.room.open(i);renderRoom()
   }
   function renderRoom(){
    if(roomKind(interior)!==recipeKey)return;
    const building=C[s.lots[interior].id].name;
    if(recipeKey==='home'){
     const style=s.rooms[interior]||rooms[0];
-    modal('interior',building,note('更换一次装饰需 8 市政金。')+
-     '<div class="bayInterior" data-decor="'+rooms.indexOf(style)+'"><span>'+style+'</span><i></i><b></b></div>'+
+    modal('interior',building,note('装饰 · 每次 8 市政金')+
      row(...rooms.map((title,i)=>button('decor:'+i,title,title===style?'main':''))))
     return
    }
    const recipe=recipes[recipeKey];
+   if(!recipe||!model.m.active.has(interior))return modal('interior',building,recipe?note('接通道路后可制作'):'');
    const completed=s.craftDay===s.day&&s.crafts.includes(recipeKey);
    modal('interior',building,card(recipe.name,completed?'今天已经完成这项活动。':recipe.clue+' 当前进度 '+step+' / 3',
     row(...[2,0,1].map(i=>button('recipe:'+i,recipe.steps[i],'',completed)))))
@@ -157,7 +157,7 @@ window.StarbayLife=(()=>{
     if(funds(8)){s.rooms[interior]=rooms[+index];changed();renderRoom()}
    },
    recipe:index=>{
-    const r=recipes[recipeKey];if(!r||roomKind(interior)!==recipeKey)return;
+    const r=recipes[recipeKey];if(!r||!model.m.active.has(interior)||roomKind(interior)!==recipeKey)return;
     if(s.craftDay===s.day&&s.crafts.includes(recipeKey))return;
     if(+index!==step){step=0;toast('顺序错了，重新开始');renderRoom();return}
     if(++step===r.steps.length){

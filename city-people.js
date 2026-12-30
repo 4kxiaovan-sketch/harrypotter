@@ -23,23 +23,53 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
  }
  const orb=(p,c,...q)=>add(p,'ball',c,...q),block=(p,c,...q)=>add(p,'box',c,...q);
  const ring=(p,c,a,h,b,r)=>add(p,'ring',c,a,h,b,r,r,r);
+ const rigs=[];
+ function joint(parent,name,x=0,y=0,z=0){
+  const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);return b
+ }
+ // A continuous pleated cape, weighted along the back, follows the articulated limbs.
+ function cape(root,body,tone){
+  const geo=new T.PlaneGeometry(.64,.59,12,8),pos=geo.attributes.position,indices=[],weights=[];
+  for(let i=0;i<pos.count;i++){
+   const f=.5-pos.getY(i)/.59,x=pos.getX(i);
+   pos.setXYZ(i,x*(.74+.36*f),.76-f*.59,-.182-.145*f+.024*Math.cos(38*x)+x*x*.45);
+   const w=Math.min(1,f*2),v=Math.max(0,f*2-1);
+   indices.push(0,1,2,0);weights.push(1-w,w-v,v,0)
+  }
+  geo.computeVertexNormals();geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
+  geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  const waist=joint(body,'腰背',0,.49,-.24),hem=joint(waist,'衣摆',0,-.19,-.055);
+  const cloth=new T.SkinnedMesh(geo,new T.MeshStandardMaterial({color:tone,side:T.DoubleSide,roughness:.91}));
+  const bones=[body,waist,hem];body.traverse(b=>{if(b.isBone&&!bones.includes(b))bones.push(b)});
+  body.add(cloth);scene.add(root);root.updateMatrixWorld(true);cloth.bind(new T.Skeleton(bones));
+  cloth.frustumCulled=false;cloth.castShadow=cloth.receiveShadow=true;rigs.push({root,cloth});
+  return (t,stride)=>{
+   waist.rotation.x=.064*Math.cos(t*3.9)+.13*Math.abs(stride);
+   hem.rotation.x=.11*Math.sin(t*4.6)+.32*Math.abs(stride);
+   hem.rotation.y=.19*stride
+  }
+ }
  function doll(id){
   const hair=[0x2b1e1a,0x8b4423,0xe2631d,0xeee2d3,0x4f2c1c,0x211f2a,0xd9d5c7][id];
   const iris=[0x30814d,0x87451c,0x367ca0,0x497bab,0x743822,0x514449,0xc23339][id];
   const student=id<3,elder=id===3,giant=id===4,prof=id===5,phantom=id===6;
   const skin=phantom?0xe5e2d6:giant?0xf2aa7e:0xffc59c,robe=elder?0x65528e:giant?0x945832:phantom?0x293338:coal;
-  const root=group(),body=group(root),head=group(body,0,1.15,0),eyes=group(head),arms=[],feet=[];
+  const root=group(),body=joint(root,"躯干"),head=joint(body,"颈部",0,1.15,0),eyes=group(head),arms=[],feet=[],knees=[],elbows=[];
   root.scale.setScalar(giant?.495:elder?.404:.436);
   add(root,'shade',0x332b21,0,.007,0,.445,1,.312);
   const gown=add(body,'robe',robe,0,.486,0,giant?.387:.316,.628,.249);
   add(body,'robe',elder?gold:giant?0x5a382b:student?wine:0x443e55,0,.188,0,giant?.393:.32,.044,.253);
   block(body,student?0x70504b:giant?boot:elder?0xb182bc:0x3a3948,0,.485,.196,.181,.484,.072);
   for(const d of [-1,1]){
-   const foot=group(body,d*.117,.293,.004);feet.push(foot);
-   orb(foot,coal,0,-.1,0,.092,.142,.09);orb(foot,boot,0,-.208,.032,.101,.084,.145);
-   const arm=group(body,d*(giant?.344:.228),.744,.026);arms.push(arm);
-   add(arm,'robe',robe,0,-.154,0,.117,.349,.117);
-   orb(arm,skin,0,-.344,.019,.075,.084,.075);
+   const foot=joint(body,"髋"+d,d*.117,.293,.004);feet.push(foot);
+   const knee=joint(foot,"膝"+d,0,-.118);knees.push(knee);
+   orb(foot,coal,0,-.1,0,.092,.142,.09);orb(knee,boot,0,-.09,.032,.101,.084,.145);
+   const arm=joint(body,"肩"+d,d*(giant?.344:.228),.744,.026);arms.push(arm);
+   add(arm,'robe',robe,0,-.082,0,.104,.184,.102);
+   const elbow=joint(arm,'肘'+d,0,-.157);elbows.push(elbow);
+   add(elbow,'robe',robe,0,-.083,0,.117,.195,.117);
+   add(elbow,'log',gold,0,-.158,0,.113,.024,.113);
+   orb(elbow,skin,0,-.187,.019,.075,.084,.075);
    block(body,elder?gold:student?wine:ink,.117*d,.48,.213,.029,.464,.017,-d*.16);
    orb(head,skin,d*.393,-.035,0,.085,.103,.059)
   }
@@ -120,10 +150,10 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   }
   if(giant){
    block(body,boot,0,.441,.247,.55,.091,.061);block(body,gold,0,.441,.286,.147,.119,.032);
-   const light=group(arms[1],0,-.509,.102);ring(light,boot,0,.103,0,.09);
+   const light=group(elbows[1],0,-.352,.102);ring(light,boot,0,.103,0,.09);
    block(light,'#ffe67c',0,0,0,.172,.196,.154);
    for(const d of [-1,1]){block(light,boot,d*.083,0,.076,.022,.216,.022);add(light,'log',boot,0,d*.106,0,.135,.032,.134)}
-   const umbrella=group(arms[0],-.083,-.37,.039);
+   const umbrella=group(elbows[0],-.083,-.213,.039);
    ring(umbrella,0xe58289,0,.027,0,.072);add(umbrella,'pine',0xff879c,0,-.157,0,.091,.38,.093,pi)
   }
   if(prof){
@@ -140,7 +170,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   }
   const hand=id===1?1:0;
   if(!giant){
-   const wand=group(arms[hand],0,-.37,.047);wand.rotation.x=1.72;wand.rotation.z=hand?-.393:.393;
+   const wand=group(elbows[hand],0,-.213,.047);wand.rotation.x=1.72;wand.rotation.z=hand?-.393:.393;
    add(wand,'log',phantom?0xf0d797:boot,0,.162,0,.022,.417,.022);
    orb(wand,phantom?'#85ff98':'#ffdf77',0,.379,0,.04)
   }
@@ -153,7 +183,15 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    const a=2*pi*j/9;
    orb(canopy,0xffdf99,.75*Math.sin(a),-.075,.75*Math.cos(a),.026)
   }
-  function pose(t,moving,stop,follow,chat){
+  const swing=cape(root,body,cloth);
+  const book=group(elbows[1],0,-.208,.083);
+  block(book,0x965443,0,0,.05,.29,.066,.26);block(book,white,0,.04,.05,.27,.03,.24);
+  const cheeks=group(head);
+  for(const d of [-1,1])orb(cheeks,0xff8e79,d*.238,-.12,.321,.097,.043,.024);
+  function pose(t,moving,stop,follow,chat,activity){
+   const reading=stop&&!chat&&['school','college','library'].includes(activity);
+   const eating=stop&&!chat&&['baker','cafe','market'].includes(activity);
+   book.scale.setScalar(reading?1:0);cheeks.scale.setScalar(chat?1:0);
    const rainy=model.s.weather==='rain',beat=Math.sin(t*3.2);
    canopy.scale.setScalar(rainy?1:0);
    canopy.rotation.z=.072+.031*beat;
@@ -167,13 +205,19 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
    eyes.scale.y=(t+id*.74)%4.73<.112?.062:1;
    head.rotation.x+=chat?.095*Math.sin(t*7):rainy?.12:0;
    head.rotation.y+=stop&&!chat?.24*Math.sin(t*1.2):0;
+   swing(t,walk);
+   if(reading)head.rotation.x=.25+.07*beat;
+   if(eating)mouth.scale.y=1.45+.77*Math.sin(t*6);
    gown.rotation.x=walk*.075;
    gown.rotation.z=-body.rotation.z*.64;
    for(let k=0;k<2;k++){
     const d=k?1:-1;
+    knees[k].rotation.x=.74*Math.max(0,d*walk);
+    elbows[k].rotation.x=reading?-.92:eating&&k===1?-1.02-.52*beat:chat?-.42-.3*beat:-.17-.11*Math.abs(walk);
     feet[k].rotation.x=walk*d*.676;
     feet[k].position.y=.293+.082*Math.max(0,walk*d);
     arms[k].rotation.x=rainy&&k===1?-1.16:chat&&k===hand?-1.15-.40*Math.sin(t*8):-.48-walk*d*.28-(k===hand&&!giant?(stop?1.5+.21*Math.sin(t*7):.85):0);
+    if(reading||eating)arms[k].rotation.x=-.87;
     arms[k].rotation.z=d*(.285+(stop&&k===hand?.39:0))
    }
   }
@@ -294,7 +338,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   }else{
    pos.x+=(dx-pos.x)*Math.min(1,dt*16);pos.z+=(dz-pos.z)*Math.min(1,dt*16)
   }
-  a.root.rotation.y=a.face;a.pose(time+a.id,moving,!moving,watch)
+  a.root.rotation.y=a.face;a.pose(time+a.id,moving,!moving,watch,false,a.goal?.id)
  }
  function frame(dt,watch,yaw,reduced,hideSelf=false,paused=false,walker=null){
   if(network!==model.m.net)reset();
@@ -327,7 +371,8 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
     covered ||= Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<.49&&Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw))<1.32
    }
    a.root.scale.setScalar(covered?0:a.scale*(target?1:.69));
-   if(a.root===courier)a.root.visible=!covered;
+   a.root.visible=!covered;
+   if(a.root===courier)continue;
    else a.root.updateMatrixWorld(true)
   }
   for(const {mesh,list} of meshes){
@@ -343,6 +388,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
  }
  reset();
  return {actors,frame,greet,lead,dispose(){
+  for(const {root,cloth} of rigs){scene.remove(root);cloth.geometry.dispose();cloth.material.dispose();cloth.skeleton.dispose()}
   if(courier){scene.remove(courier);courierShadow.dispose()}
   for(const {mesh} of meshes){scene.remove(mesh);mesh.dispose()}
   matte.dispose();bright.dispose();for(const k of ['robe','ring','head'])shapesLocal[k].dispose()

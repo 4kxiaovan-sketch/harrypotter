@@ -52,8 +52,74 @@ window.createBayLighting=function(scene,sun,sky,model){
    }`
  }));
  skyDome.name='星湾岛 · 天幕';scene.add(skyDome);
+ // A polar coastline outside the buildable square. The water samples the same
+ // radius table as the beach mesh so breaking waves follow each inlet.
+ const count=1024,radii=new Uint8Array(count),points=[],indices=[],colors=[],rocks=[];
+ const shoreColors=[0x9ecf67,0x99c65d,0xc1d978,0xf7df9e,0xe9bd80,0x89cab7],brush=new T.Color();
+ for(let i=0;i<count;i++){
+  const a=i/count*2*Math.PI,dx=Math.cos(a),dz=Math.sin(a);
+  const grid=N*.5/Math.max(Math.abs(dx),Math.abs(dz));
+  const cove=2.5+1.57*Math.sin(5*a)+1.06*Math.cos(9*a)+.66*Math.sin(19*a)+.29*Math.cos(43*a);
+  const wide=Math.max(grid+.94,29.8+1.47*Math.sin(a*3))+Math.max(.05,cove);
+  const dock=Math.abs(mid+dx*grid-StarbayRules.x(StarbayRules.hall));
+  const r=dz>.7?T.MathUtils.lerp(grid+1.05,wide,T.MathUtils.smoothstep(dock,.65,4)):wide;
+  radii[i]=Math.round((r-N/2)*12);
+  const limit=N/2+radii[i]/12,span=limit-grid;
+  const bump=Math.max(0,span-2)*(.055+.046*Math.cos(16*a));
+  const layers=[[grid-.23,-.032],[grid+.12,.007],[grid+.38*span,.024+bump],
+   [grid+.58*span,.006],[limit,-.144],[limit+.65,-.43]];
+  layers.forEach(([radius,y],j)=>{
+   points.push(dx*radius,y,dz*radius);
+   brush.setHex(shoreColors[j]).multiplyScalar(1+.042*Math.sin(47*a));
+   colors.push(brush.r,brush.g,brush.b);
+   if(j){
+    const u=i*6+j,v=((i+1)%count)*6+j;
+    indices.push(u-1,v-1,u,u,v-1,v)
+   }
+  });
+  const hash=Math.abs(Math.sin(i*47.33)*742.25)%1;
+  if(hash<.23&&Math.sin(18*a)>.08&&span>2.3){
+   const offset=limit+.86*Math.sin(i*1.45);
+   rocks.push([dx*offset,dz*offset,.18+.29*Math.sin(i*81)**2])
+  }
+  if(hash>.58+.24*Math.sin(13*a)&&span>2.1){
+   const f=.08+.36*(Math.abs(Math.sin(i*17.41)*11)%1),r=grid+f*span;
+   rocks.push([dx*r,dz*r,-.74,bump*(f<.38?f/.38:(.58-f)/.2)])
+  }
+ }
+ const coastGeo=new T.BufferGeometry();
+ coastGeo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ coastGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ coastGeo.setIndex(indices);coastGeo.computeVertexNormals();
+ const beach=new T.Mesh(coastGeo,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}));
+ beach.name='星湾岛 · 海湾沙洲';beach.position.set(mid,0,mid);beach.receiveShadow=true;scene.add(beach);
+ const shoreData=new Uint8Array(count*4);
+ radii.forEach((r,i)=>shoreData.set([r,0,0,255],i*4));
+ const coastMap=new T.DataTexture(shoreData,count,1);
+ coastMap.wrapS=T.RepeatWrapping;coastMap.minFilter=coastMap.magFilter=T.LinearFilter;coastMap.needsUpdate=true;
+ const reflection={value:null},reflectVP={value:new T.Matrix4()},reflecting={value:0};
+ let mirrorMap;
+ const mirrorEye=new T.PerspectiveCamera(),mirrorMapCam=new T.OrthographicCamera();
+ const shorePlane=[new T.Plane(new T.Vector3(0,1,0),.14)],forward=new T.Vector3();
+ function reflect(gl,cam){
+  const mc=cam.isPerspectiveCamera?mirrorEye:mirrorMapCam;
+  mc.copy(cam,false);mc.position.y=-.294-cam.position.y;
+  cam.getWorldDirection(forward);forward.y*=-1;
+  mc.up.set(0,1,0).applyQuaternion(cam.quaternion);mc.up.y*=-1;
+  mc.lookAt(forward.add(mc.position));mc.updateMatrixWorld();
+  reflectVP.value.multiplyMatrices(mc.projectionMatrix,mc.matrixWorldInverse);
+  if(!mirrorMap)mirrorMap=new T.WebGLRenderTarget(512,512);
+  const saved=gl.clippingPlanes,bg=scene.background;
+  try{
+   gl.clippingPlanes=shorePlane;sea.visible=false;skyDome.position.copy(mc.position);
+   scene.background=air.value;gl.setRenderTarget(mirrorMap);gl.render(scene,mc);
+   reflection.value=mirrorMap.texture;reflecting.value=1
+  }finally{
+   gl.clippingPlanes=saved;sea.visible=true;skyDome.position.copy(cam.position);scene.background=bg
+  }
+ }
  const sea=new T.Mesh(new T.PlaneGeometry(180,180,160,160).rotateX(-Math.PI/2),new T.ShaderMaterial({
-  uniforms:{...common,halfWidth:{value:N/2}},
+  uniforms:{...common,coastMap:{value:coastMap},reflection,reflectVP,reflecting,halfWidth:{value:N/2}},
   vertexShader:uniforms+`varying vec3 world;
    void main(){
     vec3 p=position;
@@ -61,10 +127,11 @@ window.createBayLighting=function(scene,sun,sky,model){
     world=(modelMatrix*vec4(p,1.)).xyz;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
    }`,
-  fragmentShader:uniforms+`uniform float halfWidth;varying vec3 world;
+  fragmentShader:uniforms+`uniform float halfWidth,reflecting; uniform sampler2D coastMap,reflection; uniform mat4 reflectVP; varying vec3 world;
    void main(){
-    vec2 p=world.xz;vec2 coast=abs(p-vec2(halfWidth-.5));
-    float d=max(coast.x,coast.y)-halfWidth-.89;
+    vec2 p=world.xz;vec2 coast=p-vec2(halfWidth-.5);
+    float radius=texture2D(coastMap,vec2(atan(coast.y,coast.x)/6.2831853+.5/1024.,.5)).r*21.25;
+    float d=length(coast)-halfWidth-radius;
     float a=sin(dot(p,vec2(3.,5.))+clock*1.6), b=sin(p.x*7.-p.y*3.+clock*2.+a);
     float detail=1.-smoothstep(.025,.17,length(fwidth(p)));
     float c=sin(p.y*20.+a*3.+clock*2.5+b)*detail;
@@ -73,6 +140,12 @@ window.createBayLighting=function(scene,sun,sky,model){
     float fresnel=pow(1.-max(dot(n,v),0.),4.);
     vec3 col=mix(vec3(.095,.79,.68),vec3(.011,.24,.48),smoothstep(0.,5.,d+.21*b));
     col=mix(col,air,.12+.76*fresnel);
+    if(reflecting>.5){
+     vec4 projected=reflectVP*vec4(world,1.);
+     vec2 uv=projected.xy/projected.w*.5+.5+n.xz*.056;
+     float border=smoothstep(0.,.055,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+     col=mix(col,texture2D(reflection,uv).rgb,border*(.19+.56*fresnel));
+    }
     float foam=1.-smoothstep(.015,.096,abs(d-.19-.145*sin(clock*1.7+a*.38)-.058*b));
     col+=vec3(.72,.93,.87)*(foam*.72+.16*smoothstep(.92,1.,c));
     col*=1.-.74*dark-.21*wet;
@@ -122,10 +195,13 @@ window.createBayLighting=function(scene,sun,sky,model){
  // Depth-aware contact shading and a bright-pass glow, evaluated in linear HDR.
  const pass=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
  const post=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-  uniforms:{colorTex:{value:null},depthTex:{value:null},pixel:{value:new T.Vector2()},clip:{value:new T.Vector3()}},
+  uniforms:{lightDepth:{value:null},sunVP:{value:new T.Matrix4()},worldVP:{value:new T.Matrix4()},haze:{value:0},colorTex:{value:null},depthTex:{value:null},pixel:{value:new T.Vector2()},clip:{value:new T.Vector3()}},
   depthTest:false,depthWrite:false,
   vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D colorTex,depthTex; uniform vec2 pixel; uniform vec3 clip; varying vec2 st;
+  fragmentShader:`uniform sampler2D colorTex,depthTex,lightDepth;
+   uniform mat4 sunVP,worldVP;uniform float haze;
+   #include <packing>
+    uniform vec2 pixel; uniform vec3 clip; varying vec2 st;
    float depth(vec2 p){
     float z=texture2D(depthTex,p).r;
     return clip.z>.5?clip.x*clip.y/(clip.y-z*(clip.y-clip.x)):mix(clip.x,clip.y,z);
@@ -141,6 +217,23 @@ window.createBayLighting=function(scene,sun,sky,model){
      glow+=max(texture2D(colorTex,st+offset*(2.+float(i)*1.24)).rgb-.91,0.);
     }
     col=col*(1.-ao*.048)+glow*.063;
+    // March through the sun shadow map. Buildings interrupt the air column.
+    if(haze>0.){
+     vec4 nearRay=worldVP*vec4(st*2.-1.,-1.,1.);
+     vec4 farRay=worldVP*vec4(st*2.-1.,texture2D(depthTex,st).r*2.-1.,1.);
+     vec3 start=nearRay.xyz/nearRay.w,delta=farRay.xyz/farRay.w-start;
+     float len=min(length(delta),12.);
+     float scatter=0.;
+     for(int j=0;j<12;j++){
+      vec3 pos=start+normalize(delta)*len*(float(j)+.5)/12.;
+      vec4 light=sunVP*vec4(pos,1.);
+      if(all(greaterThan(light.xyz,vec3(0.)))&&all(lessThan(light.xyz,vec3(1.)))){
+       float z=unpackRGBAToDepth(texture2D(lightDepth,light.xy));
+       scatter+=step(light.z,z+.00005)*exp(-max(0.,pos.y)*.38);
+      }
+     }
+     col+=vec3(1.,.82,.53)*scatter*(len/12.)*haze;
+    }
     gl_FragColor=vec4(col*(1.05-.20*dot(st-.5,st-.5)),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -197,6 +290,7 @@ window.createBayLighting=function(scene,sun,sky,model){
   try{
    gl.shadowMap.needsUpdate=sun.castShadow&&(dirty||(!reduced&&age>(quality===2?.085:.25)));
    if(gl.shadowMap.needsUpdate){dirty=false;age=0}
+   reflecting.value=0;
    if(quality<2||!gl.capabilities.isWebGL2||!gl.extensions.has('EXT_color_buffer_float'))return gl.render(scene,cam);
    gl.getDrawingBufferSize(size);
    const w=size.x,h=size.y,u=post.material.uniforms;
@@ -205,15 +299,24 @@ window.createBayLighting=function(scene,sun,sky,model){
     u.colorTex.value=target.texture;u.depthTex.value=target.depthTexture
    }
    target.setSize(w,h);u.pixel.value.set(1/w,1/h);u.clip.value.set(cam.near,cam.far,+street);
+   const shoreDistance=mid-Math.max(Math.abs(x-mid),Math.abs(z-mid));
+   if(!inside&&shoreDistance<(street?11:radius+1)){
+    const update=gl.shadowMap.needsUpdate;
+    gl.shadowMap.needsUpdate=false;reflect(gl,cam);gl.shadowMap.needsUpdate=update
+   }
    gl.setRenderTarget(target);gl.render(scene,cam);gl.setRenderTarget(prev);
+   u.haze.value=street&&!inside&&!night&&!rain&&sun.shadow.map?(weather==='fog'?.024:.004+.012*golden.value):0;
+   u.lightDepth.value=sun.shadow.map?.texture||null;
+   u.sunVP.value.copy(sun.shadow.matrix);u.worldVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);
    gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=night?1.14:.90;
    gl.render(pass,ortho)
   }finally{
    gl.setRenderTarget(prev);gl.toneMapping=tone;gl.toneMappingExposure=exposure;gl.shadowMap.needsUpdate=refresh
   }
  }
- return {render,surface,grade,get quality(){return quality},invalidate(rebuild=true){dirty=true;if(rebuild)streetLights()},dispose(){
-  for(const o of [skyDome,sea,post]){o.geometry.dispose();o.material.dispose()}
+ return {rocks,render,surface,grade,get quality(){return quality},invalidate(rebuild=true){dirty=true;if(rebuild)streetLights()},dispose(){
+  coastMap.dispose();mirrorMap?.dispose();
+  for(const o of [skyDome,sea,beach,post]){o.geometry.dispose();o.material.dispose()}
   target?.dispose();sun.shadow.dispose()
  }}
 };

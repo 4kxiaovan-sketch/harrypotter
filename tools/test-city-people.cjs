@@ -22,6 +22,11 @@ function simulate(frames){
  }
 }
 assert.equal(actors.length,7);
+for(const actor of actors){
+ const cloth=actor.root.getObjectByProperty('isSkinnedMesh',true);
+ assert(cloth.skeleton.bones.length>=12);
+ assert.equal(cloth.geometry.attributes.skinWeight.count,cloth.geometry.attributes.position.count)
+}
 const lot=R.legacyLot;
 simulate(220);assert.equal(moved.size,7);
 assert.equal(model.build(lot(214),'road'),'');assert.equal(model.build(lot(234),'home'),'');
