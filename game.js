@@ -313,7 +313,8 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  if(css){el.rel='stylesheet';el.href=file+'?v=10'}else el.src=file+'?v=10';
+  const url=file+(file==='city-view.js'?'?v=11':'?v=10');
+  if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
   el.onload=()=>{settle();resolve()};
@@ -375,7 +376,14 @@ function map(){
  if(S.journey.finished===7)menu+=b(icon('book')+'访客 · 斯内普',()=>goto('斯内普'),'shortcut');
  if(S.journey.intro===7)menu=b(icon('map')+' 星湾岛 · 魔法市长 '+icon('arrow'),sailCity,'btn primary','id="sailCity" style="grid-column:1/-1;width:100%;font-size:14px;padding:7px;white-space:nowrap"')+menu;
  panel('雾铃岛地图','<div class="mapart">'+mapSketch+marks+'</div><div class="row places">'+menu+'</div><p class="note">'+(journey.mapNote()||'点地图上的地名或下方地点，绵绵就会沿路过去。')+'</p>','map-panel');
- $('.mapSketch').after(prepareMap())
+ $('.mapSketch').after(prepareMap());
+ // On a fast mobile connection use time spent choosing a destination. Reuse
+ // in-flight requests; failed downloads can still be retried by sailCity.
+ const net=navigator.connection;
+ if($('#sailCity')&&!window.startStarbay&&!bayAssets.size&&matchMedia('(pointer: coarse)').matches&&
+    !net?.saveData&&(!net?.effectiveType||net.effectiveType==='4g')){
+  for(const file of cityFiles)loadBay(file).catch(()=>{})
+ }
 }
 function room(showFigures=false){
  panel('我的小屋','<div id="roomMount"></div>','room-panel');
@@ -538,10 +546,9 @@ window.islandReadingDesk=journey.reading;
 window.islandStars=journey.starsPage;
 async function startWithModels(){
  try{
-  await passage.styles();if(passage.failed)return;
   passage.update(62,'整理居民和房屋模型…');
-  await window.loadIslandModels?.();
-  passage.update(79,'布置雾铃岛和邮局…');await passage.paint();
+  await Promise.all([passage.styles(),window.loadIslandModels?.()]);if(passage.failed)return;
+  passage.update(79,'布置雾铃岛和邮局…');
   boot();passage.update(93,'绘制第一幅岛景…')
  }catch(e){console.error(e);passage.fail('小岛未能载入，请检查 WebGL 和硬件加速。')}
 }

@@ -7,13 +7,24 @@
   if(!window.DecompressionStream)return null;
   if(!window.mistbellPack)await new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='assets/model-pack.js?v=4';script.onload=resolve;script.onerror=reject;
+   script.src='assets/model-pack.js?v=5';script.onload=resolve;script.onerror=reject;
    document.head.append(script)
   });
-  const {models,payload}=window.mistbellPack;
+  const {models,payload,delta16}=window.mistbellPack;
   delete window.mistbellPack;
-  const bytes=Uint8Array.from(atob(payload),c=>c.charCodeAt(0));
+  let bytes;
+  if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(payload);
+  else{
+   const raw=atob(payload);bytes=new Uint8Array(raw.length);
+   for(let j=0;j<raw.length;j++)bytes[j]=raw.charCodeAt(j)
+  }
   const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  // Each array occupies its own aligned range in the decompressed buffer.
+  function restore(array,stride){
+   if(delta16)for(let j=stride;j<array.length;j++)array[j]+=array[j-stride];
+   return array
+  }
+  const palette=Float32Array.from({length:256},(_,v)=>(v/255)**2);
   const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
   const statics=paint.clone();
   const sources={},clips={};
@@ -23,10 +34,13 @@
     if(mesh){
      const [pos,norm,color,idx]=mesh,g=new T.BufferGeometry();
      g.name=key+'/'+id;
-     g.setAttribute('position',new T.BufferAttribute(Float32Array.from(new Int16Array(data,...pos),v=>v/4096),3));
+     const coords=restore(new Int16Array(data,...pos),3),xyz=new Float32Array(coords.length);
+     const packed=new Uint8Array(data,...color),rgb=new Float32Array(packed.length);
+     for(let j=0;j<coords.length;j++){xyz[j]=coords[j]/4096;rgb[j]=palette[packed[j]]}
+     g.setAttribute('position',new T.BufferAttribute(xyz,3));
      g.setAttribute('normal',new T.BufferAttribute(new Int8Array(data,...norm),3,true));
-     g.setAttribute('color',new T.BufferAttribute(Float32Array.from(new Uint8Array(data,...color),v=>(v/255)**2),3));
-     g.setIndex(new T.BufferAttribute(new Uint16Array(data,...idx),1));
+     g.setAttribute('color',new T.BufferAttribute(rgb,3));
+     g.setIndex(new T.BufferAttribute(restore(new Uint16Array(data,...idx),1),1));
      o=new T.Mesh(g,tracks?paint:statics);
      o.castShadow=o.receiveShadow=!tracks
     }else o=new T.Group();

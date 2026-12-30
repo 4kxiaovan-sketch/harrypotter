@@ -49,17 +49,20 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  }
  shapes.grass.setAttribute('position',new T.Float32BufferAttribute(blades,3));shapes.grass.computeVertexNormals();
  finishes.grass.side=T.DoubleSide;
- for(const [key,[verts,faces]] of Object.entries(StarbayStreets)){
-  const pos=[],colors=[],col=new T.Color();
-  for(let i=0;i<faces.length;i+=4){
+ // Decode each Blender facade once, when a real building or a catalogue preview needs it.
+ function streetShape(key){
+  const [verts,faces]=StarbayStreets[key],col=new T.Color();
+  const pos=new Float32Array(faces.length/4*9),colors=new Float32Array(pos.length);
+  for(let i=0,out=0;i<faces.length;i+=4){
    col.setHex(faces[i+3]);
    for(let j=0;j<3;j++){
     const n=faces[i+j]*3;
-    pos.push(verts[n]*.0001,verts[n+1]*.0001,verts[n+2]*.0001);colors.push(col.r,col.g,col.b)
+    pos[out]=verts[n]*.0001;pos[out+1]=verts[n+1]*.0001;pos[out+2]=verts[n+2]*.0001;
+    col.toArray(colors,out);out+=3
    }
   }
   const g=shapes[key]=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(colors,3));g.computeVertexNormals();
   if(!finishes[key])finishes[key]=painted
  }
  if(window.islandModels){
@@ -163,6 +166,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   batch={};
   function upload(key,entries){
    const shape=key.replace('!','');
+   if(!shapes[shape]&&Object.hasOwn(StarbayStreets,shape))streetShape(shape);
    const finish=finishes[shape]||(imported[shape]?painted:key==='shade'?shadeMat:key.endsWith('!')?lit:material);
    const mesh=new T.InstancedMesh(imported[shape]||shapes[shape],finish,entries.length);
    const solid=name==='town'&&finish!==shadeMat&&finish!==lit;

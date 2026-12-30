@@ -115,8 +115,9 @@ window.createWardrobe=function({guard,S,b,panel,sfx,mail,save,sync,goto,toast,ro
   for(const id of Object.keys(sources))loadSheet(id,'low')
  }
  window.addEventListener('online',()=>{for(const id of Object.keys(sources))if(document.querySelector('.tailorArt.'+id))loadSheet(id)});
- // Let the world and HUD paint before loading any optional cards.
- setTimeout(()=>window.requestIdleCallback?requestIdleCallback(warm,{timeout:2200}):warm(),2200);
+ // On mobile the first closet interaction starts these optional downloads.
+ // Avoid decoding three large sheets during startup or an island crossing.
+ if(!matchMedia('(pointer: coarse), (max-width: 760px)').matches)setTimeout(()=>window.requestIdleCallback?requestIdleCallback(warm,{timeout:2200}):warm(),2200);
  closet.addEventListener('pointerdown',warm,{passive:true});
 const full={
  residents:[[10,0,500,486],[518,0,500,486],[1025,0,501,486],[6,493,503,500],[499,493,502,500],[998,493,506,500]],
