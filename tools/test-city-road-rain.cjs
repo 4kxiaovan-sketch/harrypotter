@@ -15,7 +15,7 @@ url.searchParams.set('starbayDev','1');
    localStorage.setItem(official,JSON.stringify({version:1,journey:{intro:7},position:[-.53,2.23],sound:false}));
    const lots=Array(2304).fill(null),put=(x,z,id)=>{lots[z*48+x]={id,lv:1,rot:0}};
    put(16,15,'hall');put(16,16,'road');put(15,16,'road');put(14,17,'home');
-   localStorage.setItem(test,JSON.stringify({lots,money:300}));
+   localStorage.setItem(test,JSON.stringify({lots,money:300,terrain:{[17*48+16]:'water'}}));
   });
   await page.goto(url.href);await page.locator('#boot').waitFor({state:'hidden'});
   await page.locator('#navmap').click();await page.locator('#sailCity').click();
@@ -26,7 +26,7 @@ url.searchParams.set('starbayDev','1');
    const proto=THREE.Scene.prototype,previous=proto.onBeforeRender;
    proto.onBeforeRender=function(...args){
     const camera=args[2];
-    if(camera.isOrthographicCamera){
+    if(camera.isOrthographicCamera&&this.getObjectByName('星湾岛 · 潮汐')?.visible){
      proto.onBeforeRender=previous;
      resolve(points.map(([x,z])=>{
       const p=new THREE.Vector3(x,0,z).project(camera);
@@ -47,10 +47,12 @@ url.searchParams.set('starbayDev','1');
   const [a,b]=await project([[16,16],[16,18]]);
   await page.mouse.move(...a);await page.mouse.down();await page.mouse.move(...b);
   assert.match(await page.locator('.bayRoadInfo').innerText(),/松开鼠标铺设 2 格/);
+  assert.match(await page.locator('.bayRoadInfo').innerText(),/含 1 格桥/);
   assert.equal((await state()).money,300);
   await page.mouse.up();
   assert.equal((await state()).money,294);
   assert.equal((await state()).lots[i(16,17)].id,'road');
+  assert.equal((await state()).terrain[i(16,17)],'water');
   assert.equal((await state()).lots[i(16,18)].id,'road');
   await draw([14,16],[14,18]);
   assert.equal((await state()).money,294);

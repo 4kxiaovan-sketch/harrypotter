@@ -21,7 +21,7 @@ window.createBayRoom=function(model,outdoors,lighting){
  function capture(gl){
   const site=model.s.lots[lot],a=(site.rot||0)*Math.PI/2,dx=Math.sin(a),dz=Math.cos(a);
   const x=StarbayRules.x(lot),z=StarbayRules.z(lot);
-  outside.position.set(x+dx*.51,.69,z+dz*.51);outside.lookAt(x+dx*5,.32,z+dz*5);
+  outside.position.set(x+dx*.51,.236,z+dz*.51);outside.lookAt(x+dx*5,.32,z+dz*5);
   const old=gl.getRenderTarget(),background=outdoors.background,dome=outdoors.getObjectByName('星湾岛 · 天幕');
   const visible=dome.visible,origin=dome.position.clone();
   try{

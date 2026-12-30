@@ -281,7 +281,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   const phase=routine(model.s.minute);
   const matches=({home:v=>v.id==='home',breakfast:v=>['baker','market','cafe'].includes(v.id),
    lunch:v=>['cafe','baker','market'].includes(v.id),work:v=>cast[a.id][2].includes(v.id),
-   leisure:v=>catalog[v.id].reward||catalog[v.id].group===4})[phase];
+   leisure:v=>catalog[v.id].reward||catalog[v.id].group===4||catalog[v.id].population&&!model.s.lots[v.i].end})[phase];
   const scheduled=dests.filter(matches),target=scheduled.length?scheduled:dests;
   const home=visits.filter(v=>v.id==='home');
   const assignedHome=home.length?home[a.id%home.length]:null;
@@ -338,6 +338,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   }else{
    pos.x+=(dx-pos.x)*Math.min(1,dt*16);pos.z+=(dz-pos.z)*Math.min(1,dt*16)
   }
+  pos.y=.048+StarbayRules.streetRise(model.s,pos.x,pos.z);
   a.root.rotation.y=a.face;a.pose(time+a.id,moving,!moving,watch,false,a.goal?.id)
  }
  function frame(dt,watch,yaw,reduced,hideSelf=false,paused=false,walker=null){
@@ -370,7 +371,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
     const dx=pos.x-target.x,dz=pos.z-target.z;
     covered ||= Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<.49&&Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw))<1.32
    }
-   a.root.scale.setScalar(covered?0:a.scale*(target?1:.69));
+   a.root.scale.setScalar(covered?0:a.scale*(eye?.265:target?.46:.53));
    a.root.visible=!covered;
    if(a.root===courier)continue;
    else a.root.updateMatrixWorld(true)

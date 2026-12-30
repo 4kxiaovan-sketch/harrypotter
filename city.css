@@ -192,3 +192,67 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
  .bayTour>div{grid-template-columns:repeat(2,1fr)}
  #bay .bayTour button{font-size:12px;min-height:34px}
 }
+#bay.bayPhoto > :not(.bayField):not(.bayCamera){display:none!important}
+.bayCamera{position:absolute;bottom:var(--bb);left:50%;transform:translateX(-50%);background:var(--bWarm);padding:6px 10px;border-radius:22px;box-shadow:0 3px 14px #1a303944;width:min(352px,96%);z-index:6}
+.bayCamera .bayRow{flex-wrap:nowrap;margin:0;justify-content:center}
+#bay .bayCamera button{padding:8px 11px;white-space:nowrap}
+
+.bayBook,.bayMuseum header,.bayPicker,.baySettings{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bayBook{margin:9px 0;font-size:14px}
+.bayBook button,.bayMuseum button,.bayPicker select{background:var(--bMint);color:#fff8de;min-height:40px;min-width:40px;border:0;border-radius:16px;padding:6px 12px;font:inherit;font-weight:750;cursor:pointer}
+#bay.bayMuseum>:not(.baySheet){display:none!important}
+.bayMuseum .baySheet{display:grid;grid-template-rows:auto 1fr auto;place-items:stretch center;background:none;backdrop-filter:none;touch-action:none}
+.bayMuseum header{width:min(100%,900px);color:#23574f;display:grid;grid-template-columns:1fr auto 1fr;font-size:19px}
+.bayMuseum header button{justify-self:start;font-size:14px}
+.bayMuseum header button:last-child{justify-self:end;font-size:22px;padding:0}
+.bayStage{position:relative;width:100%;cursor:grab;touch-action:none;user-select:none;color:#386b60;text-align:center}
+.bayStage:active{cursor:grabbing}
+.bayStage small{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:100%;padding:3px 10px;background:#e5f5ebed;border-radius:14px;font-size:12px;pointer-events:none}
+.bayMuseum .night header{color:#ecf1d7}
+.bayExhibit{background:var(--bWarm);border:2px solid #fffefa;border-radius:24px;box-shadow:var(--bShade);padding:12px 16px;width:min(100%,540px);min-width:0}
+.bayPicker{justify-content:center}
+.bayPicker select{text-align:center;max-width:68%;font-size:18px}
+.bayPicker button{font-size:24px;padding:0}
+.baySettings button{background:#efdfbb;color:#614325;flex:1;padding:4px;white-space:nowrap}
+.bayExhibit p{font-size:14px;margin:9px 0;text-align:center}
+@media(max-width:520px){
+ .bayMuseum header{font-size:16px}
+ .bayExhibit{padding:9px}
+ .baySettings{gap:3px}
+ .baySettings button{font-size:13px;min-width:0}
+ .bayExhibit p{font-size:13px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .bayMuseum .baySheet{grid-template-columns:1fr min(40%,320px);grid-template-rows:auto 1fr}
+ .bayMuseum header{grid-column:1/-1}
+ .bayExhibit{align-self:center;padding:10px}
+ .baySettings{flex-wrap:wrap}
+ .baySettings button{min-width:22%;font-size:13px}
+ .bayPicker select{font-size:14px}
+}
+.bayMaterials{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.bayMaterials span{padding:5px 9px;background:#dfebce;border-radius:9px;color:#275849;font-size:13px}
+.bayMaterials .short{background:#ffe0cf;color:#983e28}
+.bayLot.bayWonder{background:linear-gradient(#dcecea,#fffbea 58%);gap:2px}
+.bayLot.bayWonder img{width:108px;height:108px;margin:-8px 0}
+.bayLot.bayWonder span{font-size:12px;text-align:center}
+.bayProgress{font-weight:bold;color:#276c60}
+
+@media(max-width:650px){
+ .bayValues span{min-width:0;flex:1}
+ .bayValues span:nth-last-child(-n+2){flex:1.55}
+ .bayValues b{font-size:clamp(10px,2.85vw,14px);white-space:normal;line-height:1.12}
+ .bayValues span:first-child b{overflow-wrap:anywhere}
+}
+@media(max-width:365px){
+ .bayBack span{display:none}
+ .bayBack{min-width:36px;justify-content:center}
+}
+.bayConversation .bayPanel{width:min(610px,100%)}
+.bayConversation .postHead{justify-content:flex-start}
+.bayConversation .postFriend .bayCard{background:#f8ebc9;border:1px solid #e8cd99;padding:12px 15px;margin:16px 0 0;border-radius:16px}
+.bayConversation .postFriend .bayRow{border:0;padding:0;margin-top:8px}
+.bayConversation .postFriend .bayNote{color:#76512b}
+.baySpeech{background:var(--paper);box-shadow:0 2px 0 #b6844d,0 4px 9px #37251b40;font:700 13px/1.4 var(--label-type);border-color:#fff9e3}
+.baySpeech:after{border-top-color:#fff5db}
+#bay:has(.bayConversation) .bayFoot{visibility:hidden}

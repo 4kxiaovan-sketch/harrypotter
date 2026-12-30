@@ -81,9 +81,24 @@ const closeB=(fn=close)=>b(icon('close'),fn,'xbtn','aria-label="关闭"');
 function panel(title,html,variant='',back=null){
  open('<section class="panel '+variant+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'" tabindex="-1"><header>'+(back?b(icon('arrow'),back,'xbtn back','aria-label="返回"'):'')+'<h2>'+title+'</h2>'+closeB()+'</header><div class="content">'+html+'</div></section>','sheet');
 }
+// A shared letterhead keeps story and street conversations in the same visual family.
+function letterhead(who,portrait,caption,closeButton){
+ return '<header class="postHead"><span class="postPortrait">'+portrait+'</span>'+
+  '<div class="postIdentity"><h2>'+esc(who)+'</h2>'+(caption?'<div class="eyebrow">'+caption+'</div>':'')+'</div>'+
+  '<span class="postMark" aria-hidden="true">'+icon('mail')+'</span>'+closeButton+'</header>'
+}
 function talk(who,body,choices='',overline='',sideButtons=''){
  const i=names.indexOf(who);
- open('<section class="talkbox" role="dialog" aria-modal="true" aria-label="'+esc(who)+'的对话" tabindex="-1" style="--villager:'+(hues[i]||'#367767')+'"><div class="nametag">'+face(who)+'<b>'+who+'</b></div>'+closeB()+'<div class="speech">'+(overline?'<div class="eyebrow">'+overline+'</div>':'')+'<div class="lines">'+body+'</div></div><div class="choices">'+choices+'</div>'+(sideButtons?'<div class="hints">'+sideButtons+'</div>':'')+'</section>','talk')
+ open('<section class="talkbox postDialogue" role="dialog" aria-modal="true" aria-label="'+esc(who)+'的对话" tabindex="-1" style="--villager:'+(hues[i]||'#367767')+'">'+
+  letterhead(who,face(who),overline,closeB())+
+  '<div class="postBody"><div class="speech"><div class="lines">'+body+'</div></div>'+
+  '<div class="choices">'+choices+'</div>'+(sideButtons?'<div class="hints">'+sideButtons+'</div>':'')+'</div></section>','talk');
+ const answers=ov.querySelectorAll('.choices .answer');
+ answers.forEach((el,n)=>{
+  el.setAttribute('aria-keyshortcuts',String(n+1));
+  el.insertAdjacentHTML('afterbegin','<span class="replyKey" aria-hidden="true">'+(n+1)+'</span>')
+ });
+ if([...answers].some(el=>el.textContent.length>9))ov.querySelector('.choices').classList.add('longReplies')
 }
 const cont=(label,fn)=>b(label+icon('arrow'),fn,'btn primary');
 function toggleSound(){S.sound=!S.sound;sync();sfx();save();toast(S.sound?'岛上音效已打开':'已关音效，仍可点英文听读')}
@@ -243,7 +258,7 @@ function ask(c,q,p){
  const choices=q.options.map((v,i)=>b(esc(v),()=>choose(v),'btn answer','data-option="'+i+'"')).join('');
  const help=()=>{p.helped=true;save();if(!q.word)return clue(c,()=>ask(c,q,p));
  const w=V[q.word];talk(who,'<b class="story-title">'+w.word+' · '+w.meaning+'</b>'+labelled(w.starter)+'<br>'+esc(q.hint),speakB(w.word)+cont('再试一次',()=>ask(c,q,p)),'小提示')};
- const side=(english?speakB(english):'')+b(q.word?'看看词义':'回看故事',help,'text-btn')+(p.tried>=2?b('请伙伴示范',()=>choose(q.answer,true),'text-btn'):'');
+ const side=(english?speakB(english):'')+b(icon('book')+(q.word?'看看词义':'回看故事'),help,'text-btn')+(p.tried>=2?b(icon('star')+'请伙伴示范',()=>choose(q.answer,true),'text-btn'):'');
  const replay=q.id==='M6-5'&&S.events['M3-5']?'<div class="nudge">'+esc(S.events['M3-5'].effect)+'</div>':'';
  const hint=p.tried?'<div class="nudge">'+esc(q.hint)+'</div>':'';
  talk(who,replay+labelled(q.prompt)+hint,choices,c.name+'　·　'+(q.freeChoice?'随你挑选':q.stage),side)
@@ -308,12 +323,12 @@ const mapSketch='<svg class="mapSketch" viewBox="0 0 450 300" aria-hidden="true"
  [[100,87],[333,87],[95,219],[360,219],[225,165],[225,255]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><path d="M-20-6V-32H20V-6" fill="#fff0ce"/><path d="M-28-29L0-50 28-29Z" fill="'+['#b55e44','#4978a0','#d29228','#327763','#b95138','#675760'][i]+'"/></g>').join('')+'</svg>';
 // No city requests on initial island load. Concurrent taps share one download.
 let city=null,crossing=0;
-const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-view.js','city-play.js','city-life.js','city.js'];
+const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city.js'];
 const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(['city-view.js','city.js','city.css','city-rules.js'].includes(file)?'?v=12':'?v=10');
+  const url=file+(['city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=17':'?v=11');
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
@@ -325,7 +340,7 @@ function loadBay(file){
 }
 function mountStarbay(options){
  open(window.startStarbay.html(),'city');
- city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜'),mount:switchStarbay,...options});
+ city=window.startStarbay({S,save,sfx,close,toast,icon,letterhead,courierLook:wardrobe.modelLook('咕噜'),mount:switchStarbay,...options});
  cleanup=()=>{city.dispose();city=null}
 }
 async function switchStarbay(options){
@@ -523,6 +538,12 @@ window.addEventListener('keydown',e=>{
  e.stopImmediatePropagation()
 },true);
 document.addEventListener('keydown',e=>{
+ if(mode==='talk'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat){
+  const answers=ov.querySelectorAll('.choices .answer');
+  const next=ov.querySelector('.choices .primary:only-child');
+  const choice=/^[1-9]$/.test(e.key)?answers[+e.key-1]:e.key==='Enter'&&e.target.matches('.talkbox')?next:null;
+  if(choice){e.preventDefault();choice.click();return}
+ }
  if(mode==='city'){if(e.key==='Escape'){e.preventDefault();city?.escape()}return}
  if(mode==='duel'){if(e.key==='Escape'){e.preventDefault();guard.escape()}return}
  if(e.key==='Escape'&&!mode&&wilds.active()){wilds.dismiss();return}

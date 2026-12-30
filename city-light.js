@@ -44,6 +44,14 @@ window.createBayLighting=function(scene,sun,sky,model){
     float cover=smoothstep(.47-.25*wet,.69-.12*wet,density)*smoothstep(.02,.17,v.y);
     vec3 cloud=mix(vec3(.84,.9,1.),vec3(.054,.083,.15),dark)*(1.25-.59*wet-.32*density);
     col=mix(col,cloud+golden*vec3(.35,.09,0.),cover);
+    // Layered island silhouettes wrap the horizon at every heading.
+    for(int i=0;i<3;i++){
+     float j=float(i);
+     vec2 bearing=normalize(v.xz+vec2(.00001));
+     float ridge=noiseField(bearing*5.+j*13.)*.103+noiseField(bearing*16.+j)*.058+noiseField(bearing*55.)*.017-.026*j;
+     vec3 rock=mix(vec3(.103,.194,.264),vec3(.017,.038,.073),dark);
+     col=mix(col,mix(air,rock,.33+.186*j),1.-smoothstep(ridge-.006,ridge+.003,v.y));
+    }
     vec2 uv=v.xz/max(v.y,.02)*90.;
     float star=fract(sin(dot(floor(uv),vec2(34.2,121.7)))*4358.7);
     col+=dark*(1.-cover)*(1.-wet)*step(.98,star)*(1.-smoothstep(.02,.14,length(fract(uv)-.5)))*smoothstep(.1,.6,v.y);
@@ -97,6 +105,73 @@ window.createBayLighting=function(scene,sun,sky,model){
  radii.forEach((r,i)=>shoreData.set([r,0,0,255],i*4));
  const coastMap=new T.DataTexture(shoreData,count,1);
  coastMap.wrapS=T.RepeatWrapping;coastMap.minFilter=coastMap.magFilter=T.LinearFilter;coastMap.needsUpdate=true;
+ // Sample the logical map at quarter-tile intervals. One shared water plane
+ // intersects the lowered beds, so a lake needs no second reflection pass.
+ const segments=4*N,stride=segments+1;
+ // Seamless, mipmapped material channels. No image downloads; filter away
+ // pore-size detail before it can shimmer in the overhead camera.
+ function fibres(){
+  const n=128,data=new Uint8Array(n*n*4);
+  let seed=13;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  const layers=[4,8,16,32,64].map(k=>{
+   const values=Float32Array.from({length:k*k},random);
+   const v=(x,y)=>values[(x%k)+(y%k)*k];
+   return (x,y)=>{
+    const a=x*k/n,b=y*k/n,i=Math.floor(a),j=Math.floor(b),u=a-i,w=b-j;
+    return (v(i,j)*(1-u)+v(i+1,j)*u)*(1-w)+(v(i,j+1)*(1-u)+v(i+1,j+1)*u)*w
+   }
+  });
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const [a,b,c,d,e]=layers.map(f=>f(x,y));
+   const cloud=a*.34+b*.29+c*.21+d*.11+e*.05;
+   const wood=.5+.5*Math.cos(y/n*2*Math.PI*17+cloud*16);
+   data.set([255*cloud,255*(.4*e+.3*d+.3*random()),255*wood,255],(y*n+x)*4)
+  }
+  const tex=new T.DataTexture(data,n,n);
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.generateMipmaps=true;
+  tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.needsUpdate=true;
+  return tex
+ }
+ const fibreMap={value:fibres()},seasonTint={value:new T.Color()};
+ const fieldGeo=new T.PlaneGeometry(N,N,segments,segments).rotateX(-Math.PI/2);
+ fieldGeo.translate(mid,0,mid);
+ const fieldColor=new T.BufferAttribute(new Float32Array(stride*stride*3),3);
+ fieldGeo.setAttribute('color',fieldColor);
+ const ground=new T.Mesh(fieldGeo,surface('ground'));
+ ground.name='星湾岛 · 连续地形';ground.receiveShadow=true;scene.add(ground);
+ const depthMap=new T.DataTexture(new Uint8Array(stride*stride*4),stride,stride);
+ depthMap.magFilter=depthMap.minFilter=T.LinearFilter;
+ let basins=[],lastTerrain;
+ function sculpt(){
+  const {terrain}=model.s,heights=fieldGeo.attributes.position;
+  seasonTint.value.setHex([0xfff9e4,0xd8ffdc,0xffbc7d,0xd7e4fa][model.s.season]);
+  const signature=JSON.stringify(terrain);
+  if(signature===lastTerrain)return;
+  lastTerrain=signature;
+  const cells=new Float32Array(N*N);
+  basins=[];
+  for(const [key,kind] of Object.entries(terrain)){
+   if(kind==='water'){cells[key]=-1;basins.push(+key)}
+   if(kind==='hill')cells[key]=1
+  }
+  const read=(a,b)=>cells[Math.max(0,Math.min(N-1,b))*N+Math.max(0,Math.min(N-1,a))];
+  const smooth=t=>t*t*(3-2*t);
+  for(let k=0;k<heights.count;k++){
+   const x=heights.getX(k),z=heights.getZ(k),a=Math.floor(x),b=Math.floor(z);
+   const u=smooth(x-a),v=smooth(z-b);
+   const f=(read(a,b)*(1-u)+read(a+1,b)*u)*(1-v)+(read(a,b+1)*(1-u)+read(a+1,b+1)*u)*v;
+   const grain=Math.sin(4*x+z)*Math.cos(5*z-x)+.46*Math.sin(x*13+z*7);
+   const h=.012+f*(f<0?.354+.074*grain:.34+.045*grain+.07*Math.sin(x*1.3+z));
+   heights.setY(k,h);
+   const base=h<-.095?0x796958:h<-.02?0xb49f75:h>.22?0x7d9851:0x91b964;
+   brush.setHex(base).multiplyScalar(1+.078*grain+.11*Math.sin(x*.9+z*.63));
+   fieldColor.setXYZ(k,brush.r,brush.g,brush.b);
+   depthMap.image.data[k*4]=Math.max(0,Math.min(255,Math.round(-h*620)))
+  }
+  depthMap.needsUpdate=fieldColor.needsUpdate=heights.needsUpdate=true;
+  fieldGeo.computeVertexNormals();fieldGeo.computeBoundingSphere()
+ }
  const reflection={value:null},reflectVP={value:new T.Matrix4()},reflecting={value:0};
  let mirrorMap;
  const mirrorEye=new T.PerspectiveCamera(),mirrorMapCam=new T.OrthographicCamera();
@@ -119,7 +194,7 @@ window.createBayLighting=function(scene,sun,sky,model){
   }
  }
  const sea=new T.Mesh(new T.PlaneGeometry(180,180,160,160).rotateX(-Math.PI/2),new T.ShaderMaterial({
-  uniforms:{...common,coastMap:{value:coastMap},reflection,reflectVP,reflecting,halfWidth:{value:N/2}},
+  uniforms:{...common,depthMap:{value:depthMap},coastMap:{value:coastMap},reflection,reflectVP,reflecting,halfWidth:{value:N/2}},
   vertexShader:uniforms+`varying vec3 world;
    void main(){
     vec3 p=position;
@@ -127,7 +202,7 @@ window.createBayLighting=function(scene,sun,sky,model){
     world=(modelMatrix*vec4(p,1.)).xyz;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
    }`,
-  fragmentShader:uniforms+`uniform float halfWidth,reflecting; uniform sampler2D coastMap,reflection; uniform mat4 reflectVP; varying vec3 world;
+  fragmentShader:uniforms+`uniform float halfWidth,reflecting; uniform sampler2D coastMap,reflection,depthMap; uniform mat4 reflectVP; varying vec3 world;
    void main(){
     vec2 p=world.xz;vec2 coast=p-vec2(halfWidth-.5);
     float radius=texture2D(coastMap,vec2(atan(coast.y,coast.x)/6.2831853+.5/1024.,.5)).r*21.25;
@@ -135,20 +210,30 @@ window.createBayLighting=function(scene,sun,sky,model){
     float a=sin(dot(p,vec2(3.,5.))+clock*1.6), b=sin(p.x*7.-p.y*3.+clock*2.+a);
     float detail=1.-smoothstep(.025,.17,length(fwidth(p)));
     float c=sin(p.y*20.+a*3.+clock*2.5+b)*detail;
-    vec3 n=normalize(vec3(.12*a+.055*c,1.,.11*b+.08*c));
+    float ripples=sin(p.x*38.+p.y*64.+clock*4.+a*3.)*sin(p.x*42.-p.y*32.+clock*3.);
+    vec3 n=normalize(vec3(.063*a+.048*c,1.,.07*b+.041*c+detail*(.038+.095*wet)*ripples));
     vec3 v=isOrthographic?vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):normalize(cameraPosition-world);
     float fresnel=pow(1.-max(dot(n,v),0.),4.);
     vec3 col=mix(vec3(.095,.79,.68),vec3(.011,.24,.48),smoothstep(0.,5.,d+.21*b));
+    bool inland=max(abs(coast.x),abs(coast.y))<halfWidth;
+    if(inland){
+     float bed=texture2D(depthMap,coast/(halfWidth*2.+.25)+.5).r;
+     d=bed-.34;
+     col=mix(vec3(.16,.53,.43),vec3(.018,.175,.22),smoothstep(.0,.47,d+.05*b));
+     col+=vec3(.19,.29,.28)*detail*smoothstep(.83,1.,ripples)*(.29+.36*wet);
+     col+=vec3(.52,.65,.57)*(1.-smoothstep(.018,.084,abs(d-.023*a)));
+    }
     col=mix(col,air,.12+.76*fresnel);
     if(reflecting>.5){
      vec4 projected=reflectVP*vec4(world,1.);
      vec2 uv=projected.xy/projected.w*.5+.5+n.xz*.056;
      float border=smoothstep(0.,.055,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
-     col=mix(col,texture2D(reflection,uv).rgb,border*(.19+.56*fresnel));
+     col=mix(col,texture2D(reflection,uv).rgb,border*(.32+.47*fresnel));
     }
-    float foam=1.-smoothstep(.015,.096,abs(d-.19-.145*sin(clock*1.7+a*.38)-.058*b));
-    col+=vec3(.72,.93,.87)*(foam*.72+.16*smoothstep(.92,1.,c));
-    col*=1.-.74*dark-.21*wet;
+    float foam=inland?0.:1.-smoothstep(.015,.096,abs(d-.19-.145*sin(clock*1.7+a*.38)-.058*b));
+    col+=vec3(.72,.93,.87)*(foam*.72+(inland?.034:.14)*smoothstep(.95,1.,c)*(.52+.48*ripples));
+    col*=1.-.66*dark-.21*wet;
+    col=mix(col,col*vec3(.53,.76,1.5),dark);
     col+=vec3(1.,.93,.72)*pow(max(0.,dot(reflect(-v,n),direction)),85.)*(1.-wet)*1.8;
     col=mix(col,air,smoothstep(29.,78.,distance(world.xz,cameraPosition.xz))*float(!isOrthographic));
     gl_FragColor=vec4(col,1.);
@@ -158,36 +243,58 @@ window.createBayLighting=function(scene,sun,sky,model){
  sea.position.set(mid,-.147,mid);sea.name='星湾岛 · 潮汐';scene.add(sea);
  // Tile stone in world coordinates to keep the paving continuous around corners.
  function surface(kind){
-  const m=new T.MeshStandardMaterial({roughness:.83,vertexColors:kind==='paint'||kind==='leaf',metalness:0});
+  const m=new T.MeshStandardMaterial({roughness:.83,vertexColors:['paint','leaf','ground'].includes(kind),metalness:0});
   m.customProgramCacheKey=()=>kind;
   m.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{clock,wet,frost});
+   Object.assign(s.uniforms,{clock,wet,frost,fibreMap,seasonTint});
    s.vertexShader='varying vec3 bayPos;uniform float clock;\n'+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
+    #ifdef USE_INSTANCING
     bayPos=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+    #else
+    bayPos=(modelMatrix*vec4(position,1.)).xyz;
+    #endif
     ${['leaf','grass'].includes(kind)?'transformed.x+=sin(clock*2.+bayPos.z*4.+bayPos.x)*max(0.,position.y)*.069;':''}`);
-   s.fragmentShader='varying vec3 bayPos;uniform float wet,frost,clock;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   s.fragmentShader='varying vec3 bayPos;uniform float wet,frost,clock;uniform sampler2D fibreMap;uniform vec3 seasonTint;\n'+s.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     vec2 p=bayPos.xz;
-    float grain=sin(42.*p.x+3.*sin(p.y*18.))*sin(55.*p.y+p.x*6.);
+    vec2 surfaceUV=p+bayPos.y*vec2(.37,1.);
+    vec3 fibre=texture2D(fibreMap,surfaceUV*1.37).rgb;
+    float grain=fibre.g-.5;
     grain*=1.-smoothstep(.01,.08,length(fwidth(p)));
     float cloudShade=sin(p.x*.61+clock*.105+sin(p.y*.57))*sin(p.y*.53+clock*.077);
     diffuseColor.rgb*=1.-.095*smoothstep(.24,.94,cloudShade);
     ${kind==='road'?`
-     vec2 uv=p*vec2(5.,8.);
+     vec2 uv=p*vec2(5.,7.)+(fibre.rg-.5)*vec2(.14,.075);
      uv.x+=mod(floor(uv.y),2.)*.5;
      vec2 edge=abs(fract(uv)-.5);
-     float seam=smoothstep(.42,.49,max(edge.x,edge.y));
+     float seam=smoothstep(.43,.5,max(edge.x,edge.y)+.065*min(edge.x,edge.y));
+     seam=mix(seam,.13,smoothstep(.08,.26,length(fwidth(p))));
      float tile=fract(sin(dot(floor(uv),vec2(13.13,3.01)))*431.3);
-     diffuseColor.rgb*=.89+.22*tile-.28*seam+.055*grain;
-    `:kind==='lawn'?`
-     float variation=sin(p.x*3.+sin(p.y*4.))*sin(2.*p.y);
-     diffuseColor.rgb*=vec3(.81,.96,1.)*(.94+.084*variation+.018*grain);
-    `:'diffuseColor.rgb*=1.+grain*.023;'}
+     diffuseColor.rgb*=.79+.26*tile-.39*seam+.26*grain+.35*(fibre.r-.5);
+    `:kind==='ground'?`
+     vec2 patchUV=p*.28;
+     float variation=texture2D(fibreMap,patchUV).r;
+     diffuseColor.rgb*=seasonTint*(.98+.56*(fibre.r-.5)+.36*grain);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.225,.117),smoothstep(.57,.88,variation+.19*grain)*.58);
+    `:kind==='leaf'||kind==='grass'?`
+     diffuseColor.rgb*=seasonTint*(.84+.45*grain+.38*(fibre.r-.5));
+    `:`
+     float timber=step(diffuseColor.b*1.9,diffuseColor.r)*step(diffuseColor.g*1.4,diffuseColor.r);
+     diffuseColor.rgb*=.96+grain*.21+(fibre.r-.5)*.37+timber*(fibre.b-.5)*.17;
+    `}
     diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.18*wet),vec3(.91,.95,1.),frost*max(0.,dot(normalize(vNormal),viewMatrix[1].xyz)));
+   `).replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    // Perturb in view space using the same relief as the paving joints.
+    float relief=${kind==='road'?'.003*(fibre.r+grain*.32)-.006*seam':'.0014*(fibre.r+grain*.35)'};
+    vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
+    vec3 rx=cross(sy,normal),ry=cross(normal,sx);
+    float det=dot(sx,rx);
+    normal=normalize(normal-sign(det)*(dFdx(relief)*rx+dFdy(relief)*ry)/max(abs(det),.000005));
    `).replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor,${kind==='road'?'.16+seam*.38':'.47'},wet);
+    roughnessFactor=mix(roughnessFactor+.16*(fibre.r-.5),${kind==='road'?'.16+seam*.38':'.47'},wet);
    `);
   };
   return m
@@ -255,7 +362,7 @@ window.createBayLighting=function(scene,sun,sky,model){
   const street=cam.isPerspectiveCamera;
   if(!reduced)clock.value+=dt;
   wet.value=T.MathUtils.damp(wet.value,rain?1:0,rain?3:.28,dt);
-  frost.value=snow?.73:0;
+  frost.value=snow?.79:model.s.season===3?.57:0;
   dark.value=night?1:0;
   const phase=T.MathUtils.clamp((minute-390)/750,0,1),height=Math.sin(phase*Math.PI);
   golden.value=night||rain?0:1-T.MathUtils.smoothstep(height,.08,.7);
@@ -284,8 +391,8 @@ window.createBayLighting=function(scene,sun,sky,model){
   sun.color.setHex(night?0xadc4ff:0xfff1da).lerp(tint.setHex(0xffae68),golden.value*.84);
   sky.color.setHex(night?0x8eacff:rain?0xc1d6ec:0xfff8ee);
   sky.groundColor.setHex(night?0x716aaa:0xe3d6c0);
-  sun.intensity=night?.64:rain?.68:3.05;
-  sky.intensity=night?.86:rain?2.44:2.05;
+  sun.intensity=night?.72:rain?.68:2.68;
+  sky.intensity=night?.81:rain?2.1:1.63;
   const prev=gl.getRenderTarget(),tone=gl.toneMapping,exposure=gl.toneMappingExposure,refresh=gl.shadowMap.needsUpdate;
   try{
    gl.shadowMap.needsUpdate=sun.castShadow&&(dirty||(!reduced&&age>(quality===2?.085:.25)));
@@ -300,7 +407,8 @@ window.createBayLighting=function(scene,sun,sky,model){
    }
    target.setSize(w,h);u.pixel.value.set(1/w,1/h);u.clip.value.set(cam.near,cam.far,+street);
    const shoreDistance=mid-Math.max(Math.abs(x-mid),Math.abs(z-mid));
-   if(!inside&&shoreDistance<(street?11:radius+1)){
+   const nearLake=basins.some(i=>Math.abs(i%N-x)<(street?13:radius)&&Math.abs(Math.floor(i/N)-z)<(street?13:radius));
+   if(!inside&&(nearLake||shoreDistance<(street?11:radius+1))){
     const update=gl.shadowMap.needsUpdate;
     gl.shadowMap.needsUpdate=false;reflect(gl,cam);gl.shadowMap.needsUpdate=update
    }
@@ -314,9 +422,9 @@ window.createBayLighting=function(scene,sun,sky,model){
    gl.setRenderTarget(prev);gl.toneMapping=tone;gl.toneMappingExposure=exposure;gl.shadowMap.needsUpdate=refresh
   }
  }
- return {rocks,render,surface,grade,get quality(){return quality},invalidate(rebuild=true){dirty=true;if(rebuild)streetLights()},dispose(){
-  coastMap.dispose();mirrorMap?.dispose();
-  for(const o of [skyDome,sea,beach,post]){o.geometry.dispose();o.material.dispose()}
+ return {sculpt,rocks,render,surface,grade,get quality(){return quality},invalidate(rebuild=true){dirty=true;if(rebuild)streetLights()},dispose(){
+  fibreMap.value.dispose();depthMap.dispose();coastMap.dispose();mirrorMap?.dispose();
+  for(const o of [ground,skyDome,sea,beach,post]){o.geometry.dispose();o.material.dispose()}
   target?.dispose();sun.shadow.dispose()
  }}
 };

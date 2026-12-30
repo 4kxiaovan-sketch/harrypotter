@@ -93,3 +93,8 @@ html:not(.ward-residents) .tailorArt.residents:after,html:not(.ward-keepsakes) .
 .tailorInspect svg{position:absolute;left:5%;top:3%;width:27px;height:27px;padding:5px;border-radius:50%;background:#fffdf0dc;stroke:#6c4927;stroke-width:2.3;stroke-linecap:round;fill:none}
 .tailorZoom{display:grid;place-items:center;border-radius:24px;background:radial-gradient(ellipse at 50% 95%,#d7c795 0 10%,transparent 11%),linear-gradient(135deg,#fdf5dd,#e9ecce);touch-action:pan-y}
 .tailorZoom img{width:100%;max-height:min(63dvh,510px);object-fit:contain;filter:drop-shadow(0 5px 4px #6e4b2a30);pointer-events:none}
+
+.tailorStory{background:var(--paper);border:1px solid #dcbb84}
+.tailorStory .questVoice{color:#275f54;font:800 21px/1.4 var(--story-type);gap:13px}
+.questVoice .face{box-shadow:0 0 0 2px #fff7df,0 0 0 3px #b68448}
+.tailorStory p{font-size:17px;line-height:1.65}

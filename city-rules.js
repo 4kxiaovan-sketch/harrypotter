@@ -13,6 +13,30 @@ window.StarbayRules=(()=>{
  const valid=i=>Number.isInteger(i)&&i>=0&&i<size;
  const near=i=>[i-N,i+N,x(i)?i-1:-1,x(i)<N-1?i+1:-1].filter(valid);
  const dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(z(i)-z(j));
+ // A straight span begins and ends at the edges of its wet road cells.
+ // Intersections and bends stay level so each approach can meet the deck.
+ function bridgeProfile(s,i){
+  const wet=j=>s.terrain[j]==='water'&&s.lots[j]?.id==='road';
+  if(!wet(i))return null;
+  const axis=j=>{
+   if(!wet(j))return 0;
+   const ns=near(j).filter(n=>s.lots[n]?.id==='road'||n===hall);
+   return ns.length===2&&ns[0]+ns[1]===2*j?Math.abs(ns[0]-j):0
+  };
+  const step=axis(i);
+  if(!step)return null;
+  let lo=i,hi=i;
+  while(axis(lo-step)===step)lo-=step;
+  while(axis(hi+step)===step)hi+=step;
+  const length=(hi-lo)/step+1,peak=Math.min(.39,length*.063);
+  return {across:step===1,rise:t=>peak*Math.sin(Math.PI*((i-lo)/step+.5+t)/length)}
+ }
+ function streetRise(s,a,b){
+  const col=Math.round(a),row=Math.round(b);
+  if(!inside(col,row))return 0;
+  const profile=bridgeProfile(s,at(col,row));
+  return profile?profile.rise(profile.across?a-col:b-row):0
+ }
  function roadLine(start,end){
   if(!valid(start)||!valid(end))return [];
   let col=x(start),row=z(start),stepsX=0,stepsZ=0;
@@ -24,9 +48,9 @@ window.StarbayRules=(()=>{
   }
   return path
  }
- const levels=[0,50,100,160,240,340,480,650,850,1100],capacity=[0,10,30,60,120,250];
+ const levels=[0,50,100,160,240,340,480,650,850,1100,1500,2000,2500,3000,4000],capacity=[0,10,30,60,120,250];
  const testPier=[-6,14];
- const groups=['基础','生产','商业','市政','景观','游乐'];
+ const groups=['基础','生产','商业','市政','景观','游乐','奇观'];
  const catalog={};
  function add(id,name,en,group,price,lv,style,color,stats={}){
   catalog[id]={id,name,en,group,price,lv,style,color,...stats}
@@ -73,6 +97,33 @@ window.StarbayRules=(()=>{
  add('drop','星落跳楼机','Starfall Tower',5,360,3,'drop',0x7b61b1,{footprint:[2,2],green:16,reward:55});
  add('carousel','月鹿旋转木马','Moon Deer Carousel',5,220,2,'carousel',0x9e5467,{footprint:[2,2],green:19,reward:40});
  add('tram','星湾电车站','Tram Stop',3,55,2,'tram',0x377f83,{ride:5});
+ // Population gates are permanent. The city pays materials once at groundbreaking.
+ const wonders=[
+  ['pisaTower','倾斜星塔','Pisa',300,800,[2,2],{1:3,2:6},60,12],
+  ['bigBen','皇家时钟塔','Big Ben',800,1800,[2,3],{1:6,2:10,12:5},120,26],
+  ['triumph','星辉凯旋门','Arc de Triomphe',1100,2500,[3,2],{2:18,9:4,12:3},150,36],
+  ['eiffel','星光铁塔','Eiffel Tower',1500,4000,[4,4],{1:15,2:20,9:10,11:8,12:25},240,60],
+  ['temple','祈星神殿','Temple of Heaven',4000,12000,[4,4],{1:28,2:34,9:16,11:10,12:8},360,135]
+ ];
+ for(const [id,name,en,population,price,footprint,needs,seconds,tickets] of wonders)
+  add(id,name,en,6,price,levels.findIndex(v=>v>=population)+1,'wonder',0xb78749,{population,footprint,needs,seconds,tickets,green:26});
+ const supply={power:[14,24,40,65,100],wind:[26,43,70,110,165],sun:[60,95,145,220,320],water:[16,28,46,72,110],spring:[32,52,85,135,200]};
+ for(const d of Object.values(catalog)){
+  const key=['energy','water','care','study','ride','safety'].find(k=>d[k]);
+  if(!key)continue;
+  d.service=key;
+  d.outputs=supply[d.id]||[1,1.25,1.5,1.8,2.1].map(f=>Math.round(d[key]*f));
+  d.costs=[null,...[.65,1,1.55,2.25].map((f,j)=>[Math.ceil(d.price*f),[{1:2,2:1},{1:3,2:3},{2:5,12:2},{9:4,12:5}][j]])]
+ }
+ function facility(b){
+  const d=catalog[b.id];
+  return d.outputs?{...d,[d.service]:d.outputs[b.lv-1],radius:3+b.lv}:d
+ }
+ const cost=b=>b?.id==='home'?upgrades[b.lv]:catalog[b?.id]?.costs?.[b.lv];
+ const stages=['地基施工','主体搭建','装饰安装','已开放'];
+ function phase(b,now=Date.now()){
+  return b.end?Math.min(3,Math.max(0,3-Math.ceil((b.end-now)*3/(catalog[b.id].seconds*1000)))):3
+ }
  const ruinGate=at(37,35);
  const weather=['clear','rain','snow','fog','stars'];
  const ground=['water','hill','plaza'];
@@ -120,7 +171,8 @@ window.StarbayRules=(()=>{
   ['小麦','Wheat','farm',15,3,{},5],['面粉','Flour','flour',24,2,{4:2},11],
   ['面包','Bread','baker',35,2,{5:2},20],['草药','Herb','garden',24,2,{},10],
   ['治疗药剂','Potion','potion',48,1,{7:2},38],['魔力结晶','Crystal','forge',50,2,{2:3},24],
-  ['羊毛','Wool','pasture',28,2,{},14],['魔法布料','Fabric','cloth',55,1,{10:2},46]
+  ['羊毛','Wool','pasture',28,2,{},14],['魔法布料','Fabric','cloth',55,1,{10:2},46],
+  ['精炼金属','Metal','forge',40,3,{2:2},16]
  ].map(([name,en,site,seconds,yieldCount,needs,price])=>({name,en,site,seconds,yieldCount,needs,price}));
  const upgrades=[null,[55,{1:2}],[85,{1:2,2:2}],[150,{3:1,6:2}],[230,{3:2,9:2,11:1}]];
  const events=[
@@ -153,7 +205,7 @@ window.StarbayRules=(()=>{
   ['开办星湾小学','在住宅附近提供教育服务。',(s,m)=>m.has('school'),'school'],
   ['迎接 240 位居民','扩建水电，保障更多居民入住。',s=>s.peak>=240,'home'],
   ['修建白铃诊所','让居民在家附近看病。',(s,m)=>m.has('clinic'),'clinic'],
-  ['建成四层公寓','先准备家具和面包，再将住宅升到 4 级。',s=>s.lots.some(b=>b?.lv>=4),'find'],
+  ['建成四层公寓','先准备家具和面包，再将住宅升到 4 级。',s=>s.lots.some(b=>b?.id==='home'&&b.lv>=4),'find'],
   ['点亮贸易站','人口达到 650 后建设星帆贸易站。',(s,m)=>m.has('port'),'port'],
   ['云顶城堡落成','人口达到 1100，建造港湾的标志。',(s,m)=>m.has('castle'),'castle']
  ];
@@ -174,7 +226,7 @@ window.StarbayRules=(()=>{
   const fresh=!Array.isArray(raw?.lots)||raw.lots[hall]?.id!=='hall',r=fresh?{}:raw;
   const lots=Array.from({length:size},(_,i)=>{
    const b=r.lots?.[i];
-   return b&&Object.hasOwn(catalog,b.id)&&typeof b.id==='string'&&b.id!=='hall'?{id:b.id,lv:b.id==='home'?Math.max(1,num(b.lv,1,5)):1,rot:num(b.rot,0,3)}:null
+   return b&&Object.hasOwn(catalog,b.id)&&typeof b.id==='string'&&b.id!=='hall'?{id:b.id,...(catalog[b.id].population&&num(b.end,0,9e12)>0?{end:Math.min(b.end,now+catalog[b.id].seconds*1000)}:{}),lv:b.id==='home'||catalog[b.id].outputs?Math.max(1,num(b.lv,1,5)):1,rot:num(b.rot,0,3)}:null
   });
   const put=(a,b,id)=>lots[at(a+6,b+6)]={id,lv:1,rot:0};
   if(fresh){
@@ -183,21 +235,21 @@ window.StarbayRules=(()=>{
    for(const [a,b,id] of [[8,9,'home'],[8,11,'home'],[11,11,'home'],[11,9,'power'],[10,11,'park'],[6,9,'wood'],[7,9,'mill'],[12,9,'water']])put(a,b,id)
   }
   put(10,9,'hall');
-  const reserved=new Set();
+  const reserved=new Set(),unique=new Set();
   lots.forEach((b,i)=>{
    if(!catalog[b?.id]?.footprint)return;
    const cells=footprint(i,b.id,b.rot);
-   if(cells.some(j=>j<0||j!==i&&lots[j]||reserved.has(j)))lots[i]=null;
-   else for(const j of cells)reserved.add(j)
+   if(unique.has(b.id)||cells.some(j=>j<0||j!==i&&lots[j]||reserved.has(j)))lots[i]=null;
+   else{if(catalog[b.id].population)unique.add(b.id);for(const j of cells)reserved.add(j)}
   });
   const arr=key=>goods.map((_,i)=>num(r[key]?.[i]));
   const keyed=(value,read)=>Object.fromEntries(Object.entries(value||{}).filter(([i])=>/^(0|[1-9]\d*)$/.test(i)&&valid(+i))
    .map(([i,v])=>[i,read(v,+i)]).filter(([,v])=>v!=null));
-  const s={lots,terrain:keyed(r.terrain,(v,i)=>!reserved.has(i)&&!lots[i]&&ground.includes(v)?v:null),
+  const s={lots,terrain:keyed(r.terrain,(v,i)=>!reserved.has(i)&&(!lots[i]||v==='water'&&lots[i].id==='road')&&ground.includes(v)?v:null),
    rooms:keyed(r.rooms,(v,i)=>lots[i]?.id==='home'&&['花窗','书柜','壁炉'].includes(v)?v:null),
    rides:keyed(r.rides,(v,i)=>catalog[lots[i]?.id]?.reward?{fee:num(v?.fee,0,20),visitors:num(v?.visitors),wear:num(v?.wear,0,100)}:null),
    friends:Array.from({length:8},(_,i)=>({score:num(r.friends?.[i]?.score,0,12),met:num(r.friends?.[i]?.met,0,100000),gift:num(r.friends?.[i]?.gift,0,100000)})),
-   day:num(r.day,1,100000),weather:weather.includes(r.weather)?r.weather:'clear',
+   day:num(r.day,1,100000),season:num(r.season,0,3),weather:weather.includes(r.weather)?r.weather:'clear',
    craftDay:num(r.craftDay,0,100000),crafts:Array.isArray(r.crafts)?r.crafts.filter(v=>['baker','potion','cafe','library'].includes(v)).slice(0,4):[],
    festival:num(r.festival,0,100000),eventDay:num(r.eventDay,0,100000),ruin:r.ruin===true,
    rideScores:Object.fromEntries(Object.values(catalog).filter(d=>d.reward).flatMap(d=>{
@@ -214,25 +266,25 @@ window.StarbayRules=(()=>{
  function stats(s){
   const {lots}=s,net=new Set([hall]),queue=[hall];
   for(let k=0;k<queue.length;k++)for(const n of near(queue[k]))if(!net.has(n)&&lots[n]?.id==='road'){net.add(n);queue.push(n)}
-  const active=new Set(net),homes=[],facilities=[],counts={},occupied=new Map();
-  lots.forEach((b,i)=>{if(b)for(const j of footprint(i,b.id,b.rot))occupied.set(j,i)});
-  let energy=0,water=0,powerNeed=0,waterNeed=0,business=0;
+  const active=new Set(net),homes=[],facilities=[],counts={},occupied=new Map(),projects=[];
+  lots.forEach((b,i)=>{if(b?.end)projects.push(i);if(b)for(const j of footprint(i,b.id,b.rot))occupied.set(j,i)});
+  let energy=0,water=0,powerNeed=0,waterNeed=0,business=0,tickets=0;
   lots.forEach((b,i)=>{
    if(!b||b.id==='road'||!doors(i,b.id,b.rot).some(n=>net.has(n)))return;
-   active.add(i);const d=catalog[b.id];counts[b.id]=(counts[b.id]||0)+1;
-   if(b.id==='home')homes.push(i);else facilities.push(i);
+   active.add(i);if(b.end)return;const d=facility(b);tickets+=d.tickets||0;counts[b.id]=(counts[b.id]||0)+1;
+   if(b.id==='home')homes.push(i);else facilities.push([i,d]);
    energy+=d.energy||0;water+=d.water||0;business+=d.income||0;
-   powerNeed+=d.group===1?2:d.group>=4||d.group===0&&d.id!=='home'?0:b.lv;
-   waterNeed+=d.group>=4||d.group===0&&d.id!=='home'?0:b.lv
+   powerNeed+=d.group===1?2:d.group>=4||d.group===0&&d.id!=='home'?0:d.outputs?1:b.lv;
+   waterNeed+=d.group>=4||d.group===0&&d.id!=='home'?0:d.outputs?1:b.lv
   });
   const ratio=Math.min(1,energy/Math.max(1,powerNeed),water/Math.max(1,waterNeed)),details={};
   let pop=0,happiness=0;
   for(const i of homes){
    const f={green:0,noise:0,care:0,study:0,safety:0,ride:0};
-   for(const n of facilities){
-    const d=catalog[lots[n].id],r=dist(n,i);
-    if(r>4)continue;
-    for(const k in f)if(d[k]&&r<=(k==='noise'?2:k==='green'?3:4))f[k]=Math.max(f[k],d[k])
+   for(const [n,d] of facilities){
+    const r=dist(n,i);
+    if(r>(d.radius||4))continue;
+    for(const k in f)if(d[k]&&r<=(k==='noise'?2:k==='green'?3:d.radius||4))f[k]=Math.max(f[k],d[k])
    }
    const happy=Math.min(100,Math.max(10,80+f.green-f.noise+f.care+f.study+f.safety+f.ride-Math.round((1-ratio)*45)));
    const people=Math.floor(capacity[lots[i].lv]*ratio);
@@ -240,7 +292,7 @@ window.StarbayRules=(()=>{
   }
   const happy=homes.length?Math.round(happiness/homes.length):0;
   const rate=Math.floor((Math.min(pop,business)+pop*.34)*happy/100);
-  return {net,active,occupied,details,pop,happy,rate,ratio,energy,water,powerNeed,waterNeed,has:id=>!!counts[id],level:1+levels.slice(1).filter(t=>Math.max(pop,s.peak)>=t).length}
+  return {net,active,occupied,projects,details,pop,happy,rate:rate+tickets,tickets,ratio,energy,water,powerNeed,waterNeed,has:id=>!!counts[id],level:1+levels.slice(1).filter(t=>Math.max(pop,s.peak)>=t).length}
  }
  function routine(minute){
   if(minute<420||minute>=1260)return 'home';
@@ -269,22 +321,39 @@ window.StarbayRules=(()=>{
   const s=load(raw,clock());
   const cityStats=()=>{const result=stats(s);if(maxLevel)result.level=levels.length;return result};
   let m=cityStats();
-  const tick=()=>settle(s,m,clock());
+  const tick=()=>{
+   const now=clock();
+   // Settle each full pre-opening minute at the old rate, including offline saves.
+   const due=m.projects.map(i=>s.lots[i]).filter(b=>b.end<=now).sort((a,b)=>a.end-b.end);
+   if(due.length)s.last=Math.max(s.last,now-480*60000);
+   for(const b of due){
+    settle(s,m,b.end);delete b.end;m=cityStats()
+   }
+   return settle(s,m,now)||due.length>0
+  };
   tick();s.peak=Math.max(m.pop,s.peak);
   s.lots.forEach((b,i)=>{if(catalog[b?.id]?.reward&&!s.rides[i])s.rides[i]={fee:0,visitors:0,wear:0}});
   const update=()=>{m=cityStats();s.peak=Math.max(s.peak,m.pop)};
   const lack=needs=>Object.keys(needs).filter(i=>s.inventory[i]<needs[i]).map(i=>goods[i].name+' ×'+(needs[i]-s.inventory[i])).join('、');
   const pay=needs=>{for(const k in needs)s.inventory[k]-=needs[k]};
   const busy=i=>s.jobs.some(j=>j.i===i);
-  const unlocked=d=>previewAll||d.lv<=m.level;
+  const unlocked=d=>previewAll||maxLevel||(d.population?s.peak>=d.population||m.has(d.id):d.lv<=m.level);
+  const existing=id=>s.lots.findIndex(b=>b?.id===id);
+  function requirements(d){
+   if(existing(d.id)>=0)return '每座奇观限建一次';
+   if(s.money<d.price)return '市政金不足';
+   const missing=lack(d.needs);return missing?'还差 '+missing:''
+  }
   function validate(i,id,src=-1,rot=0){
    const d=catalog[id];if(!Object.hasOwn(catalog,id)||id==='hall'||!unlocked(d))return '尚未解锁';
+   if(d.population&&src<0){const error=requirements(d);if(error)return error}
    if(!valid(i)||num(rot,-1,3)<0)return '请在岛上的绿地选址';
+   if(src>=0&&src!==i&&d.population&&s.money<Math.ceil(d.price*.05))return '搬迁需要 '+Math.ceil(d.price*.05)+' 市政金';
    if(src>=0&&(!valid(src)||s.lots[src]?.id!==id||busy(src)))return '请先完成生产并收货';
    const cells=footprint(i,id,rot);
    if(cells.includes(ruinGate))return '这块地保留给地下遗迹';
    if(cells.includes(-1))return '全部地块都要留在岛上';
-   if(cells.some(j=>['hill','water'].includes(s.terrain[j])))return '先把地形恢复为平地';
+   if(cells.some(j=>s.terrain[j]==='hill'||s.terrain[j]==='water'&&id!=='road'))return '先把地形恢复为平地';
    if(cells.some(j=>m.occupied.has(j)&&m.occupied.get(j)!==src))return '这里已有建筑，请另选空地';
    if(src<0&&s.money<d.price)return '市政金不足，可到财政页领税或申请补助';
    return ''
@@ -293,17 +362,21 @@ window.StarbayRules=(()=>{
    const err=validate(i,id,src,rot);if(err)return err;
    tick();
    if(src>=0){
+    if(src!==i&&catalog[id].population)s.money-=Math.ceil(catalog[id].price*.05);
     const b=s.lots[src];s.lots[src]=null;s.lots[i]={...b,rot};
     if(src!==i)for(const list of [s.rooms,s.rides])if(list[src]!=null){list[i]=list[src];delete list[src]}
    }
-   else{s.money-=catalog[id].price;s.lots[i]={id,lv:1,rot};if(catalog[id].reward)s.rides[i]={fee:0,visitors:0,wear:0};if(id==='home')s.built++;if(id==='road')s.roads++}
+   else{s.money-=catalog[id].price;s.lots[i]={id,lv:1,rot};if(catalog[id].population){
+     pay(catalog[id].needs);s.lots[i].end=clock()+catalog[id].seconds*1000
+    }
+    if(catalog[id].reward)s.rides[i]={fee:0,visitors:0,wear:0};if(id==='home')s.built++;if(id==='road')s.roads++}
    update();return ''
   }
   function roadDraft(path){
    const cells=[],blocked=[];
    for(const i of new Set(path)){
     if(i===hall||s.lots[i]?.id==='road')continue;
-    if(!valid(i)||i===ruinGate||m.occupied.has(i)||['hill','water'].includes(s.terrain[i]))blocked.push(i);
+    if(!valid(i)||i===ruinGate||m.occupied.has(i)||s.terrain[i]==='hill')blocked.push(i);
     else cells.push(i)
    }
    const cost=cells.length*catalog.road.price;
@@ -336,14 +409,14 @@ window.StarbayRules=(()=>{
    tick();s.money+=refund(i);s.lots[i]=null;delete s.rooms[i];delete s.rides[i];update();return ''
   }
   function refund(i){
-   const b=s.lots[i];return Math.floor((catalog[b.id].price+upgrades.slice(1,b.lv).reduce((n,u)=>n+u[0],0))*.8)
+   const b=s.lots[i];return Math.floor((catalog[b.id].price+(catalog[b.id].costs||upgrades).slice(1,b.lv).reduce((n,u)=>n+u[0],0))*.8)
   }
   function upgrade(i){
-   const b=s.lots[i],u=upgrades[b?.lv];if(b?.id!=='home'||!u)return '住宅已满级';
+   const b=s.lots[i],u=cost(b);if(!u)return '此建筑无法继续升级';
    if(!m.active.has(i))return '先用道路接通市政厅';
    if(s.money<u[0])return '市政金不足';
    if(lack(u[1]))return '还差 '+lack(u[1]);
-   tick();s.money-=u[0];pay(u[1]);b.lv++;s.up++;update();return ''
+   tick();s.money-=u[0];pay(u[1]);b.lv++;if(b.id==='home')s.up++;update();return ''
   }
   function order(g,batch=1){
    const r=goods[g];
@@ -395,7 +468,7 @@ window.StarbayRules=(()=>{
    const options=events.map((ev,i)=>i).filter(i=>i!==s.event&&catalog[goods[events[i][3]].site].lv<=m.level);
    s.event=options[Math.floor(Math.random()*options.length)];return ''
   }
-  return {s,get m(){return m},tick,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
+  return {s,get m(){return m},tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,collect,sell,tax,aid,claim,exchange,busy}
  }
  // A fresh, editable reference town. Coordinates are street positions, not
  // building centres, so every stop can also be used as a walking spawn.
@@ -405,11 +478,12 @@ window.StarbayRules=(()=>{
   [25,10,'云顶学园','城堡两侧是学院和图书馆，沿林荫路南下便是商业街。'],
   [35,10,'星潮乐园','七个项目分两条街排布，入口面向道路。点摩天轮或过山车即可乘坐。'],
   [25,16,'月光商街','从面包房到魔药店，店铺与车站共用主街。进店可体验制作。'],
-  [25,29,'星镜湖畔','湖滨步道环绕水面，沿岸布置水源、树丛和咖啡馆。'],
+  [25,29,'星镜湖畔','从湖边咖啡馆走向木桥，隔水看风车和钟楼。铺路跨过池塘即可架桥。'],
   [10,36,'风麦田园','麦田、磨坊和牧场沿路布局。打开生产页，沿小麦、面粉、面包的顺序加工。'],
   [25,36,'星砂工坊','把矿场和工坊放在南部，避开住宅周围 2 格的噪声影响范围。'],
   [16,45,'南帆港','贸易站和车站分布在港口大道两侧。沿路向南走到尽头可以看海。'],
-  [37,36,'沉潮遗迹','从林间小路靠近石门，跟随铭文点亮符文。']
+  [37,36,'沉潮遗迹','从林间小路靠近石门，跟随铭文点亮符文。'],
+  [23,4,'万国长街','沿北岸从西向东参观倾斜星塔、皇家时钟塔、星光铁塔、星辉凯旋门和祈星神殿。']
  ];
  function referenceCity(now=Date.now()){
   const lots=Array(size).fill(null),terrain={},rooms={},rides={},used=new Set();
@@ -479,7 +553,7 @@ window.StarbayRules=(()=>{
   row(21,12,'tram cafe . cloth park potion . baker market');
   row(21,15,'market cloth cafe baker clock potion library cafe station');
   row(21,17,'grove . cafe . pond . market . grove',2);
-  row(21,19,'spring park . . . . . park spring',2);
+  row(21,19,'spring park . flour . clock . park spring',2);
   row(21,28,'grove spring . cafe . cafe . spring grove');
   // Leave clearance behind the large ride models and at each ticket gate.
   for(const [a,b,id] of [[31,9,'coaster'],[35,9,'ferris'],[39,9,'airship'],
@@ -510,6 +584,11 @@ window.StarbayRules=(()=>{
   row(11,44,'grove market port cafe clock . station market port grove watch');
   row(31,35,'watch . . grove . . . . . grove tram');
   row(31,41,'spring . grove . wind . . water . sun grove');
+  // A waterfront promenade with an unobstructed entrance to every monument.
+  for(let a=9;a<=36;a++)if(lots[at(a,4)]){lots[at(a,4)]=null;used.delete(at(a,4))}
+  east(4,9,36);put(9,3,'power');
+  for(const [a,id] of [[10,'pisaTower'],[15,'bigBen'],[21,'eiffel'],[27,'triumph'],[32,'temple']])put(a,3,id);
+  for(const b of lots)if(b&&supply[b.id])b.lv=3;
   function groundAt(a,b,key){
    const i=at(a,b);
    if(!used.has(i)&&i!==ruinGate)terrain[i]=key
@@ -517,18 +596,19 @@ window.StarbayRules=(()=>{
   for(let b=1;b<N-1;b++)for(let a=1;a<N-1;a++){
    const lake=((a-25)/4.21)**2+((b-23.4)/4.36)**2;
    if(lake<.92+.12*Math.sin(a*2+b))groundAt(a,b,'water');
-   else if(lake<1.39)groundAt(a,b,'plaza');
+   else if(lake<1.39&&a===25)groundAt(a,b,'plaza');
    if((a<4||a>43||b<4||b>43&&a>25)&&Math.sin(a*.82)+Math.cos(b*1.4)>.88)groundAt(a,b,'hill');
    if(a>=32&&a<=40&&b>=32&&b<=40&&(a-37)**2+(b-35)**2>5&&Math.sin(a+b*2)>.41)groundAt(a,b,'hill');
    if(a>=12&&a<=20&&b>=13&&b<=18||a>=22&&a<=28&&b>=7&&b<=9||
       a>=31&&a<=41&&b>=6&&b<=17||a>=11&&a<=21&&b>=43&&b<=45||
       a>=36&&a<=38&&b>=34&&b<=36)groundAt(a,b,'plaza')
   }
+  east(23,21,29);
   // Keep rewards and the puzzle playable. Existing job and tax code handles the sample economy.
   const jobs=goods.map((g,index)=>({i:lots.findIndex(b=>b?.id===g.site),g:index,end:now+(index%4)*12000}));
   return {lots,terrain,rooms,rides,jobs,roads,built,up,money:50000,inventory:goods.map(()=>200),
    made:goods.map(()=>50),friends:Array.from({length:8},(_,j)=>({score:3+j%6})),
    minute:580,day:12,tax:1200,collected:3600,orders:30,quest:missions.length,last:now}
  }
- return {referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ return {cost,facility,stages,phase,bridgeProfile,streetRise,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();

@@ -25,7 +25,7 @@ url.searchParams.set('starbayDev','1');
   await page.locator('#bay .bayTop').waitFor();
   const count=await page.evaluate(()=>{
    const model={s:{lots:[],rooms:{}}},room=createBayRoom(model);
-   const sites=Object.values(StarbayRules.catalog).filter(d=>d.id!=='road');
+   const sites=Object.values(StarbayRules.catalog).filter(d=>d.id!=='road'&&!d.population);
    for(const d of sites){
     if(!StarbayStreets['Front_'+d.id])throw Error('missing facade '+d.id);
     model.s.lots[1]={id:d.id};room.open(1);

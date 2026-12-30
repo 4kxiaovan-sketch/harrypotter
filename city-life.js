@@ -122,7 +122,7 @@ window.StarbayLife=(()=>{
     (s.ruin?'':note('符文进度 '+ruinStep+' / 3')+row(...runes.map((v,i)=>button('runeRuin:'+i,v,'main')))))
   }
   function terrain(){
-   modal('terrain','地形编辑',note('选择工具，再点一块空地。池塘和小丘会挡住建造。广场可步行穿过。')+
+   modal('terrain','地形编辑',note('选择工具，再点一块空地。小丘不可施工。在池塘上铺路会自动架桥，拆桥后保留池塘。广场可步行穿过。')+
     row(...Object.entries(landscaping).map(([id,[title,cost]])=>button('ground:'+id,title+(cost?' · '+cost+' 金':''),'main'))))
   }
   function paintGround(i,key){
