@@ -211,12 +211,12 @@
    }else if(p.type==='drop'){
     const t=p.reduced?newRide.drop.timing[p.score]:p.t;
     const height=t<4?.8+t*.70:t<5.2?3.6:t<6.2?3.6-2.85*((t-5.2)**2):.76+Math.abs(Math.sin((t-6.2)*2.6))*Math.exp(-(t-6.2))*.82;
-    view.ride({pos:p.pos(.50,height,-.24),yaw:p.a,pitch:t>5.2&&t<6.2?-.47:-.10,
+    view.ride({fair:{i:p.index,height},pos:p.pos(.50,height,-.24),yaw:p.a,pitch:t>5.2&&t<6.2?-.47:-.10,
      boost:!p.reduced&&t>5.2&&t<6.2?.5:0});
     if(!p.reduced&&t>=11){finish();return}
    }else if(p.type==='carousel'){
     const t=p.reduced?newRide.carousel.timing[p.score]:p.t,a=t*1.26;
-    view.ride({pos:p.pos(.5+sin(a)*.60,1.0+.06*sin(a*3),-.5+cos(a)*.60),yaw:p.a+a+PI/2,pitch:-.14});
+    view.ride({fair:{i:p.index,angle:a},pos:p.pos(.5+sin(a)*.60,1.0+.06*sin(a*3),-.5+cos(a)*.60),yaw:p.a+a+PI/2,pitch:-.14});
     if(!p.reduced&&t>=10.7){finish();return}
    }else if(p.type==='ferris'){
     const turn=p.reduced?Math.PI:Math.min(p.t/21,1)*2*PI;
@@ -230,7 +230,7 @@
     const speed=p.reduced?0:Math.hypot(u-previous[0],h-previous[1],v-previous[2])/.05;
     const fx=p.reduced?0:clamp((speed-.68)*.52,0,.6);
     const cameraPitch=Math.atan2(h2-h,Math.hypot(u2-u,v2-v))*.88-.11;
-    view.ride({pos:p.pos(u,h+.29,v),yaw:p.a+Math.atan2(u2-u,v2-v),pitch:clamp(cameraPitch,-1.08,.70),
+    view.ride({fair:{i:p.index,progress:t},pos:p.pos(u,h+.29,v),yaw:p.a+Math.atan2(u2-u,v2-v),pitch:clamp(cameraPitch,-1.08,.70),
      roll:p.reduced?0:bank*.88,boost:fx,nose:true});
     targets.classList.toggle('bayRush',!p.reduced&&fx>.23);
     const tint=Math.round(fx*160)/100;

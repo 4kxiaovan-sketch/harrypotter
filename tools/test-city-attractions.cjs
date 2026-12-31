@@ -65,7 +65,13 @@ url.searchParams.set('starbayDev','1');url.searchParams.set('previewAll','1');
    await act('suggest');await act('place');
    const index=(await state()).lots.findIndex(b=>b?.id===id);
    assert(index>=0);
-   await p.touchscreen.tap(195,390);
+   // A moving resident's speech bubble can cover the entrance at the screen center.
+   const point=await p.waitForFunction(()=>{
+    for(const [x,y] of [[195,390],[195,373],[212,390],[178,390],[195,405]]){
+     if(document.elementFromPoint(x,y)?.closest('.bayField'))return [x,y]
+    }
+   });
+   await p.touchscreen.tap(...await point.jsonValue());
    await act('ride:'+index);
    return index
   }

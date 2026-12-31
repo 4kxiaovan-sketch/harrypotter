@@ -345,7 +345,7 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(file==='city-view.js'?'?v=31':['city-play.js','city-arcade-art.js','city-puzzles.js','city-arcade.js','city-calendar.js','city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=25':'?v=11');
+  const url=file+(['city-view.js','city-play.js'].includes(file)?'?v=32':['city-play.js','city-arcade-art.js','city-puzzles.js','city-arcade.js','city-calendar.js','city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=25':'?v=11');
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
