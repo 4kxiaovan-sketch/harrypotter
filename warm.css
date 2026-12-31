@@ -51,3 +51,8 @@
  #wlHint{font-size:12px;margin-bottom:6px}
  #haven .wlFoot{bottom:max(9px,env(safe-area-inset-bottom))}
 }
+#wlPins .h10{background:#195c43;border-color:#cce3a5}
+#wlPins .h11{background:#893852;border-color:#ffc4ad}
+@media(max-aspect-ratio:4/5){
+ #wlCamera{top:max(58px,calc(48px + env(safe-area-inset-top)));right:50%;transform:translateX(50%);flex-direction:row}
+}

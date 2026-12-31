@@ -7,7 +7,7 @@
   if(!window.DecompressionStream)return null;
   if(!window.mistbellPack)await new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='assets/model-pack.js?v=13';script.onload=resolve;script.onerror=reject;
+   script.src='assets/model-pack.js?v=15';script.onload=resolve;script.onerror=reject;
    document.head.append(script)
   });
   const {models,payload,delta16}=window.mistbellPack;
@@ -83,6 +83,7 @@
  // Bound the wait for a first visit. The existing procedural assets can
  // always run the entire game without a pack, even when opened from disk.
  const ready=prepare().catch(e=>{console.warn('使用内置岛屿模型',e);return null});
+ window.warmModelsReady=ready;
  window.loadIslandModels=async()=>{
   let timer;
   try{window.islandModels=await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,1600)})])}

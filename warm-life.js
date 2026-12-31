@@ -1,9 +1,54 @@
 // One simulation minute per real second. Positions are doorsteps, not house centres.
 window.WarmLife=(()=>{
  const homes=[[-5,6],[5,6],[-5,-2.5],[5,-2.5]];
- const points=[...homes,[0,1],[-8,.1],[8,.1],[1,8],[-3,6],[3,6]];
+ const points=[...homes,[0,1],[-8,.1],[8,.1],[1,8],[-3,6],[3,6],[-11.15,1.57],[11.15,1.57]];
  const names=['绵绵','小谷子','木子','白白'];
- const places=['市长家',...names.slice(1).map(n=>n+'家'),'老树长桌','海边画架','木工台','码头','门廊','面包摊'];
+ const places=['市长家',...names.slice(1).map(n=>n+'家'),'老树长桌','海边画架','木工台','码头','门廊','面包摊','青苹果超市','海风咖啡馆'];
+ const buildings=[0,1,2,3,10,11];
+ const shops={
+  10:{keeper:'咕噜',goods:[['奶油蘑菇',2],['番茄菜篮',3],['水果礼盒',4]]},
+  11:{keeper:'淼大爷',goods:[['热可可',2],['莓果蛋糕',3],['双人下午茶',5]]}
+ };
+ function wallet(s){
+  if(s.couponDay!==day(s)){s.couponDay=day(s);s.coupons=12}
+  return s.coupons
+ }
+ function order(s,choice){
+  const id=s.people[0].room,item=shops[id]?.goods[choice];
+  if(!item)return '请先进店。';
+  const [name,price]=item;
+  if(wallet(s)<price)return '今日消费券不足，明天会补满 12 张。';
+  if(id===10&&choice<2&&s.basket)return '还有食材没用，先回家煮汤吧。';
+  if(id===10&&choice===2&&s.gift)return '先把手里的水果礼盒送给邻居吧。';
+  const friend=s.people.findIndex((p,i)=>i>0&&p.room===11);
+  if(id===11&&choice===2&&friend<0)return '等邻居进店再一起喝下午茶吧。';
+  s.coupons-=price;
+  let result;
+  if(id===10){
+   if(choice===2)s.gift=true;else s.basket=choice===0?'奶油蘑菇汤':'田园番茄汤';
+   result='买了'+name+(choice===2?'，点邻居头像送礼。':'，回家做汤吧。')
+  }else{
+   result='在海风咖啡馆点了'+name+'。';
+   if(choice===2){
+    result='和'+names[friend]+'一起喝了下午茶。';
+    meet(s,0,friend,result);remember(s,'tea'+friend,result)
+   }else{
+    advance(s,choice===0?10:20);remember(s,'treat'+choice,result)
+   }
+   s.people[0].task='享用'+name;s.people[0].until=s.time+15
+  }
+  if(s.news[0]?.text!==result)log(s,result);
+  return result
+ }
+ function give(s,i){
+  const a=s.people[0],b=s.people[i];
+  if(!s.gift||!i||!b)return '先去超市买一份水果礼盒。';
+  if(b.room!==a.room||a.room<0&&Math.hypot(a.x-b.x,a.z-b.z)>2.6)return '请先走到对方身边，或邀请来家里。';
+  if(s.met['fruit'+i]===day(s))return '今天已经送过啦。';
+  s.gift=false;s.met['fruit'+i]=day(s);
+  s.links[pair(0,i)]=score(s,0,i)+1;
+  const text=names[i]+'收到了你的水果礼盒。';log(s,text);return text
+ }
  function migrate(s){
   if(s.castVersion===2)return;
   const previous=['麦粒','青梨','阿栎'];
@@ -44,7 +89,7 @@ window.WarmLife=(()=>{
   const out=[];let a=p.x,b=p.z;
   const push=(u,v)=>{if(Math.hypot(a-u,b-v)>.01)out.push([u,v]);a=u;b=v};
   for(const row of (z>b?[-2.5,6]:[6,-2.5])){
-   const front=row-.22,back=row-3.55;
+   const front=row-.22,back=row-5.2;
    if(Math.max(b,z)<=back||Math.min(b,z)>=front)continue;
    const side=v=>Math.abs(v)<3?0:Math.sign(v)*8;
    const lane=side(a)===side(x)?side(a):0;
@@ -56,7 +101,7 @@ window.WarmLife=(()=>{
  }
  function go(s,i,at,task,stay=45,inside=false,target){
   const p=s.people[i], [x,z]=target||points[at],room=inside?at:-1;
-  const spread=at>=4&&!target?(i-2)*.86:0;
+  const spread=at>=4&&at<10&&!target?(i-2)*.86:0;
   p.route=route(p,x+spread,z);p.room=-1;p.at=-1;
   p.dest={at,task,stay,room};p.task='前往'+(places[at]||'海边');
   if(!p.route.length)arrive(s,p)
@@ -81,9 +126,12 @@ window.WarmLife=(()=>{
    const regulars=s.sketch!=='waiting'&&score(s,1,2)>=2&&i!==3;
    return act(regulars||i===1&&s.sketch==='waiting'?9:4,'吃早餐',540-t)
   }
+  if(t<600&&i===1)return act(10,'挑选食材',600-t,true);
   if(t<720)return act([0,9,5,6][i],['','烤面包','写生','做木工'][i],720-t);
   if(t<800)return act(i===3&&d%2===0?7:4,'吃午饭',800-t);
 
+  if(t>=880&&t<970)return act(i===1?10:11,i===1?'补货':'吃点心',970-t,true);
+  if(d===1&&t<1060&&i===3)return act(11,'吃点心',1060-t,true);
   if(t>=1090&&t<1170)return i===2&&s.sketch==='waiting'?act(2,'吃晚餐',1170-t,true):act(4,'分享晚餐',1170-t);
   if(t>=1200)return act(i,'在家读书',60,true);
   if(p.food<24)return act(9,'吃点心',23);
@@ -155,8 +203,9 @@ window.WarmLife=(()=>{
     s.met['meal'+i]=day(s);s.links[k]=score(s,0,i)+1
    }
   }
-  const text=guests.length?'和'+guests.map(i=>names[i]).join('、')+'一起喝了热汤。':'一个人安静地喝完了汤。';
+  const recipe=s.recipe||'热汤';
+  const text=guests.length?'和'+guests.map(i=>names[i]).join('、')+'一起喝了'+recipe+'。':'一个人安静地喝完了'+recipe+'。';
   log(s,text);remember(s,'dinner'+guests.join(''),text);return text
  }
- return {create,migrate,advance,go,log,meet,invite,eat,score,level,clock,day,minute,rain,places,points,names,jobs,remember}
+ return {buildings,shops,wallet,order,give,create,migrate,advance,go,log,meet,invite,eat,score,level,clock,day,minute,rain,places,points,names,jobs,remember}
 })();

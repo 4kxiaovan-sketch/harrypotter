@@ -1,9 +1,11 @@
 // The island and cutaway room share the main game's renderer and wardrobe.
-window.makeWarmView=function(s,wardrobe){
+window.makeWarmView=function(s,wardrobe,pack=window.islandModels){
  const T=THREE,L=WarmLife,scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,130);
- const detailed=!!window.islandModels?.geometry('haven','Mayor');
+ const detailed=!!pack?.geometry('haven','Mayor');
+ const street=!!pack?.geometry('haven','CoffeeRoom');
+ const facades=new Map(),shops=new Map();
  function modelPart(parent,name){
-  const geo=window.islandModels.geometry('haven',name);
+  const geo=pack.geometry('haven',name);
   if(!mats.has('oak')){
    const oak=new T.MeshStandardMaterial({vertexColors:true,roughness:.76});
    // Object-space grain stays anchored to a furnishing as it moves.
@@ -20,13 +22,26 @@ window.makeWarmView=function(s,wardrobe){
    };
    mats.set('oak',oak)
   }
-  const o=new T.Mesh(geo,mats.get('oak'));o.name=name;o.castShadow=o.receiveShadow=true;parent.add(o);return o
+  const exterior=/^(Mayor|Bakery|Studio|Joiner|Market|Cafe|Garden)/.test(name);
+  if(exterior&&!mats.has('windows')){
+   const material=mats.get('oak').clone(),finish=mats.get('oak').onBeforeCompile;
+   material.onBeforeCompile=shader=>{
+    finish(shader);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+     #include <emissivemap_fragment>
+     float glass=smoothstep(.34,.55,vColor.r)*smoothstep(.4,.5,vColor.g/max(.001,vColor.r))*(1.-smoothstep(.12,.18,vColor.b/max(.001,vColor.r)));
+     totalEmissiveRadiance+=glass*vec3(.53,.25,.038);
+    `)
+   };
+   mats.set('windows',material)
+  }
+  const o=new T.Mesh(geo,mats.get(exterior?'windows':'oak'));o.name=name;o.castShadow=o.receiveShadow=true;parent.add(o);return o
  }
  const sun=new T.DirectionalLight(0xffe3ae,2),sky=new T.HemisphereLight(0xfff7ee,0xffdfc7,1.7);
  let shadowKey='';
  if(detailed){
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-  Object.assign(sun.shadow.camera,{left:-13,right:13,bottom:-13,top:13,near:.5,far:42});
+  Object.assign(sun.shadow.camera,{left:-17,right:17,bottom:-17,top:17,near:.5,far:42});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00045;sun.shadow.normalBias=.022
  }
  sun.position.set(-9,16,7);scene.add(sun,sky);
@@ -58,15 +73,15 @@ window.makeWarmView=function(s,wardrobe){
  const land=group(scene),isle=group(land),inside=group(scene),room=group(inside);
  disc(isle,0x39b6bc,0,-.52,0,200,.1,200);
  for(const [w,h,c] of [[28,-.43,0x60d9d4],[26,-.38,0xabede0],[25,-.34,0xffe5ac],[24,-.23,0xf4c679],[23,0,0x97c761]]){
-  disc(isle,c,0,h-.17,0,w,.34,w*.86)
+  disc(isle,c,0,h-.17,0,w*1.39,.34,w*.86)
  }
  let seed=21;const random=()=>((seed=seed*16807%2147483647)/2147483647);
  for(let i=0;i<190;i++){
   const x=random()*44-22,z=random()*34-17;
-  if(Math.hypot(x,z/.86)>13)box(isle,0x9be8df,x,-.448,z,.22+random()*.9,.02,.07);
+  if(Math.hypot(x/1.39,z/.86)>13)box(isle,0x9be8df,x,-.448,z,.22+random()*.9,.02,.07);
   else if(Math.hypot(x,z/.86)<10.9)ball(isle,0x75ad55,x,0,z,.21,.04,.12)
  }
- for(const [x,z,w,d] of [[0,1,18,1.7],[0,.5,1.8,17],[0,6,11,1.4],[0,-2.55,11,1.3],[-5,-.6,1.2,4],[5,-.6,1.2,4]]){
+ for(const [x,z,w,d] of [[0,1.23,24,1.34],[0,.5,1.8,17],[0,6,11,1.4],[0,-2.55,11,1.3],[-5,-.6,1.2,4],[5,-.6,1.2,4]]){
   box(isle,0xebc789,x,.01,z,w,.012,d)
  }
  for(let i=0;i<14;i++)box(isle,i%2?honey:0xc07b44,1,.02,8+i*.36,2.3,.15,.33);
@@ -87,10 +102,10 @@ window.makeWarmView=function(s,wardrobe){
   }
  }
  for(let i=0;i<34;i++){
-  const a=i*.185,x=10.4*Math.cos(a),z=8.65*Math.sin(a);
-  if((z< -6||Math.abs(x)>8.9)&&Math.abs(z)>1.7)tree(x,z,.58+random()*.52,i%3!==0)
+  const a=i*.185,x=14.14*Math.cos(a),z=8.65*Math.sin(a);
+  if((z< -6||Math.abs(x)>8.9)&&(z>3.5||z< -3.7))tree(x,z,.58+random()*.52,i%3!==0)
  }
- tree(-1.8,-.7,1.13);tree(7.8,4,.84);tree(-7.9,4,.83);
+ tree(-1.8,-.7,1.13);tree(9.4,4.3,.84);tree(-9.4,4.3,.83);
  for(let j=0;j<100;j++){
   const x=random()*20-10,z=random()*17-8.5;
   if(Math.hypot(x,z/.86)>10.9||Math.abs(z-1)<1||Math.abs(x)<1||Math.abs(z-6)<.9||Math.abs(z+2.5)<.8)continue;
@@ -101,11 +116,14 @@ window.makeWarmView=function(s,wardrobe){
   box(w,wood,0,0,0,.93,1.13,.12);box(w,0xffdf73,0,0,.08,.77,.95,.08);
   box(w,ivory,0,0,.14,.06,.95,.05);box(w,ivory,0,0,.14,.8,.06,.05);box(w,honey,0,-.57,.12,1.05,.13,.29)
  }
- for(let i=0;i<4;i++){
-  const [x,z]=L.points[i],g=group(isle,x,0,z-2),c=palette[i];
+ for(const i of L.buildings){
+  const [x,z]=L.points[i],g=group(isle,x,0,z-2),c=palette[i]||(i===10?teal:red);
   shadow(g,.2,0,5.3,3.85);
-  if(detailed){
-   const home=modelPart(land,['Mayor','Bakery','Studio','Joiner'][i]);home.position.set(x,0,z-2);continue
+  if(detailed&&(i<4||street)){
+   const building=group(land,x,0,z-2);facades.set(i,building);
+   modelPart(building,['Mayor','Bakery','Studio','Joiner'][i]||(i===10?'Market':'Cafe'));
+   if(street&&i<4)modelPart(building,'Garden'+i);
+   continue
   }
   box(g,wood,0,.2,0,3.86,.4,3.12);box(g,ivory,0,1.27,0,3.72,2.02,3);
   for(const side of [-1,1]){
@@ -192,6 +210,20 @@ window.makeWarmView=function(s,wardrobe){
  }
  const sketch=group(land,3.7,1.36,5);
  box(sketch,ivory,0,0,0,.62,.82,.1);ball(sketch,teal,0,.07,.06,.42,.43,.05);
+ for(const id of [10,11]){
+  const g=group(scene),name=L.shops[id].keeper;
+  if(street)modelPart(g,id===10?'GroceryRoom':'CoffeeRoom');
+  else{
+   box(g,honey,0,-.15,0,13,.3,9);box(g,ivory,0,2,-4.5,13,4,.18);
+   for(const x of [-4,0,4]){table(g,x,-1.9,3.7);plant(g,x,.84,-1.9,.8)}
+  }
+  const keeper=makeVillager(name,wardrobe.modelLook(name));g.add(keeper);
+  keeper.position.set(id===10?3.72:0,.5,id===10?.79:-2.64);
+  keeper.scale.setScalar(1.2);shops.set(id,{g,keeper});
+  for(const x of [-4,0,4]){
+   const light=new T.PointLight(0xffdb9d,4.3,4.8,1.7);light.position.set(x,2.95,-2.65);g.add(light)
+  }
+ }
  const actors=L.names.map((name,i)=>{
   const root=group(scene),model=makeVillager(name,wardrobe.modelLook(name));
   root.add(model);shadow(root,0,0,.91,.58);const tray=group(root,0,.93,.52);
@@ -200,6 +232,13 @@ window.makeWarmView=function(s,wardrobe){
   for(const side of [-1,1])box(book,ivory,side*.23,0,0,.48,.09,.46).rotation.z=.26*side;
   return {root,model,tray,book}
  });
+ const preview=group(scene);
+ disc(preview,0xe4bf83,0,-.275,0,8,.41,8);
+ disc(preview,0x98bf65,0,-.065,0,7.94,.129,7.94);
+ const exhibits=new Map();
+ for(const [id,building] of facades){
+  const replica=building.clone();replica.position.set(0,0,0);preview.add(replica);exhibits.set(id,replica)
+ }
  const drops=new Float32Array(380*3);
  for(let i=0;i<drops.length;i++)drops[i]=random()*30-15;
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(drops,3));
@@ -214,19 +253,25 @@ window.makeWarmView=function(s,wardrobe){
   v.set(x/width*2-1,1-y/height*2,0).unproject(cam);
   const dir=cam.getWorldDirection(new T.Vector3());v.addScaledVector(dir,-v.y/dir.y);return [v.x,v.z]
  }
- function frame(gl,dt,w,h,reduced,roomId,follow){
+ function frame(gl,dt,w,h,reduced,roomId,follow,inspect=-1){
   width=w;height=h;elapsed+=dt;
   const indoor=roomId>=0,t=L.minute(s),night=t<370||t>=1140;
-  inside.visible=indoor;land.visible=!indoor;
+  const shop=shops.has(roomId);
+  preview.visible=exhibits.has(inspect);
+  inside.visible=indoor&&!shop;land.visible=!indoor&&!preview.visible;
+  for(const [id,{g,keeper}] of shops){
+   g.visible=roomId===id;if(g.visible)keeper.userData.animate(elapsed,false,.3*Math.sin(elapsed*1.4))
+  }
+  for(const [id,building] of exhibits)building.visible=id===inspect;
   sky.intensity=indoor?1.65:night?.65:1.6;sun.intensity=indoor?1.9:night?.51:1.97;
   sky.color.set(night&&!indoor?0x809bea:0xfff8ed);
-  scene.background=indoor?new T.Color(0x305559):sea;
+  scene.background=preview.visible?new T.Color(0x447a76):indoor?new T.Color(0x305559):sea;
   const [bx,bz]=L.points[s.chair];bench.position.set(bx,.04,bz-.6);sketch.visible=s.sketch==='waiting';bag.visible=!!s.bag&&L.day(s)>=s.bag;
   soup.visible=roomId===0&&s.soup>0;mist.visible=L.rain(s)&&!reduced;
   if(mist.visible){for(let i=1;i<drops.length;i+=3){drops[i]-=dt*9;if(drops[i]<0)drops[i]+=15}geo.attributes.position.needsUpdate=true}
   const layout=roomId===0?s.furniture:[0,1,2,3,4,-1,-1,-1];
   slots[1]=layout[1]>-1&&layout[1]!==1?[.23,-1.52]:[-.75,-4.12];
-  const key=indoor?layout.join(): 'shore';
+  const key=shop?'store'+roomId:indoor?layout.join():'shore'+inspect;
   if(detailed&&key!==shadowKey){shadowKey=key;gl.shadowMap.needsUpdate=true}
   items.forEach((o,i)=>{const slot=slots[layout.indexOf(i)];o.visible=!!slot;if(slot){
    o.position.set(slot[0],0,slot[1]);
@@ -234,10 +279,14 @@ window.makeWarmView=function(s,wardrobe){
   }});
   supper.visible=roomId===0&&s.people[0].task==='一起喝汤';
   actors.forEach(({root,model,tray,book},i)=>{
-   const p=s.people[i];root.visible=p.room===roomId;
+   const p=s.people[i];root.visible=inspect<0&&p.room===roomId;
    if(!root.visible)return;
    let [x,z]=indoor?[[0,2],[-1.7,.4],[0,-.18],[1.7,.4]][i]:[p.x,p.z];
    let facing=p.route.length?p.angle:indoor&&i===0?Math.PI-.3:.35-i*.2;
+   if(shop){
+    [x,z]=[[0,1.9],[-2.42,-.56],[2.51,.57],[-2.39,1.83]][i];
+    facing=i===0?2.86:roomId===10?-1.86:i===2?1.32:-1.32
+   }
    if(indoor&&roomId===0){
     const station={'洗碗':[2.34,-2.6,3.14],'取食材':[-2,-2.48,3.14],'泡澡':[5.3,-2.42,3.14],'洗衣':[6.79,-2.52,3.14],'写日记':[5,.23,1.57],'午休':[-4.46,.36,-1.57]}[p.task];
     if(station)[x,z,facing]=station;
@@ -256,7 +305,7 @@ window.makeWarmView=function(s,wardrobe){
    if(p.at===8&&!p.route.length&&i)facing=i===1?1.28:-1.28;
    root.position.set(x,.055,z);root.scale.setScalar(indoor?1.03:.85);
    root.rotation.y=facing;
-   tray.visible=/早餐|午饭|晚餐|面包|点心/.test(p.task);
+   tray.visible=roomId===11&&p.task.startsWith('享用')||/早餐|午饭|晚餐|面包|点心/.test(p.task);
    book.visible=/读书|写生|画画|画雨景/.test(p.task);
    const nod=!reduced&&(tray.visible||book.visible||p.task==='一起喝汤')?Math.sin(elapsed*3+i):0;
    tray.position.y=.91+nod*.13;
@@ -264,15 +313,16 @@ window.makeWarmView=function(s,wardrobe){
   });
   const aspect=w/h,focus=s.people[follow];
   if(focus&&!indoor)target.set(focus.x,0,focus.z);
+  if(inspect>=0){const [x,z]=L.points[inspect];target.set(preview.visible?0:x,1.43,preview.visible?0:z-2)}
   const center=indoor?roomTarget:target;
   const yaw=indoor?.045:angle;
-  scale=indoor?Math.max(16.9/aspect,15.25)/roomZoom:Math.max(24/aspect,20)/zoom;
+  scale=inspect>=0?Math.max(9/aspect,8.9)/zoom:indoor?Math.max(16.9/aspect,15.25)/roomZoom:Math.max(31.7/aspect,21.6)/zoom;
   cam.top=scale/2;cam.bottom=-cam.top;cam.right=cam.top*aspect;cam.left=-cam.right;
-  cam.position.set(Math.sin(yaw)*32,indoor?29:32,Math.cos(yaw)*32).add(center);
+  cam.position.set(Math.sin(yaw)*32,indoor?29:inspect>=0?14:30,Math.cos(yaw)*32).add(center);
   cam.lookAt(center);cam.updateProjectionMatrix();gl.render(scene,cam)
  }
  function pan(dx,dy){
-  if(inside.visible){
+  if(!land.visible){
    if(roomZoom>1){
     roomTarget.x=Math.max(-5.6,Math.min(5.6,roomTarget.x-dx*scale/height));
     roomTarget.z=Math.max(-4,Math.min(4,roomTarget.z-dy*scale/height*1.48))
@@ -280,13 +330,14 @@ window.makeWarmView=function(s,wardrobe){
    return
   }
   const [x,z]=ground(width/2-dx,height/2-dy);
-  target.set(Math.max(-10,Math.min(10,x)),0,Math.max(-8,Math.min(9,z)))
+  target.set(Math.max(-13,Math.min(13,x)),0,Math.max(-8,Math.min(9,z)))
  }
  function dispose(){
   sun.shadow.dispose();
   for(const o of [...shapes,...mats.values(),...batches,geo,mist.material])o.dispose()
  }
- return {frame,ground,project,slots,pan,dispose,detailed,
+ return {frame,ground,project,slots,pan,dispose,detailed,street,
+  inspect(){zoom=1;angle=.55},
   closer(d){roomZoom=Math.min(2.7,Math.max(1,roomZoom*d));if(roomZoom===1)roomTarget.set(0,1.06,0)},rotate:d=>angle+=d,zoom:d=>zoom=Math.max(.85,Math.min(3.3,zoom*d)),
   focus:()=>zoom=width<height?2.6:1.85,reset(){zoom=1;angle=.23;target.set(0,0,0)}}
 };
