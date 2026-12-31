@@ -3,9 +3,9 @@ window.BayPuzzles=(()=>{
  'use strict';
  const games={
   power:['星晶合成师',20,9,12,'滑动棋盘或按方向键移动全部星晶。相同数字相撞会合成双倍星晶，每次有效移动掉落一颗新晶石。遇到金色星位，在该格合成一次即可点亮。'],
-  clinic:['魔药连连看',30,7,8,'依次点两件相同药材，连线最多转弯两次，可以绕过棋盘边缘。没有可连的药材时自动重排。'],
-  tram:['星湾调度员',20,1,12,'点一格顺时针转动轨道。红车沿金色路线驶向右侧车站。按编号接客，点蓝色道岔切换线路。试车不消耗步数。'],
-  school:['翻翻记忆卡',20,6,5,'每次翻两张牌，找出成对的物品。从第 6 关起，试着把图案和对应的英文单词配对。'],
+  clinic:['魔药连连看',30,7,8,'拖动或依次点选相同药材，连线最多转弯两次，可以绕过棋盘边缘。没有可连的药材时自动重排。'],
+  tram:['星湾调度员',20,1,12,'轻点或右滑顺时针转轨，左滑反转。红车沿金色路线驶向右侧车站。按编号接客，点蓝色道岔切换线路。长按试车，不扣步数。'],
+  school:['翻翻记忆卡',20,6,5,'拖动或轻点翻开两张牌，找出成对的物品。从第 6 关起，试着把图案和对应的英文单词配对。'],
   library:['魔法书消消乐',30,11,9,'交换相邻书本，横竖连成三本即可消除。四连清整排，五连清同色，交叉清九格。方阵生成飞羽。交换特殊书可组合施法，消除红书签下方的书让它掉出书架。']
  };
  const ids=Object.keys(games);
@@ -229,10 +229,10 @@ window.BayPuzzles=(()=>{
   }
   return {path,served,issue:board[i]?i:path.at(-1)??g.start,done:false}
  }
- function rotate(g,i){
+ function rotate(g,i,reverse=false){
   if(g.won||g.lost||!g.board[i])return false;
   g.previous={board:g.board.slice(),moves:g.moves};
-  g.board[i]=g.switches[i]?(g.board[i]===g.switches[i]?g.solution[i]:g.switches[i]):turn(g.board[i]);g.moves++;
+  g.board[i]=g.switches[i]?(g.board[i]===g.switches[i]?g.solution[i]:g.switches[i]):reverse?turn(turn(turn(g.board[i]))):turn(g.board[i]);g.moves++;
   g.won=track(g).done;g.lost=!g.won&&g.moves>=g.limit;return true
  }
  // The units digit identifies the subject. Tens identify the spell.

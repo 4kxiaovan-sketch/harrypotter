@@ -71,28 +71,29 @@ url.searchParams.set('starbayDev','1');url.searchParams.set('previewAll','1');
   }
   const before=(await state()).money;
   await build('lantern');await shot('lantern');
-  for(const i of [0,2,1])await p.locator('.bayRide [data-bay="rune:'+i+'"]').tap();
+  for(const i of [0,2,1])await p.locator('.bayTargets [data-bay="rune:'+i+'"]').tap();
   assert.equal((await state()).rideScores.lantern,3);
   assert.equal((await state()).money,before-180+30);
   await act('dismiss');await act('cancel');
   await build('airship');await shot('airship');
-  for(let j=0;j<3;j++)await act('beacon');
+  for(let j=0;j<3;j++)await p.touchscreen.tap(195,320);
   assert.equal((await state()).rideScores.airship,3);await act('dismiss');await act('cancel');
   await build('broom');await shot('broom');
-  for(const n of [0,-1,1,-1,0]){await act('lane:'+n);await act('cross')}
+  for(const n of [0,-1,1,-1,0])await p.touchscreen.tap(195+125*n,320)
   assert.equal((await state()).rideScores.broom,5);
   await act('dismiss');await act('cancel');
   await build('ferris');await shot('ferris');
-  for(let j=0;j<3;j++)await act('scenic');
+  for(let j=0;j<3;j++)await p.touchscreen.tap(195,320);
   assert.equal((await state()).rideScores.ferris,3);await act('dismiss');await act('cancel');
   const coaster=await build('coaster');await shot('coaster');
-  for(let j=0;j<3;j++)await act('hands');
+  for(let j=0;j<3;j++)await p.touchscreen.tap(195,320);
   assert.equal((await state()).rideScores.coaster,3);
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.locator('.baySheet [data-bay="ride:'+coaster+'"]').tap();
   const position=await cameraPose();await p.waitForTimeout(650);
   const moved=await cameraPose();
   assert(Math.hypot(...moved.map((n,i)=>n-position[i]))>.04,'the coaster follows its track in normal motion mode');
+  await p.locator('.bayRide summary').tap();
   const checkpoint=p.locator('[data-bay=hands][data-ready=true]');
   for(let j=0;j<3;j++){
    await checkpoint.waitFor();

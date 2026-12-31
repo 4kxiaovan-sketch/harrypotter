@@ -73,7 +73,7 @@ url.searchParams.set('starbayDev','1');
   await act('dismiss');await act('cancel');await act('finance');await act('testTools');
   for(const ride of ['drop','carousel']){
    await act('demo:'+ride);
-   for(let a=0;a<3;a++)await act('rideCatch');
+   for(let a=0;a<3;a++)await page.touchscreen.tap(185,290);
    assert.match(await page.locator('.bayBody').innerText(),/3 \/ 3/);
    await act('dismiss');await act('finance');await act('testTools');
   }

@@ -51,6 +51,41 @@
    return el
   });
   let state=null,label=null,steer=()=>{};
+  const catchItem=()=>{const d=newRide[state?.type];if(d)collectCue(state.type,d.timing,d.success)};
+  const scenic=()=>collectCue('ferris',[4,10,16],'已盖观景印章');
+  const gestureHints={lantern:'轻点画面中的符文',broom:'左右滑动换道，或轻点左、中、右区域',airship:'航标亮起时轻点画面',
+   coaster:'看准提示，向上滑动或轻点画面',ferris:'进入观景区后轻点画面',drop:'星晶出现时轻点画面',carousel:'月铃出现时轻点画面'};
+  let touch=null;
+  // A winning pointerup can replace the scene with a result sheet. Suppress
+  // the synthetic tap there, but keep native clicks on the projected runes.
+  targets.addEventListener('touchend',e=>{
+   if(e.target===targets&&e.cancelable)e.preventDefault()
+  },{passive:false});
+  targets.addEventListener('pointerdown',e=>{
+   if(!state||!e.isPrimary||e.button!==0||e.target!==targets)return;
+   targets.setPointerCapture(e.pointerId);
+   touch={x:e.clientX,y:e.clientY,pointer:e.pointerId}
+  });
+  targets.addEventListener('pointercancel',()=>{touch=null});
+  targets.addEventListener('pointerup',e=>{
+   if(!state||!touch||touch.pointer!==e.pointerId)return;
+   const dx=e.clientX-touch.x,dy=e.clientY-touch.y,swipe=Math.hypot(dx,dy)>18;
+   touch=null;
+   if(state.type==='broom'){
+    if(swipe&&Math.abs(dx)<=Math.abs(dy))return;
+    const r=targets.getBoundingClientRect();
+    const lane=swipe?state.lane+Math.sign(dx):Math.floor((e.clientX-r.left)*3/r.width)-1;
+    steer(Math.max(-1,Math.min(1,lane)));
+    if(state.reduced)cross();
+    return
+   }
+   if(state.type==='coaster'&&(!swipe||dy< -Math.abs(dx)))coasterHands();
+   else if(!swipe){
+    if(state.type==='airship')beacon();
+    else if(state.type==='ferris')scenic();
+    else catchItem()
+   }
+  });
   function start(index,reduced,demo){
    const {catalog,x,z}=R(),lot=demo?{id:demo,rot:0}:model.s.lots[index];
    const type=lot?.id;
@@ -58,10 +93,10 @@
    const a=lot.rot*PI/2,[cx,cz]=demo?R().testPier:[x(index),z(index)];
    const pos=(u,h,v)=>[cx+u*cos(a)+v*sin(a),h,cz-u*sin(a)+v*cos(a)];
    state={index,type,demo,a,pos,reduced,t:0,score:0,next:0,lane:0,offset:0,hit:new Set(),feedback:''};
-   render();return true
+   targets.classList.add('bayRideTouch');render();return true
   }
   function stop(){
-   state=null;label=null;view.ride(null);targets.classList.remove('bayRush');steer=()=>{};runeTargets.forEach(el=>{el.hidden=true})
+   state=null;label=null;view.ride(null);targets.classList.remove('bayRush','bayRideTouch');touch=null;steer=()=>{};runeTargets.forEach(el=>{el.hidden=true})
   }
   function render(){
    const p=state,title=R().catalog[p.type].name;
@@ -80,8 +115,10 @@
     controls=[-1,0,1].map((n,i)=>button('lane:'+n,['← 左道','↑ 中道','→ 右道'][i],n===p.lane?'main':'')).join('');
     if(p.reduced)controls+=button('cross','穿过星环','main')
    }
+   const open=foot.querySelector('.bayRide details')?.open;
    foot.innerHTML='<section class="bayPlan bayRide'+(p.type==='coaster'?' bayCoaster':'')+'"><b>'+title+'</b><p class="bayNote" data-ride-status></p>'+
-    row(controls,button('leaveRide','退出游玩'))+'</section>';
+    '<div class="bayRideBar"><small>'+gestureHints[p.type]+'</small>'+button('leaveRide','退出游玩')+'</div>'+
+    '<details'+(open?' open':'')+'><summary>辅助按键</summary>'+row(controls)+'</details></section>';
    label=foot.querySelector('[data-ride-status]');status();
    steer=n=>{if(!state||state.type!=='broom'||![-1,0,1].includes(n))return;state.lane=n;render()}
   }
@@ -104,11 +141,12 @@
     const btn=foot.querySelector('[data-bay=hands]');
     if(next)text=next.name+' · '+(ready>=0?'现在举手！':'即将到达')+' · '+p.score+'/3';
     else text='驶入终点 · '+p.score+'/3';
-    btn.classList.toggle('cue',ready>=0);
+    label.classList.toggle('now',ready>=0);btn.classList.toggle('cue',ready>=0);
     btn.dataset.ready=String(ready>=0);
    }else{
     text='星环 '+p.score+'/'+lanes.length+' · 下一环在'+['左道','中道','右道'][lanes[p.next]+1]
    }
+   if(p.type!=='coaster')label.classList.toggle('now',text.includes('现在可以'));
    const message=(p.feedback?p.feedback+' · ':'')+text;
    if(label?.textContent!==message)label.textContent=message
   }
@@ -215,11 +253,13 @@
    for(const [i,el] of runeTargets.entries()){
     const [x,y,depth]=view.rideScreen(state.pos(...runes[i]));
     el.hidden=lit.includes(i)||depth>1||depth<-1||x<12||y<12||x>targets.clientWidth-12||y>targets.clientHeight-12;
-    if(!el.hidden)el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)'
+    if(!lit.includes(i)&&el.hidden){
+     // Keep every rune reachable even if the projection falls outside a narrow phone.
+     el.hidden=false;el.style.transform='translate('+((i+1)*targets.clientWidth/4)+'px,'+(targets.clientHeight*.31)+'px) translate(-50%,-50%)'
+    }else if(!el.hidden)el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)'
    }
   }
-  return {start,stop,pose,projectTargets,rune,beacon,rideCatch:()=>{const d=newRide[state?.type];if(d)collectCue(state.type,d.timing,d.success)},
-   scenic:()=>collectCue('ferris',[4,10,16],'已盖观景印章'),
+  return {start,stop,pose,projectTargets,rune,beacon,rideCatch:catchItem,scenic,
    hands:coasterHands,
    lane:n=>steer(n),cross:()=>{if(state?.reduced)cross()},get active(){return !!state}}
  }

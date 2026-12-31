@@ -16,6 +16,23 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
   await p.addInitScript(save=>{
    if(!localStorage.getItem('mistbell.save.v1'))localStorage.setItem('mistbell.save.v1',JSON.stringify({version:1,city:save,journey:{intro:7},sound:false}))
   },city);
+  const touch=await p.context().newCDPSession(p);
+  const dispatch=(type,points)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+  const pos=async k=>{
+   const r=await p.locator('[data-bay="tile:'+k+'"]').boundingBox();
+   return {x:r.x+r.width/2,y:r.y+r.height/2}
+  };
+  async function drag(i,j,preview){
+   const start=await pos(i),end=await pos(j);
+   await dispatch('touchStart',[start]);
+   for(const t of [.3,.7,1])await dispatch('touchMove',[{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t}]);
+   if(preview)await p.locator(preview).first().waitFor({timeout:2000});
+   await dispatch('touchEnd',[])
+  }
+  async function undo(){
+   await dispatch('touchStart',[{...await pos(5),id:0},{...await pos(6),id:1}]);
+   await dispatch('touchEnd',[])
+  }
   const act=k=>p.locator('[data-bay="'+k+'"]:visible').first().tap();
   const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mistbell.save.v1')).city);
   const sail=async()=>{await p.tap('#sailCity');await act('tasks');await act('arcade')};
@@ -49,6 +66,12 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
    if(id==='school')await p.locator('.paGrid button.back').first().waitFor();
    const g=BayPuzzles.make(id,1),seq=solve(g);
    for(let i=0;i<seq.length;i++){
+    if(!i&&['clinic','school','library'].includes(id)){
+     await drag(seq[0],seq[1],id==='clinic'?'.paTrace.valid':id==='school'?'.paAim':'.dragging');
+     i++;
+     await p.waitForTimeout(310);await p.waitForFunction(()=>!document.querySelector('.paGrid .clearing,.paGrid[data-busy]'));
+     continue
+    }
     const k=seq[i];
     if(id==='power')await p.keyboard.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][k]);
     else await act('tile:'+k);
@@ -77,9 +100,11 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
   await act('puzzle:tram');await act('round:20');await shot('express');
   const score=()=>p.locator('.paScore').innerText();
   const before=await score();
-  await act('trial');await p.locator('.paGrid .blocked').waitFor();
+  await dispatch('touchStart',[await pos(3)]);await p.waitForTimeout(585);await dispatch('touchEnd',[]);
+  await p.locator('.paGrid .blocked').waitFor();
   assert.equal(await score(),before);
   const tram=BayPuzzles.make('tram',20);
+  await drag(2,1);assert.notEqual(await score(),before);await undo();assert.equal(await score(),before);
   await act('tile:'+Object.keys(tram.switches)[0]);await act('backStep');
   assert.equal(await score(),before);
   for(const k of solve(tram))await act('tile:'+k);
@@ -97,8 +122,8 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
   await p.locator('[data-page=arcadeResult]').waitFor();
   await act('arcade');await act('puzzle:power');await shot('album');await act('round:4');await shot('beacons');
   const power=BayPuzzles.make('power',4),start=await score(),moves=solve(power);
-  await act('slide:'+moves[0]);await p.locator('.paScore span').filter({hasText:'1 步'}).waitFor();
-  await act('backStep');assert.equal(await score(),start);
+  await drag(7,4);await p.locator('.paScore span').filter({hasText:'1 步'}).waitFor();
+  await undo();assert.equal(await score(),start);
   for(const k of moves)await p.keyboard.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][k]);
   await p.locator('[data-bay=freePlay]').waitFor();
   const earned=await state();
