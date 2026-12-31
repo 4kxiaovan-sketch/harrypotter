@@ -186,13 +186,10 @@ for j in range(7):
     rod(gold,(-.373,.092*sin(a),.092*cos(a)),(-.131,0,0),.014)
 for x in [-.164,-.123]:cone(coral,x,0,0,.055,.055,.031,10).rotation_euler.y=pi/2
 group('broom')
-# Sun hub and a gilded rim, centered on the existing wheel axle
+# Front axle cap, outside the stationary A-frame
 for i in range(20):
     a=i*pi/10
     cone(gold,.309*sin(a),0,.309*cos(a),.052,.002,.246,6).rotation_euler.y=a
-    dot(glass,1.045*sin(a),.231,1.045*cos(a),.035,.037,.035,6)
-ring(teal,0,.231,0,1.044,.032,True,60)
-ring(gold,0,.215,0,1.075,.014,True,60)
 dot(brass,0,0,0,.246,.078,.246,16)
 ring(gold,0,-.044,0,.211,.026,True)
 star(0,-.089,0,.176)
@@ -203,12 +200,15 @@ for i in range(3):
     dot('28bcd0',x,0,.115,.164,.116,.177+i*.062,10).rotation_euler.y=.41
     for j in range(3):dot(ivory,x+.077-j*.053,-.026,.259+.052*i-.019*j,.068,.076,.061)
 group('coaster')
-box(coral,0,0,.073,.24,.233,.125,0,.024)
-box(navy,0,.064,.139,.193,.073,.136,0,.016)
-box(gold,0,-.119,.073,.224,.011,.026)
+# Car origin lies on the rail centerline. Wheel center = .023 rail + .036 wheel.
+box(coral,0,0,.135,.252,.203,.101,0,.022)
+box(navy,0,.058,.191,.192,.062,.126,0,.014)
+box(gold,0,-.102,.137,.226,.012,.024)
 for j in [-1,1]:
-    cone(dark,.115*j,0,.034,.039,.039,.029,10).rotation_euler.y=pi/2
-    box(gold,.115*j,0,.128,.024,.211,.022)
+    cone(dark,.115*j,0,.059,.036,.036,.045,12).rotation_euler.y=pi/2
+    cone(gold,.14*j,0,.059,.019,.019,.008,10).rotation_euler.y=pi/2
+    box(gold,.115*j,0,.184,.023,.18,.018)
+    box(brass,.115*j,0,.084,.019,.023,.055)
 group('car')
 # Landmark kits use the existing local frames; the leaning bell roof inherits the tilt.
 for z in [.523,.819,1.112,1.405,1.698,1.991,2.284]:ring(brass,0,0,z,.678,.012,n=40)

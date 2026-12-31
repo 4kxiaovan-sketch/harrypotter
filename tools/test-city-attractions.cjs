@@ -72,7 +72,7 @@ url.searchParams.set('starbayDev','1');url.searchParams.set('previewAll','1');
     }
    });
    await p.touchscreen.tap(...await point.jsonValue());
-   await act('ride:'+index);
+   await p.locator('.bayFoot [data-bay="ride:'+index+'"]').tap();
    return index
   }
   const before=(await state()).money;

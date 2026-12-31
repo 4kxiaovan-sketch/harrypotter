@@ -56,17 +56,17 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  const rideNose=new T.Group(),noseMaterials=[];
  for(const [color,x,y,z,w,h,d,tilt] of [
   [0x233f5c,0,-.206,-.46,.30,.095,.30,-.12],
-  [0x33898f,0,-.165,-.51,.23,.035,.24,-.15],
-  [0x5de4d8,-.110,-.151,-.49,.018,.018,.16,-.10],
-  [0xf4a36e,.110,-.151,-.49,.018,.018,.16,-.10],
-  [0xc0eee7,0,-.141,-.60,.108,.013,.039,-.13]
+  [0xce3045,0,-.165,-.51,.23,.035,.24,-.15],
+  [0xfab832,-.110,-.151,-.49,.018,.018,.16,-.10],
+  [0xfab832,.110,-.151,-.49,.018,.018,.16,-.10],
+  [0xfcc248,0,-.149,-.566,.108,.022,.045,-.13]
  ]){
   const enamel=new T.MeshLambertMaterial({color});
   const panel=new T.Mesh(shapes.box,enamel);
-  panel.position.set(x,y,z);panel.scale.set(w,h,d);panel.rotation.x=tilt;
+  panel.position.set(x,y-.038,z);panel.scale.set(w,h,d);panel.rotation.x=tilt;
   rideNose.add(panel);noseMaterials.push(enamel)
  }
- rideNose.visible=false;scene.add(rideNose);
+ rideNose.scale.setScalar(.25);rideNose.visible=false;scene.add(rideNose);
  // Shared geometry survives city disposal and is also used by the main island.
  const imported={},painted=lighting.surface('paint');
  const finishes={road:lighting.surface('road'),Crown:lighting.surface('leaf'),
@@ -123,7 +123,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   }
 
   for(const id of ['lantern','airship','broom','ferris','coaster'])imported[id]=window.islandModels.geometry(id,'Attraction');
-  for(const part of ['FerrisWheel','FerrisCabin'])imported[part]=window.islandModels.geometry('ferris',part);
+  for(const part of ['FerrisWheel',...Array.from({length:5},(_,i)=>'FerrisCabin'+i)])imported[part]=window.islandModels.geometry('ferris',part);
   for(const part of ['Bark','Crown'])imported[part]=window.islandModels.geometry('oak',part)
  }
  const shadeCanvas=document.createElement('canvas');shadeCanvas.width=shadeCanvas.height=64;
@@ -135,26 +135,11 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  const sand=0xffdc92,cream=0xffefc1,bark=0x935933,wood=0xb7753f,gold=0xffbb37,mint=0x36ac92,slate=0x495679,pond=0x50c7e9;
  const temp=new T.Object3D(),place=new T.Object3D(),paint=new T.Color(),layers={},positions=new Map();
  let trophyStars=0;
- let batch={},seed=44,wheelTime=0,turntable=[],townAnimation=false,cityMotion=0;
+ let batch={},seed=44,townAnimation=false,cityMotion=0;
  const effects={gem:[],box:[],ball:[],MillSails:[],Skiff:[]},animated=[];
- const wheelMatrix=new T.Matrix4(),wheelRotation=new T.Matrix4();
- function spinWheels(dt,reduced){
-  if(!reduced)wheelTime=(wheelTime+dt*.3)%(2*pi);
-  for(const {mesh,base,lot,j,cabin} of turntable){
-   const active=ride?.ferris,angle=active?.i===lot?active.turn:wheelTime;
-   wheelMatrix.copy(base);
-   if(cabin){
-    const a=j/10*2*pi,d=1.08*(Math.sin(a+angle)-Math.sin(a));
-    const rot=model.s.lots[lot].rot*pi/2;
-    wheelMatrix.elements[12]+=d*Math.cos(rot);
-    wheelMatrix.elements[13]+=1.08*(Math.cos(a)-Math.cos(a+angle));
-    wheelMatrix.elements[14]-=d*Math.sin(rot)
-   }else wheelMatrix.multiply(wheelRotation.makeRotationZ(angle));
-   mesh.setMatrixAt(j,wheelMatrix);mesh.instanceMatrix.needsUpdate=true
-  }
- }
+ const wheelMatrix=new T.Matrix4();
  function animatePart(shape,color,pose){
-  (effects[shape]??=[]).push({color,pose,base:place.matrix.clone()})
+  (effects[shape]??=[]).push({color,pose,base:place.matrix.clone(),lot:at(place.position.x,place.position.z)})
  }
  function buildEffects(){
   clear('effects');animated.length=0;
@@ -168,11 +153,13 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   }
   animateCity(0,true)
  }
- function animateBatch(mesh,i,{pose,base},time){
+ function animateBatch(mesh,i,{pose,base,lot},time){
   const [x,y,z,w,h,d,tilt=0,turn=0,pitch=0]=pose(time);
   temp.position.set(x,y,z);temp.scale.set(w,h,d);
   temp.rotation.set(pitch,turn,tilt,'YXZ');temp.updateMatrix();
-  mesh.setMatrixAt(i,wheelMatrix.multiplyMatrices(base,temp.matrix))
+  wheelMatrix.multiplyMatrices(base,temp.matrix);
+  if(lot!=null&&blockers.get(lot)?.hidden)wheelMatrix.elements[13]-=6;
+  mesh.setMatrixAt(i,wheelMatrix)
  }
  function animateDisplay(layer,time){
   for(const mesh of layers[layer]||[]){
@@ -219,7 +206,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  }
  function flush(name){
   clear(name);
-  if(name==='town')turntable=[];
+
   // Only split dense batches. Each block gets its own frustum bounds, shared geometry and paint.
   for(const [key,all] of Object.entries(batch)){
    if(name!=='town'||all.length<160){upload(key,all);continue}
@@ -246,9 +233,6 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
      (mesh.userData.poses??=[]).push([i,entries[i].motion]);mesh.frustumCulled=false
     }
     mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,paint.set(c));
-    if(name==='town'&&(shape==='FerrisWheel'||shape==='Fair_ferris'||shape==='FerrisCabin')){
-     mesh.frustumCulled=false;turntable.push({mesh,base:matrix,lot,j:i,cabin:shape==='FerrisCabin'})
-    }
     const y=matrix.elements[13];
     if(name!=='town'||(y<=.055&&!imported[shape]))return;
     if(!blockers.has(lot))blockers.set(lot,{hidden:false,parts:[]});
@@ -914,7 +898,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
     const x=mid+side*(width/2-.244);
     for(let j=0;j<depth;j++){
      const z=-j-.064;
-     if(id==='coaster')continue;
+     if(id==='coaster'||id==='ferris'&&j===0)continue;
      trim('planter',x,.148,z,.882);
      if(id==='lantern'||id==='broom'){
       trim('cloud',x,.366,z,.88);
@@ -973,27 +957,38 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    fairMotion(key,t=>[.5+.142*Math.sin(t),1.72+.09*Math.cos(2*t),-1+.65*Math.sin(t),1,1,1,0,-.32]);
    return 1.94
   }
-  if(id==='ferris'){
-   piece(key,0xffffff,1,1.43,-.667,1);
-   return 2.77
+  if(id==='ferris'&&imported.FerrisCabin0){
+   const {x,y,z,radius,count}=StarbayRules.ferrisAxis;
+   const angle=t=>ride?.ferris?.i===i?ride.ferris.turn:t*.3;
+   fairMotion('FerrisWheel',t=>[x,y,z,1,1,1,angle(t)]);
+   fairMotion(key,t=>[x,y,z+.54,.83,.83,.83,angle(t)]);
+   for(let j=0;j<count;j++)fairMotion('FerrisCabin'+j%5,t=>{
+    const a=j*2*pi/count+angle(t);
+    return [x+Math.sin(a)*radius,y-Math.cos(a)*radius,z,1,1,1]
+   });
+   return 2.94
   }
   if(id==='coaster'){
    for(const side of [-1,1]){
-    piece(key,0xffffff,1+side*1.104,.149,-1.718,.818,.818,.818,0,side*pi/2);
-    piece(key,0xffffff,1+side*.952,.141,-.454,.89)
+    piece(key,0xffffff,1+side*.496,.149,-1.966,.85,.85,.85,0,side*pi/2)
    }
-   const {coasterProgress,coasterDuration,coasterTrack}=StarbayRules;
-   // Follow the track tangent, spacing cars by arc length on steep descents.
+   const {coasterProgress,coasterDuration,coasterTrain}=StarbayRules;
+   let last,frames;
+   function train(time){
+    const t=active()?.progress??coasterProgress((time+5.83)%coasterDuration);
+    if(t!==last){frames=coasterTrain(t);last=t}
+    return frames
+   }
    for(let j=0;j<3;j++)fairMotion('Fair_car',time=>{
-    let t=active()?.progress??coasterProgress((time+5.83)%coasterDuration);
-    for(let n=0;n<j*3;n++){
-     const a=coasterTrack(t),b=coasterTrack(t-.002);
-     t-=.002*.092/Math.max(.001,Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))
-    }
-    const [x,y,z,bank]=coasterTrack(t),[u,h,v]=coasterTrack(t+.001);
-    return [x,y+.024,z,1,1,1,bank,Math.atan2(u-x,v-z),-Math.atan2(h-y,Math.hypot(u-x,v-z))]
+    const {center,bank,yaw,pitch}=train(time)[j];
+    return [...center,1,1,1,bank,yaw,pitch]
    });
-   return 3.46
+   for(let j=1;j<3;j++)fairMotion('box',time=>{
+    const cars=train(time),a=cars[j-1].anchor,b=cars[j].anchor;
+    const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];
+    return [a[0]+x/2,a[1]+y/2,a[2]+z/2,.044,.039,Math.hypot(x,y,z),0,Math.atan2(x,z),-Math.atan2(y,Math.hypot(x,z))]
+   },0x7a4523);
+   return 2.78
   }
  }
  function landmark(d,i,source=i){
@@ -1041,7 +1036,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   if(id==='tram')for(const a of [-1,1])trim('grove',a*.29,.534,.062,.72);
   if(id==='garden')for(let j=-1;j<=1;j++)trim('planter',.264*j,.04,.426,.641);
   if(id==='castle')for(const a of [-1,1])trim('cloud',.287*a,.914,.182,.87);
-  if(d.footprint){
+  if(d.footprint&&id!=='coaster'){
    const mid=(d.footprint[0]-1)/2;
    for(const side of [-1,1]){
     const edge=mid+side*(d.footprint[0]/2-.221);
@@ -1049,9 +1044,10 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
     trim('grove',edge,.323,.367,1.14);
     if(appearance().night)ball('#ffce72',edge,.446,.367,.067)
    }
-   trim('plaque',mid-.436,.079,.435,.93);
+   const signX=mid-(id==='ferris'?.636:.436);
+   trim('plaque',signX,id==='ferris'?.15:.079,.411,.93);
    const crest={lantern:'pond',airship:'station',broom:'cloud',ferris:'rose',coaster:'park',drop:'sun',carousel:'clock'}[id];
-   trim(crest,mid-.436,crest==='clock'?.291:.368,.432,.45)
+   trim(crest,signX,id==='ferris'?.397:crest==='clock'?.291:.368,.411,.45)
   }
   if(['hall','clock','home'].includes(d.id))return cottage(d,i,model.s.lots[source]?.lv||1);
   if(!d.footprint||!imported['Fair_'+d.id])piece('Front_'+d.id,0xffffff,0,0,0,1);
@@ -1106,14 +1102,6 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    }
    if(imported[d.id]){
     piece(d.id,0xffffff,0,0,0,1);
-    if(d.id==='ferris'){
-     piece('FerrisWheel',0xffffff,1,1.43,-.91,1);
-     for(let j=0;j<10;j++){
-      const a=j*pi/5;
-      piece('FerrisCabin',0xffffff,1+Math.sin(a)*1.08,1.43-Math.cos(a)*1.08,-.91,1)
-     }
-     return 2.65
-    }
     if(fairHeight)return fairHeight;
     return d.id==='airship'?2.1:d.id==='coaster'?3.42:1.42
    }
@@ -1460,7 +1448,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    origin(v.x,v.z,0,v.y);
    if(d.id==='road'){if(imported.Trim_rose)piece('Trim_rose',0xffffff,0,.103,0,1,1,.16,0,0,-pi/2);box(0xdebd82,0,0,0,1.18,.12,.81);box(0xa68d78,0,.062,0,1.18,.036,.559);for(let j=-1;j<=1;j++)box(cream,j*.4,.09,0,.21,.01,.046)}
    else if(d.footprint){
-    const scale=({eiffel:.32,bigBen:.34,pisaTower:.56,triumph:.53,temple:.38,drop:.397,carousel:.53,ferris:.5,coaster:.38})[d.id]||.56;
+    const scale=({eiffel:.32,bigBen:.34,pisaTower:.56,triumph:.53,temple:.38,drop:.397,carousel:.53,ferris:.49,coaster:.43})[d.id]||.56;
     origin(v.x,v.z,0,v.y-.23);
     place.matrix.scale(new T.Vector3(scale,scale,scale));
     place.matrix.multiply(new T.Matrix4().makeTranslation((1-d.footprint[0])/2,0,(d.footprint[1]-1)/2));
@@ -1817,7 +1805,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   if(exhibit)return exhibit.frame(gl,dt,width,height,reduced);
   if(room.active)return room.frame(gl,width,height);
   if(!roadInput?.enabled())roadCursor.visible=false;
-  renderer=gl;spinWheels(dt,reduced);animateCity(dt,reduced);
+  renderer=gl;animateCity(dt,reduced);
   people.frame(dt,watch,yaw,reduced,first||!!ride,pause,walker);
   if(watch>=0){
    const pos=people.actors[watch].root.position;

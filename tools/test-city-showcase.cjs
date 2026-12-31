@@ -71,7 +71,7 @@ require('node:fs').mkdirSync('work',{recursive:true});
   assert.ok(await page.locator('.bayBody').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await act('tourFocus');await shot('show-park');
   await act('cityTour');await act('tourWalk');
-  await page.locator('[data-bay="ride:'+R.at(35,9)+'"]').waitFor();
+  await page.locator('.bayFoot [data-bay="ride:'+R.at(35,9)+'"]').waitFor();
   await shot('show-walk');await act('cancel');
   for(let j=0;j<R.districts.length;j++){
    if(j===3)continue;

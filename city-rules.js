@@ -130,10 +130,10 @@ window.StarbayRules=(()=>{
  // The camera follows the same banked centerline used for the Blender rails.
  // Points are local [x, height, z, bank] inside the existing 3 × 4 footprint.
  const coasterPoints=[
-  [.26,.29,.16,0],[.43,.37,-.49,0],[.52,1.35,-1.41,-.10],[.65,2.62,-2.47,-.12],
-  [.91,3.15,-2.92,-.16],[1.32,2.42,-3.03,-.41],[1.77,.76,-2.67,-.64],[2.14,.37,-2.07,-.59],
-  [2.21,.77,-1.43,-.17],[1.96,1.65,-.96,.34],[1.36,1.78,-.66,.51],[1.24,1.17,-.18,.47],
-  [1.65,.55,.22,.28],[1.34,.31,.36,.05],[.84,.29,.35,-.07],[.48,.29,.28,-.04]
+  [.10,.39,-.20,0],[.02,.48,-.81,0],[.00,1.18,-1.62,-.04],[.18,2.06,-2.48,-.08],
+  [.80,2.48,-2.91,-.14],[1.57,2.02,-2.90,-.29],[2.02,.99,-2.51,-.38],[2.09,.48,-1.96,-.36],
+  [1.82,.64,-1.47,-.22],[1.22,1.22,-1.22,.12],[.90,1.45,-.88,.35],[1.23,1.10,-.51,.29],
+  [1.76,.64,-.33,.07],[1.83,.42,.01,-.10],[1.26,.39,.15,-.06],[.55,.39,.14,0]
  ];
  const coasterTimes=[0,1.45,3.30,5.38,6.85,7.72,8.46,8.99,9.54,10.57,11.48,12.15,12.95,13.64,14.68,16.05,17.6];
  const coasterCues=[
@@ -148,6 +148,43 @@ window.StarbayRules=(()=>{
   return b.map((v,k)=>.5*(2*v+(-a[k]+c[k])*f+(2*a[k]-5*v+4*c[k]-d[k])*f*f+
    (-a[k]+3*v-3*c[k]+d[k])*f*f*f))
  }
+ // Local +Z follows the tangent. The mesh generator and cars use this same banked frame.
+ function coasterFrame(t){
+  const [x,y,z,bank]=coasterTrack(t),a=coasterTrack(t-.0001),b=coasterTrack(t+.0001);
+  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+  const yaw=Math.atan2(dx,dz),pitch=-Math.atan2(dy,Math.hypot(dx,dz));
+  const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch),sb=Math.sin(bank),cb=Math.cos(bank);
+  const right=[cy*cb+sy*sp*sb,cp*sb,-sy*cb+cy*sp*sb];
+  const up=[-cy*sb+sy*sp*cb,cp*cb,sy*sb+cy*sp*cb];
+  return {center:[x,y,z],right,up,bank,yaw,pitch}
+ }
+ // Measure spacing along the elevated couplers, including crest and valley curvature.
+ let carDistances;
+ function coasterTrain(t){
+  const anchor=({center,up})=>center.map((v,i)=>v+.119*up[i]);
+  const samples=1024;
+  if(!carDistances){
+   carDistances=new Float64Array(samples+1);
+   let prev=anchor(coasterFrame(0));
+   for(let i=1;i<=samples;i++){
+    const p=anchor(coasterFrame(i/samples));
+    carDistances[i]=carDistances[i-1]+Math.hypot(p[0]-prev[0],p[1]-prev[1],p[2]-prev[2]);prev=p
+   }
+  }
+  const q=((t%1+1)%1)*samples,k=Math.floor(q),length=carDistances[samples];
+  const head=carDistances[k]+(q-k)*(carDistances[k+1]-carDistances[k]);
+  return [0,1,2].map(j=>{
+   const d=(head-j*.287+length)%length;
+   let lo=0,hi=samples;
+   while(hi-lo>1){
+    const mid=(lo+hi)>>1;
+    if(carDistances[mid]>d)hi=mid;else lo=mid
+   }
+   const frame=coasterFrame((lo+(d-carDistances[lo])/(carDistances[hi]-carDistances[lo]))/samples);
+   return {...frame,anchor:anchor(frame)}
+  })
+ }
+ const ferrisAxis={x:1,y:1.72,z:-1.02,radius:1.13,count:10};
  function coasterProgress(time){
   const n=coasterPoints.length,t=Math.min(coasterDuration,Math.max(0,time));
   if(t===coasterDuration)return 1;
@@ -728,5 +765,5 @@ window.StarbayRules=(()=>{
    made:goods.map(()=>50),friends:Array.from({length:8},(_,j)=>({score:3+j%6})),
    minute:580,day:12,tax:1200,collected:3600,orders:30,quest:missions.length,last:now}
  }
- return {calendar,cost,facility,stages,phase,bridgeProfile,streetRise,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ return {calendar,cost,facility,stages,phase,bridgeProfile,streetRise,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,ferrisAxis,coasterFrame,coasterTrain,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();

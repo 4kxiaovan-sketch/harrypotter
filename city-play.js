@@ -220,17 +220,19 @@
     if(!p.reduced&&t>=10.7){finish();return}
    }else if(p.type==='ferris'){
     const turn=p.reduced?Math.PI:Math.min(p.t/21,1)*2*PI;
-    view.ride({pos:p.pos(1+Math.sin(turn)*1.08,1.58-Math.cos(turn)*1.08,-.745),yaw:p.a+.16+sin(turn)*.22,pitch:-.24,ferris:{i:p.index,turn}});
+    const {x,y,z,radius}=R().ferrisAxis;
+    view.ride({pos:p.pos(x+Math.sin(turn)*radius,y-Math.cos(turn)*radius-.19,z+.52),yaw:p.a+.16+sin(turn)*.22,pitch:-.24,ferris:{i:p.index,turn}});
     if(p.t>=21){finish();return}
    }else if(p.type==='coaster'){
     const {coasterTrack,coasterProgress,coasterDuration,coasterCues}=R();
     const seconds=p.reduced?coasterCues[p.score].time+.16:p.t,t=coasterProgress(seconds);
-    const [u,h,v,bank]=coasterTrack(t),[u2,h2,v2]=coasterTrack(t+.012);
+    const {center:[u,h,v],up,bank}=R().coasterFrame(t);
     const previous=coasterTrack(coasterProgress(seconds-.05));
     const speed=p.reduced?0:Math.hypot(u-previous[0],h-previous[1],v-previous[2])/.05;
     const fx=p.reduced?0:clamp((speed-.68)*.52,0,.6);
-    const cameraPitch=Math.atan2(h2-h,Math.hypot(u2-u,v2-v))*.88-.11;
-    view.ride({fair:{i:p.index,progress:t},pos:p.pos(u,h+.29,v),yaw:p.a+Math.atan2(u2-u,v2-v),pitch:clamp(cameraPitch,-1.08,.70),
+    const [tx,ty,tz]=coasterTrack(t+.042);
+    const cameraPitch=Math.atan2(ty-h,Math.hypot(tx-u,tz-v))*.91-.255;
+    view.ride({fair:{i:p.index,progress:t},pos:p.pos(u+up[0]*.31,h+up[1]*.31,v+up[2]*.31),yaw:p.a+Math.atan2(tx-u,tz-v),pitch:clamp(cameraPitch,-1.08,.70),
      roll:p.reduced?0:bank*.88,boost:fx,nose:true});
     targets.classList.toggle('bayRush',!p.reduced&&fx>.23);
     const tint=Math.round(fx*160)/100;
