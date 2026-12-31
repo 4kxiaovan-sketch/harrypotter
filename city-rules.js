@@ -370,6 +370,12 @@ window.StarbayRules=(()=>{
   s.stamps=Object.fromEntries(festivals.filter(e=>num(r.stamps?.[e.day],0,s.day)).map(e=>[e.day,r.stamps[e.day]]));
   s.reports=Array.isArray(r.reports)?r.reports.slice(-30).filter(a=>Array.isArray(a)&&a.length===5&&a.every(v=>num(v)===v)):[];
   s.anniversary=num(r.anniversary,0,s.day);
+  s.arcade={};
+  for(const id of ['power','clinic','school','library','tram']){
+   const a=r.arcade?.[id];
+   const read=(list,max)=>Array.isArray(list)?list.slice(0,30).map(v=>num(v,0,max)):[];
+   s.arcade[id]={record:num(a?.record),draw:num(a?.draw,0,s.day),target:num(a?.target,1,30),stars:read(a?.stars,3),scores:read(a?.scores,1e8),daily:num(a?.daily,0,s.day),boost:num(a?.boost,0,s.day)}
+  }
   return s
  }
  function stats(s){
@@ -380,7 +386,9 @@ window.StarbayRules=(()=>{
   let energy=0,water=0,powerNeed=0,waterNeed=0,business=0,tickets=0;
   lots.forEach((b,i)=>{
    if(!b||b.id==='road'||!doors(i,b.id,b.rot).some(n=>net.has(n)))return;
-   active.add(i);if(b.end)return;const d=facility(b);tickets+=d.tickets||0;counts[b.id]=(counts[b.id]||0)+1;
+   active.add(i);if(b.end)return;const d=facility(b);
+   if(s.arcade?.[b.id]?.boost===s.day&&d.outputs)d[d.service]=Math.ceil(d[d.service]*1.2);
+   tickets+=d.tickets||0;counts[b.id]=(counts[b.id]||0)+1;
    if(b.id==='home')homes.push(i);else facilities.push([i,d]);
    energy+=d.energy||0;water+=d.water||0;business+=d.income||0;
    powerNeed+=d.group===1?2:d.group>=4||d.group===0&&d.id!=='home'?0:d.outputs?1:b.lv;
@@ -577,7 +585,7 @@ window.StarbayRules=(()=>{
    const options=events.map((ev,i)=>i).filter(i=>i!==s.event&&catalog[goods[events[i][3]].site].lv<=m.level);
    s.event=options[Math.floor(Math.random()*options.length)];return ''
   }
-  return {s,get m(){return m},tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,orderError:(g,n)=>order(g,n,true),collect,sell,tax,aid,claim,exchange,busy}
+  return {s,get m(){return m},refreshServices:update,tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,orderError:(g,n)=>order(g,n,true),collect,sell,tax,aid,claim,exchange,busy}
  }
  // A fresh, editable reference town. Coordinates are street positions, not
  // building centres, so every stop can also be used as a walking spawn.

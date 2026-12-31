@@ -72,6 +72,7 @@ window.StarbayLife=(()=>{
    }
    s.day=Math.min(100000,s.day+1);
    s.season=date(s.day).season;
+   model.refreshServices();
    const choices=R.weather.filter(key=>key!==s.weather&&(key!=='snow'||s.season===3));
    const e=feast(s.day);
    s.weather=e?.hour?'stars':e?.day===113?'snow':choices[Math.floor(Math.random()*choices.length)];

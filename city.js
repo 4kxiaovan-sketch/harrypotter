@@ -81,6 +81,7 @@
    }
   });
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const arcade=createBayArcade({model,root,button,row,note,modal,actions,icon,sfx,save,hud,view,motion});
   const play=StarbayPlay.create({model,view,foot,button,row,targets:$('.bayTargets'),done(type,score,reward,index,demo){
    save();hud();endRide();
    const max=type==='broom'?5:3;
@@ -172,6 +173,7 @@
    }).join('')+'</nav>'
   }
   function dismiss(){
+   if(page==='puzzle')arcade.stop();
    if(page==='museum'){
     view.closeExhibit();museum=null;root.classList.remove('bayMuseum');sheet.classList.remove('night')
    }
@@ -183,7 +185,7 @@
    if(page==='ruin'){root.classList.remove('bayRuin');view.ruinRoom()}
    if(page==='talk'&&!play.active)setPause(paused);
    sheet.classList.remove('bayConversation');
-   const refresh=focus>=0&&!tool&&s.lots[focus]&&['work','stock','catalog','orders'].includes(page);
+   const refresh=focus>=0&&!tool&&s.lots[focus]&&['work','stock','catalog','orders','arcade','puzzle','arcadeResult'].includes(page);
    sheet.hidden=true;sheet.replaceChildren();page='';
    if(refresh)renderInspection(focus)
   }
@@ -381,6 +383,8 @@
     options.push(button('museum:'+d.id,'3D 图鉴'));
     if(b.id==='eiffel'&&!b.end)options.push(button('deck:'+i,'登塔观景','main',!active))
    }
+   if(BayPuzzles.ids.includes(b.id))options.push(button('puzzle:'+b.id,BayPuzzles.games[b.id][0],'main',!active));
+   if(i===R.hall)options.push(button('arcade','小游戏中心','main'));
    if(u)options.push(button('upgrade','升级至 '+(b.lv+1)+' 级','main'));
    if(d.reward)options.push(button('ride:'+i,'游玩','main',!active),button('parkOffice','乐园经营'));
    if(!d.population&&life.roomKind(i))options.push(button('interior:'+i,d.reward?'进入候场厅':'进入室内','main'));
@@ -398,6 +402,7 @@
     note(!active?(d.reward?'设施入口尚未接通市政厅。':'尚未连通，铺路连接市政厅。'):details|| (i===R.hall?'从这里向外修建石板路。':'道路已连接市政厅。'))+
     (d.population?note('<span class="bayProgress">'+progress(b)+'</span>'):'')+
     (d.outputs?note((['water','energy'].includes(d.service)?'供应':'服务半径 '+d.radius+' 格 · 效果')+' '+d[d.service]+(u?' → '+d.outputs[b.lv]:' · 已满级')):'')+
+    (active&&s.arcade[b.id]?.boost===s.day?note('三星加成 · 今日实际效果 '+Math.ceil(d[d.service]*1.2)):'')+
     (u?note('升级需 '+u[0]+' 市政金，'+textCost(u[1]))+shortages(u[1]):'')+row(...options)+'</section>'
   }
   function progress(b){
@@ -526,7 +531,7 @@
   function tasks(){
    const t=activeTask(),m=model.m,next=levels[m.level];
    const lead=t?card('第 '+(s.quest+1)+' 项 · '+t[0],t[1]+ '<br>奖励 '+(50+s.quest*10)+' 市政金',row(done()?button('claim','领取奖励','main'):button('guide','去完成','main'))):card('星湾市长','20 项任务已完成，继续打造你的城市吧。');
-   modal('tasks','市长任命书 · '+s.quest+'/20',(s.quest===0?note('绵绵，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
+   modal('tasks','市长任命书 · '+s.quest+'/20',row(button('arcade',icon('star')+' 小游戏中心','main paLaunch'))+(s.quest===0?note('绵绵，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
     note('市长 Lv.'+m.level+' · '+(next?'历史人口达到 '+next+' 解锁新建筑':'已达最高等级'))+
     '<div class="bayList">'+missions.map(([label],i)=>'<div class="'+(i===s.quest?'now':'')+'">'+(i<s.quest?'✓ ':i+1+'　')+label+'</div>').join('')+'</div>')
   }
@@ -861,6 +866,7 @@
   },500);
   const keyboard=new AbortController();
   window.addEventListener('keydown',e=>{
+   if(page==='puzzle'){arcade.key(e);return}
    if(e.code==='KeyP'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&(!page||page==='finance')){photo();return}
    if(lens&&e.code==='KeyE')return;
    if(view.room.active){
@@ -913,6 +919,7 @@
   let bubbleTime=0,clockCarry=0;
   const pressed=(a,b)=>Number(held.has(a)||held.has(b));
   return {frame(gl,dt,width,height,reduced){
+   if(page==='puzzle'){arcade.frame();return}
    if(!document.hidden){
     if(!fitting)clockCarry+=dt*2.5*s.speed;
     const elapsed=Math.floor(clockCarry);
@@ -935,7 +942,7 @@
    if(capture){capture=false;exportPhoto(gl.domElement)}
    bubbleTime+=dt;if(bubbleTime>=.08){bubbleTime=0;updateBubbles(performance.now());drawMini();updateExplore()}
   },escape,dispose(){
-   closed=true;clearInterval(interval);clearTimeout(timer);keyboard.abort();play.stop();view.dispose();save();
+   closed=true;clearInterval(interval);clearTimeout(timer);keyboard.abort();arcade.dispose();play.stop();view.dispose();save();
    if(dev)delete window.starbayDebug
   }}
  }

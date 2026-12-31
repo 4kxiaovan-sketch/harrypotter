@@ -110,6 +110,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  shapes.shade=new T.PlaneGeometry(2,2).rotateX(-pi/2);
  const sand=0xffdc92,cream=0xffefc1,bark=0x935933,wood=0xb7753f,gold=0xffbb37,mint=0x36ac92,slate=0x495679,pond=0x50c7e9;
  const temp=new T.Object3D(),place=new T.Object3D(),paint=new T.Color(),layers={},positions=new Map();
+ let trophyStars=0;
  let batch={},seed=44,wheelTime=0,turntable=[],townAnimation=false,cityMotion=0;
  const effects={box:[],ball:[],MillSails:[],Skiff:[]},animated=[];
  const wheelMatrix=new T.Matrix4(),wheelRotation=new T.Matrix4();
@@ -472,6 +473,10 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   }
   if(i%3===0){
    const party=townAnimation&&on&&StarbayRules.calendar.party(model.s);
+   if(!party&&townAnimation&&on&&trophyStars>=60){
+    post(gold,.405,.608,.406,.014,.29);
+    for(let j=0;j<3;j++)box([mint,cream,gold][j],.493,.727-j*.049,.406,.175,.05,.015)
+   }
    if(party){
     post(party.color,.405,.62,.406,.013,.34);
     for(let j=0;j<3;j++)box(j===1?party.trim:party.color,.52,.76-j*.047,.406,.21,.049,.018);
@@ -975,6 +980,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  }
  function rebuild(){
   positions.clear();details.length=0;const {s,m}=model;
+  trophyStars=window.BayPuzzles?.total(s)||0;
   lighting.sculpt();lighting.invalidate();lit.color.setScalar(s.night?2.45:1);
   townAnimation=true;for(const parts of Object.values(effects))parts.length=0;
   const party=StarbayRules.calendar.party(s);
@@ -1001,6 +1007,14 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    }
    shadow(.06,-.06,.63,.55,.058);
    const h=landmark(d,i);positions.set(i,h);
+   if(b.id==='hall'&&trophyStars>=15){
+    post(gold,.28,h+.06,0,.015,.34);
+    ball('#fff6af',.28,h+.29,0,.082);
+    for(let k=0;k<5;k++){
+     const a=2*pi*k/5;
+     piece('gem','#ffca47',.28+.105*Math.sin(a),h+.29+.105*Math.cos(a),0,.06,.112,.044,-a)
+    }
+   }
    if(m.active.has(i)&&['mill','shop','wood','clinic'].includes(d.style)&&chimneys++<36){
     for(let puff=0;puff<3;puff++)animatePart('ball',0xe1e9e3,t=>{
      const f=(t*.46+puff/3+i*.31)%1,r=.045+f*.085;
