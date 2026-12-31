@@ -370,6 +370,7 @@ window.StarbayRules=(()=>{
   s.stamps=Object.fromEntries(festivals.filter(e=>num(r.stamps?.[e.day],0,s.day)).map(e=>[e.day,r.stamps[e.day]]));
   s.reports=Array.isArray(r.reports)?r.reports.slice(-30).filter(a=>Array.isArray(a)&&a.length===5&&a.every(v=>num(v)===v)):[];
   s.anniversary=num(r.anniversary,0,s.day);
+  s.crystalPeak=num(r.crystalPeak,0,131072);
   s.arcade={};
   for(const id of ['power','clinic','school','library','tram']){
    const a=r.arcade?.[id];

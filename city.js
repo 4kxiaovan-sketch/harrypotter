@@ -3,15 +3,20 @@
  const html=()=>'<section id="bay" role="dialog" aria-label="星湾岛 · 魔法市长" tabindex="-1">'+
   '<div class="bayField" aria-label="星湾岛城市地图"></div><div class="bayHead"></div><div class="bayRail"></div>'+
   '<div class="bayStick" aria-hidden="true" hidden><i></i></div><div class="bayWeather" aria-hidden="true"></div><div class="bayBubbles"></div><div class="bayTargets"></div><canvas class="bayMini" width="88" height="88" role="img" aria-label="居民位置小地图" hidden></canvas><div class="bayTip" role="status"></div><div class="bayFoot"></div><div class="baySheet" hidden></div></section>';
- function start({S,save,sfx,close,toast,icon,courierLook,mount,testMode,showTools=false,showcase=false}){
+ function start({S,save,sfx,close,toast,icon,courierLook,mount,testMode,arcadePreview=false,showTools=false,showcase=false}){
   const R=StarbayRules,{catalog:C,goods:G,groups,missions,events,capacity,levels,near,x,z}=R;
   const params=new URLSearchParams(location.search),dev=testMode??(params.get('starbayDev')==='1');
   const testKey='mistbell.starbay.dev.v1';
   const demoCity=dev&&showcase;
   let raw=S.city;
+  if(arcadePreview&&!raw){
+   raw=R.referenceCity();
+   for(const lot of raw.lots)if(BayPuzzles.ids.includes(lot?.id))lot.lv=5
+  }
   if(demoCity)raw=R.referenceCity();
   else if(dev)try{raw=JSON.parse(localStorage.getItem(testKey))??raw}catch{}
   const model=R.create(raw,Date.now,{maxLevel:dev}),s=model.s;
+  model.arcadePreview=arcadePreview;
   if(demoCity)save=()=>{};
   else if(dev)save=()=>{try{localStorage.setItem(testKey,JSON.stringify(s))}catch{}};
   else S.city=s;
@@ -159,7 +164,7 @@
    const m=model.m,t=activeTask();
    head.innerHTML='<div class="bayTop">'+(demoCity?button('leaveShowcase','‹ <span>退出参观</span>','bayBack',false,'退出参观'):button('exit','‹ <span>航线图</span>','bayBack',false,'返回海岛航线'))+
     button('finance',stamp('市政金',cash())+stamp('人口',m.pop)+stamp('满意度',m.happy+'%')+stamp('魔力',m.powerNeed+'/'+m.energy)+stamp('用水',m.waterNeed+'/'+m.water),'bayValues'+(m.ratio<1?' low':''))+'</div>'+
-    '<div class="baySub">'+button(demoCity?'cityTour':'tasks','<i>'+m.level+'</i><span><small>'+(demoCity?'潮汐港 · 示范城':dev?'星湾岛 · 测试存档':'星湾岛 · 绵绵市长')+'</small><b>'+(demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
+    '<div class="baySub">'+button(arcadePreview?'previewHub':demoCity?'cityTour':'tasks','<i>'+m.level+'</i><span><small>'+(arcadePreview?'星湾岛 · 试玩存档':demoCity?'潮汐港 · 示范城':dev?'星湾岛 · 测试存档':'星湾岛 · 绵绵市长')+'</small><b>'+(arcadePreview?'小游戏中心 ›':demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
     button('people','街坊','bayOrb bayPeople'+(arrived.some(a=>!s.friends[a.id].read)?' mail':''),false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div>'+button('calendar',yearbook.label(),'bayTime',false,'打开星湾历');
    rail.innerHTML=[['zin','＋','放大'],['zout','−','缩小'],['turn','↻','旋转视角'],['center','⌖','回到市中心'],['layers',icon('map'),'切换图层'],['overview','▣','全岛总览']].map(([a,b,c])=>button(a,b,'bayOrb',false,c)).join('');
    hint()
@@ -914,7 +919,7 @@
     }
    })
   }
-  save();hud();dock();if(showTools)testTools();
+  save();hud();dock();if(showTools)testTools();else if(arcadePreview)actions.arcade();
   if(demoCity){view.focus(R.at(23,19));view.adjust(.24,-.3)}
   let bubbleTime=0,clockCarry=0;
   const pressed=(a,b)=>Number(held.has(a)||held.has(b));

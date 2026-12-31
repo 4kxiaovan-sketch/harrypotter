@@ -54,7 +54,7 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
     else await act('tile:'+k);
     if(i%2&&['clinic','library','school'].includes(id)&&i+1<seq.length){
      await p.waitForTimeout(300);
-     await p.waitForFunction(()=>!document.querySelector('.paGrid .clearing'))
+     await p.waitForFunction(()=>!document.querySelector('.paGrid .clearing, .paGrid[data-busy]'))
     }
    }
    await p.locator('[data-page=arcadeResult]').waitFor();
@@ -67,5 +67,51 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
   await act('dismiss');await p.reload();await sail();
   for(const id of BayPuzzles.ids)assert((await state()).arcade[id].stars[0]>0);
   assert.deepEqual(errors,[]);console.log('PASS five games, layouts, saved rewards and re-entry')
+  // Exercise the later, building-gated mechanics with an isolated completed save.
+  await p.addInitScript(()=>{
+   const key='mistbell.save.v1',save=JSON.parse(localStorage.getItem(key));
+   for(const id of ['tram','power','library'])save.city.arcade[id].stars=Array(20).fill(3);
+   save.city.crystalPeak=64;localStorage.setItem(key,JSON.stringify(save))
+  });
+  await p.reload();await sail();
+  await act('puzzle:tram');await act('round:20');await shot('express');
+  const score=()=>p.locator('.paScore').innerText();
+  const before=await score();
+  await act('trial');await p.locator('.paGrid .blocked').waitFor();
+  assert.equal(await score(),before);
+  const tram=BayPuzzles.make('tram',20);
+  await act('tile:'+Object.keys(tram.switches)[0]);await act('backStep');
+  assert.equal(await score(),before);
+  for(const k of solve(tram))await act('tile:'+k);
+  await p.locator('[data-page=arcadeResult]').waitFor();
+  await act('arcade');await act('puzzle:library');await act('round:10');await shot('delivery');
+  await act('rulebook');await p.locator('.paGuide button').tap();
+  const lesson=BayPuzzles.make('library',10),path=solve(lesson);
+  assert.deepEqual(path.slice(0,2),[14,15]);
+  const a=await p.locator('[data-bay="tile:14"]').boundingBox();
+  await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
+  await p.mouse.move(a.x+a.width*1.5,a.y+a.height/2,{steps:4});await p.mouse.up();
+  const ready=()=>p.waitForFunction(()=>!document.querySelector('.paGrid[data-busy]'));
+  await ready();
+  for(const k of path.slice(2)){await act('tile:'+k);await ready()}
+  await p.locator('[data-page=arcadeResult]').waitFor();
+  await act('arcade');await act('puzzle:power');await shot('album');await act('round:4');await shot('beacons');
+  const power=BayPuzzles.make('power',4),start=await score(),moves=solve(power);
+  await act('slide:'+moves[0]);await p.locator('.paScore span').filter({hasText:'1 步'}).waitFor();
+  await act('backStep');assert.equal(await score(),start);
+  for(const k of moves)await p.keyboard.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][k]);
+  await p.locator('[data-bay=freePlay]').waitFor();
+  const earned=await state();
+  await act('freePlay');
+  const tiles=await p.locator('.paJewel b').allTextContents();
+  assert.deepEqual(tiles,power.board.filter(Boolean).map(String));
+  await p.keyboard.press('ArrowRight');
+  await p.waitForTimeout(320);await act('puzzle:power');
+  assert.deepEqual((await state()).arcade,earned.arcade);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await act('arcade');await act('puzzle:tram');await act('round:9');
+  for(const k of solve(BayPuzzles.make('tram',9)))await act('tile:'+k);
+  await p.locator('[data-page=arcadeResult]').waitFor();
+  assert.deepEqual(errors,[]);console.log('PASS ordered stops, trial, turnout, delivery, drag combo, beacon, undo, continuation and reduced motion');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

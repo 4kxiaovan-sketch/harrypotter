@@ -112,7 +112,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  const temp=new T.Object3D(),place=new T.Object3D(),paint=new T.Color(),layers={},positions=new Map();
  let trophyStars=0;
  let batch={},seed=44,wheelTime=0,turntable=[],townAnimation=false,cityMotion=0;
- const effects={box:[],ball:[],MillSails:[],Skiff:[]},animated=[];
+ const effects={gem:[],box:[],ball:[],MillSails:[],Skiff:[]},animated=[];
  const wheelMatrix=new T.Matrix4(),wheelRotation=new T.Matrix4();
  function spinWheels(dt,reduced){
   if(!reduced)wheelTime=(wheelTime+dt*.3)%(2*pi);
@@ -1007,6 +1007,16 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    }
    shadow(.06,-.06,.63,.55,.058);
    const h=landmark(d,i);positions.set(i,h);
+   if(b.id==='power'&&s.crystalPeak>=32){
+    const tier=Math.min(6,Math.floor(Math.log2(s.crystalPeak))-5);
+    const crystal=[0xa7e8ff,0x68fff0,0x7fafff,0xba8dff,0xff96db,0xffdd74,0xfff4bf][tier];
+    const crown=h+(b.lv===5?.65:b.lv>=3?.38:.2);
+    piece('gem',crystal,0,crown,0,.125,.26,.125);
+    if(tier)for(let k=0;k<tier+2;k++)animatePart('gem',k%2?gold:crystal,t=>{
+     const a=t*1.3+2*pi*k/(tier+2),r=.22+.018*tier;
+     return [Math.cos(a)*r,crown+.077*Math.cos(a),Math.sin(a)*r,.05,.09,.05]
+    })
+   }
    if(b.id==='hall'&&trophyStars>=15){
     post(gold,.28,h+.06,0,.015,.34);
     ball('#fff6af',.28,h+.29,0,.082);

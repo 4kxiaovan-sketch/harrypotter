@@ -10,7 +10,9 @@ const prizes={M1:'拆盒配对',M2:'试味小摊',M3:'失物侦探',M4:'空中�
 function readSave(raw){
  return JSON.parse(raw.replaceAll('阿禾','小谷子').replaceAll('泡泡','白白').replaceAll('栗栗','咕噜').replaceAll('阿焰','木子').replaceAll('星羽','淼大爷').replaceAll('小邮差','绵绵'))
 }
-const storageKey='mistbell.save.v1';
+// Isolate even the pagehide autosave from the player's regular islands.
+const arcadePreview=new URLSearchParams(location.search).get('arcade')==='1';
+const storageKey=arcadePreview?'mistbell.arcade.preview.v1':'mistbell.save.v1';
 const init=()=>({version:1,position:[-.53,2.68],coins:30,inv:{},used:{},friends:{},quests:{},items:[],done:[],events:{},replay:{},words:{},mail:[],book:[],listened:{},garden:{},room:null,evening:false,sound:true,music:false,lastDay:'',welcomed:false,learned:[],visits:0,decor:[],worn:'teal',notes:{},collectCount:0,chapterActive:'',dayReview:0});
 let saved=false,safeStore=true,S=init();
 try{let raw=localStorage.getItem(storageKey);if(raw){const v=readSave(raw);if(v.version===1){S=Object.assign(S,v);saved=true}}}catch(e){safeStore=false}
@@ -44,6 +46,10 @@ function sound(freq,time=.09,volume=.05,delay=0,type='sine'){
 function sfx(type='tap'){
  if(!S.sound)return;
  makeCtx();
+ if(type==='rail'){sound(234,.07,.05,0,'triangle');sound(174,.062,.04,.049,'triangle');return}
+ if(type==='bell'){sound(1040,.58,.035);sound(2083,.34,.014);return}
+ if(type==='crystal'){sound(1210,.34,.042);sound(1818,.29,.017,.03);return}
+ if(type==='pages'){sound(427,.13,.034,0,'triangle');sound(864,.2,.031,.045);return}
  if(type==='shutter'){let soundKey=S.events['S1-3']?.choice;let chord=soundKey==='小鸟叫'?[1410,1790,1570]:soundKey==='汽笛声'?[393,523,392]:[880,1108,1320];chord.forEach((f,i)=>sound(f,.23,.052,i*.075));return}
  ({tap:[659],good:[523,784],win:[523,659,784,1047],bad:[370,294],fish:[880,1175,1175] }[type]||[530]).forEach((n,i)=>sound(n,type==='tap'?.12:.32,.052,.094*i));
 }
@@ -334,12 +340,12 @@ function enterMist(){
  passage.begin('驶向雾铃岛','沿着航线前往邮局…');
  closePanel();arrival='home';passage.update(85,'回到邮局广场…')
 }
-const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city-calendar.js','city-puzzles.js','city-arcade.js','city.js'];
+const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city-calendar.js','city-puzzles.js','city-railway.js','city-arcade-art.js','city-arcade.js','city.js'];
 const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(['city-calendar.js','city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=22':'?v=11');
+  const url=file+(['city-puzzles.js','city-arcade.js','city-calendar.js','city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=24':'?v=11');
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
@@ -351,7 +357,7 @@ function loadBay(file){
 }
 function mountStarbay(options){
  open(window.startStarbay.html(),'city');
- city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜'),mount:switchStarbay,...options});
+ city=window.startStarbay({S,save,sfx,close,toast,icon,courierLook:wardrobe.modelLook('咕噜'),mount:switchStarbay,arcadePreview,...options});
  cleanup=()=>{city.dispose();city=null}
 }
 async function switchStarbay(options){
@@ -569,7 +575,7 @@ function boot(){
   catch(err){console.error(err);dispose();missedBoat()}
   return true
  },state:S,wilds,wardrobe,guard,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet'||mode==='chart',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
-  chart();passage.finish()
+  chart();passage.finish();if(arcadePreview)sailCity()
  }});
 }
 const academy=window.makeAcademy({wardrobe:()=>wardrobe,S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});
