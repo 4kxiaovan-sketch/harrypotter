@@ -21,7 +21,10 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
   target.onBeforeRender=function(...args){
    target.onBeforeRender=prev;
    const seen={};
-   this.traverseVisible(o=>{if(o.geometry?.name.includes('/'))seen[o.geometry.name]=(seen[o.geometry.name]||0)+(o.count||1)});
+   this.traverseVisible(o=>{
+    const name=o.geometry?.name.includes('/')?o.geometry.name:o.name;
+    if(o.isMesh&&name)seen[name]=(seen[name]||0)+(o.count||1)
+   });
    resolve(seen);prev.apply(this,args)
   }
  }));
@@ -34,7 +37,7 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
   await p.goto(url);await p.click('#enterMist');await p.waitForSelector('#boot',{state:'hidden'});
   const initial=await visibleParts();
   for(const name of ['mian/Face','gulu/Face','home/HomeBase','post/PostHall','oak/Bark'])assert(initial[name],name);
-  assert(initial['oak/Bark']>5);assert(!initial['home/HomeFloor']);
+  assert(initial['district/Trim_planter']>=7);assert(initial['oak/Bark']>5);assert(!initial['home/HomeFloor']);
   const checks=await p.evaluate(()=>{
    const results=[];
    for(const name of ['绵绵','咕噜']){
@@ -54,11 +57,11 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
   await p.setViewportSize({width:860,height:820});
   await click('#navmap');await click('#sailCity');await act('zin');
   const town=await visibleParts();
-  assert.equal(town['home/HomeBase'],3);assert(town['oak/Crown']>0);assert(town['gulu/Face']);await shot('bay');
+  assert.equal(town['星湾岛 · Ridge'],6);assert.equal(town['hall/hall'],1);assert(town['oak/Crown']>0);assert(town['gulu/Face']);await shot('bay');
   await act('people');await act('watch:7');await shot('courier');await act('cancel');
   await act('catalog');await act('build:home');await act('suggest');
-  assert.equal((await visibleParts())['home/HomeRoof'],4);await act('place');assert.equal((await visibleParts())['home/HomeBase'],4);
-  await act('exit');assert((await visibleParts())['home/HomeBase']);
+  assert.equal((await visibleParts())['星湾岛 · Ridge'],8);await act('place');assert.equal((await visibleParts())['星湾岛 · Ridge'],8);
+  await act('exit');await click('#enterMist');assert((await visibleParts())['home/HomeBase']);
   assert(files.length<=2);
   if(!files.length)console.log('PASS embedded assets, no external model requests');
   else{

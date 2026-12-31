@@ -7,7 +7,7 @@
   if(!window.DecompressionStream)return null;
   if(!window.mistbellPack)await new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='assets/model-pack.js?v=5';script.onload=resolve;script.onerror=reject;
+   script.src='assets/model-pack.js?v=8';script.onload=resolve;script.onerror=reject;
    document.head.append(script)
   });
   const {models,payload,delta16}=window.mistbellPack;

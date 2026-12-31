@@ -95,7 +95,25 @@ window.startIsland=function(opt){
  }
  bridgeZ.forEach(bridge);
  const groundY=(x,z)=>isBridge(z)&&Math.abs(x-waterX(z))<1.96?.16+.18*Math.max(0,1-((x-waterX(z))/1.85)**2):.026;
+ // Painted porch signs share the same geometry as the Starbay roof ornaments.
+ const porchPaint=new T.MeshStandardMaterial({vertexColors:true,roughness:.72});
+ function porch(key,x,z){
+  const badge={post:'station',home:'planter',lion:'sun',eagle:'college',badger:'farm',snake:'potion',train:'clock'}[key];
+  const trim=(id,h,size)=>{
+   const geometry=window.islandModels?.geometry('district','Trim_'+id);
+   if(!geometry)return;
+   const sign=new T.Mesh(geometry,porchPaint);
+   sign.position.set(x+1.87,h,z+1.97);sign.scale.setScalar(size);
+   sign.castShadow=sign.receiveShadow=true;geoStatic.add(sign)
+  };
+  if(!window.islandModels?.geometry('district','Trim_'+badge))return;
+  log(geoStatic,0x854934,x+1.87,.49,z+1.97,.079,.98);
+  log(geoStatic,0xf1ac40,x+1.87,.956,z+1.97,.231,.082);
+  trim('planter',.045,1.95);
+  trim(badge==='planter'?'rose':badge,badge==='sun'||key==='home'?1.32:1, key==='home'?2:1.33)
+ }
  function house([key,x,z,title,host]){
+  porch(key,x,z);
   const g=(key==='post'||key==='home'?window.islandModels?.house(key):null)||window.makeHouse(key);g.position.set(x,.015,z);geoStatic.add(g);
   if(!g.children.length){box(g,0xffddae,0,1.36,0,4.9,2.65,3.5);ball(g,0xdf784a,0,2.7,0,3,1.5,2.4)}
   shade(geoStatic,x,z+.58,7.7,5.6);

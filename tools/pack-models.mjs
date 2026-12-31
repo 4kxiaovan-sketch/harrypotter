@@ -20,8 +20,9 @@ function appendDeltas(array,stride){
 }
 const island=['mian','gulu','post','home','oak'];
 const attractions=['lantern','airship','broom','ferris','coaster'];
-for(const key of [...island,...attractions]){
- const folder=island.includes(key)?'island':'starbay';
+const architecture=['hall','baker','cafe','district'];
+for(const key of [...island,...attractions,...architecture]){
+ const folder=island.includes(key)?'island':architecture.includes(key)?'starbay/architecture':'starbay';
  const bytes=readFileSync(new URL('../art/'+folder+'/'+key+'.glb',import.meta.url));
  const end=20+bytes.readUInt32LE(12);
  const gltf=JSON.parse(bytes.subarray(20,end));
