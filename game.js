@@ -77,7 +77,7 @@ function open(html,kind){
 }
 function close(){
  if(mode==='chart')return;
- if(mode==='city'&&city)return chart();
+ if(mode==='warm'||(mode==='city'&&city))return chart();
  closePanel()
 }
 function closePanel(){
@@ -333,7 +333,15 @@ const mapSketch='<svg class="mapSketch" viewBox="0 0 450 300" aria-hidden="true"
 // No city requests on initial island load. Concurrent taps share one download.
 let city=null,crossing=0,homeStarted=false;
 function chart(){
- open(window.islandChart(S.lastIsland,b,enterMist,sailCity,icon),'chart')
+ open(window.islandChart(S.lastIsland,b,enterMist,sailCity,icon,sailWarm),'chart')
+}
+let warm=null;
+function sailWarm(){
+ if(passage.active)return;
+ open(window.WarmIsland.html,'warm');
+ warm=window.WarmIsland.start({S,save,sfx,chart,wardrobe});
+ cleanup=()=>{warm.dispose();warm=null};
+ S.lastIsland='warm';save()
 }
 function enterMist(){
  if(passage.active)return;
@@ -345,7 +353,7 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(['city-view.js','city-play.js'].includes(file)?'?v=32':['city-play.js','city-arcade-art.js','city-puzzles.js','city-arcade.js','city-calendar.js','city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=25':'?v=11');
+  const url=file+(['city-view.js','city-play.js'].includes(file)?'?v=33':['city-play.js','city-arcade-art.js','city-puzzles.js','city-arcade.js','city-calendar.js','city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=27':'?v=11');
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
@@ -557,6 +565,7 @@ document.addEventListener('keydown',e=>{
   const choice=/^[1-9]$/.test(e.key)?answers[+e.key-1]:e.key==='Enter'&&e.target.matches('.talkbox')?next:null;
   if(choice){e.preventDefault();choice.click();return}
  }
+ if(mode==='warm'){warm?.key(e);return}
  if(mode==='city'){if(e.key==='Escape'){e.preventDefault();city?.escape()}return}
  if(mode==='duel'){if(e.key==='Escape'){e.preventDefault();guard.escape()}return}
  if(e.key==='Escape'&&!mode&&wilds.active()){wilds.dismiss();return}
@@ -569,6 +578,7 @@ window.addEventListener('pagehide',()=>{if(world)S.position=[world.position.x,wo
 function boot(){
  sync();setInterval(()=>{clock();newDay()},15000);
  world=startIsland({islandRendered:()=>landed('home'),cityFrame(...args){
+  if(warm){warm.frame(...args);return true}
   if(!city)return false;
   if(arrival!=='city'){city.frame(...args);return true}
   try{city.frame(...args);landed('city')}

@@ -1,34 +1,12 @@
 // A miniature railway rendered on its own transparent stage inside the play panel.
-window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,sfx,save,hud,view,motion}){
+window.createBayArcade=function({model,root,button,row,note,modal,actions,sfx,save,hud,view,motion}){
  const P=BayPuzzles,{s,arcadePreview}=model,C=StarbayRules.catalog,G=StarbayRules.goods;
  const $=selector=>root.querySelector(selector);
- const palette=['#da5648','#438ab9','#58a069','#a173cc','#dc9735','#357e85','#cc5488','#6552ac'];
- const school=['apple','fish','shell','leaf','sun','star','moon','book','coin','key','bag','heart','mail','home','map','butterfly','pin','gear'];
+ const school=[20,25,27,21,29,22,23,26,36,28,44,37,38,39,40,41,42,43];
  const words=['Apple','Fish','Shell','Leaf','Sun','Star','Moon','Book','Coin','Key','Bag','Heart','Mail','Home','Map','Butterfly','Pin','Gear'];
  const names=['火焰','海洋','自然','星辰','阳光','樱花'];
- const svg=body=>'<svg viewBox="0 0 64 64" aria-hidden="true">'+body+'</svg>';
- const {gem,book,glyph,gemName,spells}=BayArcadeArt;
- // Each hue has its own silhouette and a seal readable on the 8×8 board.
- const bottles=[
-  ['C1 13 -4 43 32 61C68 43 63 13 42 24','M32 53C9 38 26 34 32 41C38 34 55 38 32 53'],
-  ['L55 49Q59 59 48 59H16Q5 59 9 49L22 24','M32 35Q17 53 32 54Q47 53 32 35'],
-  ['C-1 32 5 61 32 61S65 32 42 24','M23 53Q19 38 42 36Q41 54 26 53L37 41Z'],
-  ['L56 37 48 58H16L8 37 22 24','M32 34 35 42 45 42 37 47 39 56 32 51 25 56 27 47 19 42 29 42Z'],
-  ['Q56 24 56 36V49Q56 59 46 59H18Q8 59 8 49V36Q8 24 22 24','M28 36h8v6h6v7h-6v6h-8v-6h-6v-7h6Z'],
-  ['L55 42 32 62 9 42 22 24','M32 35 40 44 32 54 24 44Z'],
-  ['C55 24 61 39 50 48L54 58H10L14 48C3 39 9 24 22 24','M32 44C15 33 23 55 32 49C41 55 49 33 32 44M32 46C43 61 48 40 36 42C32 25 17 45 32 46'],
-  ['C64 42 44 39 53 57Q32 63 11 57C20 39 0 42 22 24','M37 35A10 10 0 1 0 43 48A9 9 0 0 1 37 35']
- ];
- function vial(v){
-  const [shape,seal]=bottles[v],body='M22 24V18H42V24'+shape+'Z';
-  return svg('<g stroke="#6b4133" stroke-width="2.3" stroke-linejoin="round"><path fill="#d58846" d="M21 4H43L41 17H23Z"/>'+
-   '<path fill="'+palette[v]+'" d="'+body+'"/><path fill="#fff" fill-opacity=".45" stroke="none" d="M22 19H42V25Q46 29 46 32Q36 28 30 32T18 32L22 25Z"/>'+
-   '<path d="'+body+'" fill="none" stroke="#fffdeb" stroke-opacity=".65" stroke-width="2" transform="translate(3 4) scale(.905 .9)"/>'+
-   '<rect x="17" y="13" width="30" height="8" rx="3" fill="#f3bd4d"/></g><path stroke="#fff6bc" stroke-width="2.6" stroke-linecap="round" d="M21 16H39M25 7H32"/>'+
-   '<path fill="#fff6be" d="'+seal+'"/><path d="M24 27 19 35" stroke="#fff" opacity=".92" stroke-width="3.8" stroke-linecap="round"/><circle cx="43" cy="35" r="2" fill="#fff8"/>')
- }
- const train=svg('<g stroke="#553e36" stroke-width="2.5"><path d="M16 56L9 62M47 56L55 62" stroke-width="5"/><rect x="9" y="10" width="46" height="46" rx="9" fill="#e06042"/><path d="M7 13Q7 6 18 6H46Q57 6 57 13Z" fill="#255a66"/><path fill="#b9eaeb" d="M14 18H50V34H14Z"/><path d="M32 18V34"/><circle cx="32" cy="45" r="6" fill="#ffeea4"/></g><path d="M16 28L24 20M36 29L44 21" stroke="white" stroke-width="3"/>');
- const covers={power:gem(8),clinic:vial(2),school:icon('apple'),tram:train,library:book(3)};
+ const {piece,gem,book,glyph,gemName,spells}=BayArcadeArt;
+ const covers={power:gem(8),clinic:piece(12),school:piece(20),tram:piece(11),library:book(3)};
  const stars=k=>'<span class="paStars">'+'★'.repeat(k)+'<i>'+'★'.repeat(3-k)+'</i></span>';
  const startName=id=>P.games[id][0];
  let g=null,timer=0,rail=null,locked=false,marked=[],previousTime=0,relaxed=false;
@@ -54,7 +32,7 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
   const rec=s.arcade[id],available=model.unlocked(d);
   if(a.daily&&rec.draw!==s.day){rec.draw=s.day;rec.target=a.daily;save()}
   const daily=a.daily&&a.daily<=a.open?button('round:'+a.daily,'今日第 '+a.daily+' 关 · '+(rec.daily===s.day?'已领':'奖励 20 金'),'',a.daily>a.open):'';
-  current=id;continuation=null;
+  current=id;if(id!=='power')continuation=null;
   const nextOpen=arcadePreview&&a.stars.includes(0)?a.stars.indexOf(0)+1:Math.min(a.open,a.cleared+1);
   const join=!a.level?row(built>=0?button('locate:'+built,'查看断路处','main'):button('build:'+id,available?'建造'+d.name+' · '+d.price+' 金':'市长 Lv.'+d.lv+' 解锁','main',!available||s.money<d.price)):
    row(button('round:'+nextOpen,(a.cleared>=a.open?'重玩':'开始')+'第 '+nextOpen+' 关'+(a.daily===nextOpen&&rec.daily!==s.day?' · 今日奖励 20 金':''),'main'),a.daily===nextOpen?'':daily);
@@ -65,7 +43,7 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
   }).join('')+'</div>':'';
   const tiles=a.stars.map((k,i)=>button('round:'+(i+1),'<b>'+(i+1)+'</b>'+(i<a.limit?stars(k):'<small>Lv.'+Math.ceil((i+1)*5/n)+'</small>'),i===nextOpen-1&&a.cleared<a.open?'next':'',i>=a.open)).join('');
   modal('arcade',title,'<div class="paChapter"><b>'+d.name+' · '+(a.level?'Lv.'+a.level:'待开放')+'</b><span>已完成 '+a.stars.filter(Boolean).length+' / '+n+'</span></div>'+
-   join+(id==='clinic'?row(button('relax',relaxed?'✓ 休闲模式 · 不限时，最高一星':'切换到不限时模式')):'')+
+   join+(continuation?row(button('freePlay','继续合成 · 第 '+continuation.level+' 关棋盘')):'')+(id==='clinic'?row(button('relax',relaxed?'✓ 休闲模式 · 不限时，最高一星':'切换到不限时模式')):'')+
    collection+'<div class="paLevels">'+tiles+'</div>'+
    (a.level===5?row(button('marathon','无限挑战 · 最佳连胜 '+rec.record+' 关')):'')+
    (best?note('最高单关得分 '+best+' · 已收集 '+a.stars.reduce((sum,value)=>sum+value,0)+' 星'):'')+
@@ -117,9 +95,9 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
   const tip=$('.paHint');if(tip)tip.textContent=text
  }
  function art(v){
-  if(g.id==='clinic')return v<8?vial(v):icon(school[v-8]);
+  if(g.id==='clinic')return piece(12+v);
   if(g.id==='library')return book(v);
-  if(g.id==='school')return g.level>=6&&v>=g.pairs?'<span>'+words[v%g.pairs]+'</span>':icon(school[v%g.pairs]);
+  if(g.id==='school')return g.level>=6&&v>=g.pairs?'<span>'+words[v%g.pairs]+'</span>':piece(school[v%g.pairs]);
   if(g.id==='power')return v?'<span class="paJewel" data-digits="'+String(v).length+'">'+gem(v)+'<b>'+v+'</b></span>':'';
   return ''
  }
@@ -169,7 +147,7 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
    school:['从一张牌滑向另一张牌，松手配对。也可以依次轻点两张牌。拖动时只翻开第一张牌。','第 6 关起把图案和英文单词配对。「再看」可短暂查看全部牌面一次。']
   }[id];
   const extra=g.free?'自由合成只刷新星晶纪录。':g.endless?'无限挑战只记录连胜。':id==='clinic'?'': '三星需在 '+(id==='library'?Math.floor(g.limit*.8):g.par)+' 步内完成。'+(id!=='power'?'每次提示额外计 2 步。':'');
-  const tools=id==='tram'?row(ctl('trial','trial','试车'),ctl('assist','assist','提示 '+g.tips,'',!g.tips)):
+  const tools=id==='tram'?row(button('trial',piece(11)+'试车'),ctl('assist','assist','提示 '+g.tips,'',!g.tips)):
    id==='clinic'?row(ctl('restock','reset',g.shuffled?'已重排':'重排 1','',g.shuffled)):'';
   const dialog=document.createElement('dialog');
   dialog.className='paGuide';
@@ -181,10 +159,10 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
   $('.paPlay').append(dialog);dialog.showModal()
  }
  let continuation=null,queued=[],buffering=false;
- function start(level,streak=null,resume=null){
+ function start(level,streak=null,resume=null,advance=false){
   const a=P.access(model,current);
   if(level<1||level>(streak===null?a.open:a.limit))return levels(current);
-  stop();continuation=null;g=resume||P.make(current,level);const {id,n,rows}=g;
+  stop();if(!advance)continuation=null;g=resume||P.make(current,level);const {id,n,rows}=g;
   g.endless=streak!==null;g.streak=streak;
   g.relaxed=id==='clinic'&&relaxed&&!g.endless;g.peek=id==='school';
   const help={power:g.free?'自由合成 · 挑战更高星晶':g.beacons?.length?'在金色星位完成合成，再达成目标':'滑动合成同数星晶 · 双指轻点撤销',
@@ -324,6 +302,9 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
   locked=true;const session=g;
   timer=setTimeout(()=>{if(session!==g)return;locked=false;fn()},ms)
  }
+ function advanceAfterRide(fn){
+  if(g.id==='tram'&&!motion.matches)later(g.ride+320,fn);else fn()
+ }
  function finish(){
   if(!g||g.finished)return;
   g.finished=true;
@@ -335,12 +316,10 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
   if(g.endless){
    const count=g.streak+Number(won),rec=s.arcade[id];
    rec.record=Math.max(rec.record,count);save();sfx(won?'win':'bad');
-   const show=()=>{
-    stop();modal('arcadeResult',won?'挑战成功':'本次挑战结束','<div class="paResult"><i>'+covers[id]+'</i><b>连续通关 '+count+' 关</b>'+
-     note('最佳连胜 '+rec.record+' 关 · 无限挑战只记录连胜，不消耗物资或发放首通奖励。')+'</div>'+
-     row(button('puzzle:'+id,'选关'),won?button('streak:'+count,'继续挑战','main'):button('marathon','重新挑战','main')));decorate(id)
-   };
-   if(id==='tram'&&won&&!motion.matches)later(g.ride+320,show);else show();
+   if(won)return advanceAfterRide(()=>marathon(count));
+   stop();modal('arcadeResult','本次挑战结束','<div class="paResult"><i>'+covers[id]+'</i><b>连续通关 '+count+' 关</b>'+
+    note('最佳连胜 '+rec.record+' 关 · 无限挑战只记录连胜，不消耗物资或发放首通奖励。')+'</div>'+
+    row(button('puzzle:'+id,'选关'),button('marathon','重新挑战','main')));decorate(id)
    return
   }
   const before=P.total(s),rewards=won?P.award(model,g):[];
@@ -354,15 +333,15 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
   const next=level+1;
   const detail=won?(g.relaxed&&id==='clinic'?'休闲模式 · 最高一星':id==='clinic'?'三星需保留 45% 时间，不用提示，错配少于 3 次':
    id==='library'?'三星预算 '+Math.floor(g.limit*.8)+' 步':'三星预算 '+g.par+' 次'):'';
-  const action=won&&next<=a.open?button('round:'+next,'下一关','main'):button('puzzle:'+id,'选关','main');
   const more=won&&id==='power'&&!g.stuck;
   if(more)continuation={...g,goal:Infinity,free:true,won:false,finished:false,previous:null,born:-1,merged:[]};
+  if(won&&next<=a.open)return advanceAfterRide(()=>start(next,null,null,true));
   const content='<div class="paResult"><i>'+covers[id]+'</i>'+stars(rank)+'<b>'+startName(id)+' · 第 '+level+' 关</b>'+
    note(won?'得分 '+g.score+' · 最佳 '+rec.scores[level-1]:'再试一次吧')+'<div>'+result+'</div>'+
    (detail?note(detail+(id!=='clinic'&&id!=='power'?' · 每次提示计 2 步':'')):'')+
    (won&&next>a.limit&&a.level<5?note('升级'+C[id].name+'至 Lv.'+(a.level+1)+' 开放新关卡。'):'')+'</div>'+
    (more?row(button('freePlay','保留棋盘 · 继续合成')):'')+
-   row(button('arcade','小游戏中心'),button('round:'+level,'重玩'),action);
+   row(button('arcade','小游戏中心'),button('round:'+level,'重玩'),button('puzzle:'+id,'选关','main'));
   const show=()=>{
    stop();modal('arcadeResult',won?'挑战成功':'挑战结束',content);decorate(id);
    if(won&&!motion.matches){
@@ -376,7 +355,7 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
     }
    }
   };
-  if(id==='tram'&&won&&!motion.matches)later(g.ride+320,show);else show()
+  if(won)advanceAfterRide(show);else show()
  }
  function settle(){
   if(g.won||g.lost)return finish();
@@ -552,7 +531,7 @@ window.createBayArcade=function({model,root,button,row,note,modal,actions,icon,s
   url.searchParams.delete('starbayDev');
   if(arcadePreview)url.searchParams.delete('arcade');else url.searchParams.set('arcade','1');
   location.assign(url)
- },rulebook,trial,backStep,freePlay:()=>{if(continuation)start(continuation.level,null,continuation)},marathon:()=>marathon(0),streak:k=>marathon(+k),arcade:center,previewHub:center,puzzle:levels,round:k=>start(+k),tile:k=>tile(+k),slide:k=>move(+k),assist,
+ },rulebook,trial,backStep,freePlay:()=>{if(continuation)start(continuation.level,null,continuation)},marathon:()=>marathon(0),arcade:center,previewHub:center,puzzle:levels,round:k=>start(+k),tile:k=>tile(+k),slide:k=>move(+k),assist,
   relax:()=>{relaxed=!relaxed;levels(current)},
   restock:()=>{if(!g||locked||g.id!=='clinic'||g.shuffled)return;g.shuffled=true;g.help++;g.picked=-1;marked=[];P.restock(g);draw();$('[data-bay=restock]').disabled=true}
  });

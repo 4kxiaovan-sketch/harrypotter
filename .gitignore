@@ -2,3 +2,7 @@ work/
 dist/
 node_modules/
 .DS_Store
+
+# Local Warm Island modeling sources
+/art/warm/
+/tools/bake-warm.py

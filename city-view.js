@@ -1519,6 +1519,10 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   return [(v.x+1)*w/2,(1-v.y)*h/2,v.z]
  }
  function project(i,high=0){return screen(x(i),high,z(i))}
+ function roof(i){
+  const lot=model.s.lots[i],end=catalog[lot.id].footprint?footprint(i,lot.id,lot.rot).at(-1):i;
+  return screen((x(i)+x(end))/2,(positions.get(i)||.6)+.12,(z(i)+z(end))/2)
+ }
  function setEye(pos,direction,tilt,roll=0,boost=0){
   eye.position.set(...pos);eye.aspect=w/Math.max(h,1);
   eye.fov=(wide?84:w<h?79:72)+boost*15;
@@ -1744,7 +1748,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  on('contextmenu',e=>e.preventDefault());
  on('wheel',e=>{e.preventDefault();if(!room.active)adjust(Math.exp(-e.deltaY*.0015))});
  coast();rebuild();resize(innerWidth,innerHeight);
- return {room,lighting,showExhibit,closeExhibit,actors:people.actors,turnOutfit:people.turn,tryOn:people.tryOn,cancelRoadStroke,follow,rebuild,mark,focus,adjust,overview,project,thumbnails,
+ return {room,lighting,showExhibit,closeExhibit,actors:people.actors,turnOutfit:people.turn,tryOn:people.tryOn,cancelRoadStroke,follow,rebuild,mark,focus,adjust,overview,project,roof,thumbnails,
   photograph(value){photograph=value;resize(w,h)},
   lead:people.lead,lookUp(){pitch=.47},enterWalk,walk,demoRide,ruinRoom,get walker(){return walker},
   leaveWalk(){walker=null;lookYaw=pitch=0;clearTimeout(timer);touches.clear()},

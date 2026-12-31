@@ -10,12 +10,12 @@ window.startIsland=function(opt){
  const sc=new T.Scene(),cam=new T.OrthographicCamera(-9,9,5,-5,.1,105);
  sc.background=new T.Color(0x88ded6);
  let width,height,span=17,tilt=.622;
- const sun=new T.DirectionalLight(0xffedd1,2.1), sky=new T.HemisphereLight(0xfff9ed,0xcbe5cc,1.92);
+ const sun=new T.DirectionalLight(0xffeed8,2.48), sky=new T.HemisphereLight(0xe3eeff,0xffdbbf,1.57);
  sun.position.set(-16,26,12); sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-31,right:31,bottom:-29,top:29,near:1,far:79});
  sun.shadow.mapSize.setScalar(compact?1024:2048);sun.shadow.normalBias=.028;sun.shadow.bias=-.00032;sun.shadow.radius=3;
  sc.add(sun,sky);
- const fill=new T.DirectionalLight(0xffeabc,.35);fill.position.set(3,6,-8);sc.add(fill);
+ const fill=new T.DirectionalLight(0xffe3b2,.58);fill.position.set(3,6,-8);sc.add(fill);
  let seed=4831; function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  const pick=a=>a[Math.floor(rand()*a.length)];
  const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
@@ -31,9 +31,13 @@ window.startIsland=function(opt){
  const log=(g,c,x,y,z,r,h,rz=0)=>mesh(g,'log',c,x,y,z,r,h,r,0,0,rz);
  const thing=(id,x,z,name,verb,h=1.7,reach=2.12,more={})=>{let a={id,x,z,name,verb,h,reach,...more};things.set(id,a);return a};
  const until=t=> (S.used[t]||0)>Date.now();
- function diskTexture(){
+ function diskTexture(light=false){
    const c=document.createElement('canvas');c.width=c.height=64;let ctx=c.getContext('2d'),grad=ctx.createRadialGradient(32,32,0,32,32,32);
-   grad.addColorStop(0,'rgba(49,53,28,.60)');grad.addColorStop(.45,'rgba(57,57,29,.36)');grad.addColorStop(1,'rgba(57,57,29,0)');
+   if(light){
+    grad.addColorStop(0,'#fff');grad.addColorStop(.36,'rgba(255,218,145,.42)');grad.addColorStop(1,'rgba(255,180,90,0)')
+   }else{
+    grad.addColorStop(0,'rgba(49,53,28,.60)');grad.addColorStop(.45,'rgba(57,57,29,.36)');grad.addColorStop(1,'rgba(57,57,29,0)');
+   }
    ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t
  }
  const shadowMat=new T.MeshBasicMaterial({map:diskTexture(),transparent:true,depthWrite:false});
@@ -95,6 +99,48 @@ window.startIsland=function(opt){
  }
  bridgeZ.forEach(bridge);
  const groundY=(x,z)=>isBridge(z)&&Math.abs(x-waterX(z))<1.96?.16+.18*Math.max(0,1-((x-waterX(z))/1.85)**2):.026;
+ // The packed post office uses a single vertex palette. Keep one draw per
+ // part and encode finish and window light without splitting the meshes.
+ function finishPost(g){
+  const brass=new Set([0xffb92f,0xffc341,0xffcb36,0xffdb56,0xffc150]);
+  const panes=new Set([0xffd364,0xffd064,0xffe783]);
+  const paint=new T.MeshStandardMaterial({vertexColors:true});
+  paint.defines={...paint.defines,POST_FINISH:1};
+  const color=new T.Color(),v=new T.Vector3();
+  g.updateMatrixWorld(true);
+  g.traverse(m=>{
+   if(!m.isMesh)return;
+   const geo=m.geometry=m.geometry.clone(),{color:rgb,position}=geo.attributes;
+   const finish=new Float32Array(rgb.count*2);
+   for(let i=0;i<rgb.count;i++){
+    const hex=color.fromBufferAttribute(rgb,i).getHex();
+    v.fromBufferAttribute(position,i).applyMatrix4(m.matrixWorld);
+    const metal=brass.has(hex),glass=panes.has(hex);
+    finish[2*i]=metal?.29:glass?.22:m.name==='PostCrown'?.61:.87;
+    finish[2*i+1]=glass?(hex===0xffe783?.7:.22+.42*clamp(v.y-.57,0,1)):0;
+    // Warm reflected light under the eaves, deeper colour at the foot of the wall.
+    const base=.68+.32*clamp(v.y/.72,0,1);
+    const eave=m.name==='PostHall'?clamp((v.y-1.32)/.62,0,1):0;
+    rgb.setXYZ(i,color.r*base*(1-.11*eave),color.g*base*(1-.21*eave),color.b*base*(1-.26*eave));
+   }
+   geo.setAttribute('finish',new T.BufferAttribute(finish,2));
+   m.material=paint;
+  });
+  // Soft halos sit just in front of the two brass lamps. No extra light passes.
+  const halo=new T.SpriteMaterial({map:diskTexture(true),color:0xffce68,depthWrite:false,
+   blending:T.AdditiveBlending,opacity:.54});
+  for(const side of [-1,1]){
+   const sprite=new T.Sprite(halo);
+   sprite.position.set(.81*side,1.49,1.94);sprite.scale.setScalar(1.06);g.add(sprite)
+  }
+ }
+ function postShader(shader){
+  shader.vertexShader='attribute vec2 finish; varying vec2 vFinish;\n'+shader.vertexShader.replace(
+   '#include <begin_vertex>','#include <begin_vertex>\nvFinish=finish;');
+  shader.fragmentShader='varying vec2 vFinish;\n'+shader.fragmentShader
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=vFinish.x;')
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vec3(1.,.61,.16)*vFinish.y;');
+ }
  // Painted porch signs share the same geometry as the Starbay roof ornaments.
  const porchPaint=new T.MeshStandardMaterial({vertexColors:true,roughness:.72});
  function porch(key,x,z){
@@ -114,7 +160,9 @@ window.startIsland=function(opt){
  }
  function house([key,x,z,title,host]){
   porch(key,x,z);
-  const g=(key==='post'||key==='home'?window.islandModels?.house(key):null)||window.makeHouse(key);g.position.set(x,.015,z);geoStatic.add(g);
+  const g=(key==='post'||key==='home'?window.islandModels?.house(key):null)||window.makeHouse(key);
+  if(key==='post'&&g.getObjectByName('PostHall'))finishPost(g);
+  g.position.set(x,.015,z);geoStatic.add(g);
   if(!g.children.length){box(g,0xffddae,0,1.36,0,4.9,2.65,3.5);ball(g,0xdf784a,0,2.7,0,3,1.5,2.4)}
   shade(geoStatic,x,z+.58,7.7,5.6);
   solids.push([x,z,2.77,2.04]);
@@ -268,6 +316,7 @@ window.startIsland=function(opt){
  geoStatic.traverse(m=>{if(!m.isMesh||m.material.transparent||m.material.userData.aperture)return;
    m.material.userData.aperture=true;
    m.material.onBeforeCompile=shader=>{
+     if(m.material.defines?.POST_FINISH)postShader(shader);
      shader.uniforms.aperture=curtain;
      shader.fragmentShader='uniform vec4 aperture;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
      '#include <clipping_planes_fragment>\nif(gl_FragCoord.z < aperture.z){vec2 uvp=(gl_FragCoord.xy-aperture.xy)/aperture.w; float fade=smoothstep(.80,1.38,length(uvp*vec2(1.12,1.))); if(fract(dot(floor(gl_FragCoord.xy),vec2(.7549,.5698)))>fade)discard;}');
@@ -299,12 +348,22 @@ window.startIsland=function(opt){
  const chimes=group(sc,-.7,2.79,14.12);
  for(let i=0;i<12;i++)dot(chimes,0xffdf6c,.56*Math.sin(i*PI/6),.56*Math.cos(i*PI/6),0,.043,.043,.043);
 
+ const castMat=shadowMat.clone();castMat.opacity=.56;
  function actor(name,x,z,player=false){
   const g=window.makeVillager(name,opt.wardrobe.modelLook(name));g.position.set(x,.03,z);sc.add(g);
   g.traverse(m=>{if(m.isMesh)m.castShadow=false});
-  const shadow=shade(sc,x,z,1.59,1.09);
-  if(!player){const a=thing(name,x,z,name,'聊一聊',1.91,2.18,{npc:true,model:g,ox:x,oz:z,sh:shadow});people.push(a)}
-  return {g,shadow}
+  const shadow=shade(sc,x,z,1.48,.93);
+  // A second, offset penumbra follows the sun without refreshing the island shadow map.
+  const cast=shade(sc,x,z,1.32,2.24,.043);
+  cast.rotation.order='YXZ';cast.rotation.y=-.93;
+  cast.material=castMat;
+  function follow(){
+   const p=g.position;
+   shadow.position.set(p.x,p.y+.018,p.z);
+   cast.position.set(p.x+.38,p.y+.016,p.z-.29)
+  }
+  if(!player){const a=thing(name,x,z,name,'聊一聊',1.91,2.18,{npc:true,model:g,ox:x,oz:z,follow});people.push(a)}
+  return {g,follow}
  }
  const pos=S.position||[-.53,2.68],player=actor('绵绵',pos[0],pos[1],true);
  actor('咕噜',1.13,1.69);actor('木子',-12.06,-8.32);actor('淼大爷',11.85,-8.26);actor('白白',11.85,10.61);actor('小谷子',-12.73,10.64);
@@ -353,7 +412,14 @@ window.startIsland=function(opt){
   return best
  }
  function cancel(){path=[];destination=null;auto=false;joy=null;keys.clear();touch.hidden=true;goalRing.visible=false}
- function meet(a){cancel();if(!a||!available(a))return;player.g.rotation.y=Math.atan2(a.x-P.x,a.z-P.z);if(a.npc)a.model.rotation.y=Math.atan2(P.x-a.x,P.z-a.z);opt.interact(a)}
+ function turnTo(actor,angle,dt){
+  const delta=angle-actor.rotation.y;
+  actor.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(first||reduced.matches?1:1-Math.exp(-dt*9))
+ }
+ let partner=null;
+ function meet(a){cancel();if(!a||!available(a))return;
+  partner=a.npc?a:null;
+  player.g.rotation.y=Math.atan2(a.x-P.x,a.z-P.z);if(a.npc)a.model.rotation.y=Math.atan2(P.x-a.x,P.z-a.z);opt.interact(a)}
  function go(id){
    const a=things.get(id);if(!a||!available(a))return false;
    cancel();if(near(a)&&!a.approach){meet(a);return true}
@@ -497,14 +563,21 @@ window.startIsland=function(opt){
   wasMoving=moving;
   opt.guard.animate(reduced.matches?0:t,P);
   clothingMagic(reduced.matches?0:t);
-  player.g.userData.animate(t,moving);player.shadow.position.set(P.x,P.y+.018,P.z);
+  player.g.userData.animate(t,moving);player.follow();
   people.forEach((p,i)=>{const nearPlayer=dist(p.x-P.x,p.z-P.z)<3.0;
    let u=0;if(!nearPlayer&&p!==destination&&!paused){
     const nx=p.ox+Math.sin(t*.42+i)*.72,nz=p.oz+.34*Math.sin(t*.69+2*i);
     u=dist(nx-p.x,nz-p.z);p.x+=(nx-p.x)*Math.min(1,dt*1.7);p.z+=(nz-p.z)*Math.min(1,dt*1.7)
    }
-   if(!paused)p.model.rotation.y=nearPlayer?Math.atan2(P.x-p.x,P.z-p.z):Math.sin(t*.57+i)*.7;
-   p.model.position.set(p.x,.032,p.z);p.sh.position.set(p.x,.044,p.z);p.model.userData.animate(t+i,u>.16)
+   if(!paused){
+    const angle=nearPlayer?Math.atan2(P.x-p.x,P.z-p.z):Math.sin(t*.57+i)*.7;
+    turnTo(p.model,angle,dt);
+    if(!first&&nearPlayer&&!p.near&&!reduced.matches)p.greeting=t;
+    p.near=nearPlayer;
+   }
+   const elapsed=t-p.greeting;
+   const nod=!reduced.matches&&elapsed>=0&&elapsed<.78?Math.sin(elapsed*PI/.78)**2:0;
+   p.model.position.set(p.x,.032,p.z);p.follow();p.model.userData.animate(t+i,u>.16,nod)
   });
   for(let [i,b] of birds.entries()){let a=t*1.83+i*2;b.model.position.set(b.x+.26*Math.cos(a),.88+.23*Math.sin(t*2.35+i),b.z+.18*Math.sin(a));b.model.rotation.y=a*.71;b.wings.forEach((w,j)=>w.rotation.z=Math.sin(t*16+i)*(j?1:-1)*.92)}
   waves.forEach((m,i)=>m.scale.x=.106+.08*Math.sin(t*2+i));
@@ -513,14 +586,31 @@ window.startIsland=function(opt){
   if(path.length){let [x,z]=path[path.length-1];goalRing.position.set(x,groundY(x,z)+.036,z);goalRing.scale.setScalar(1+.12*Math.cos(t*6))}
   rotor.rotation.z=t*.42;
   if(party.visible)fireflies.forEach((m,i)=>{m.position.y=1.15+.78*Math.sin(t+i*2.12);m.visible=Math.sin(t*1.5+i*4)>.07});
-  let damp=first?1:1-Math.exp(-dt*6.8),focus=paused&&document.body.dataset.mode==='talk',desired=focus?(height>width?1.02:1.44):-2.28;
-  cameraPos.x+=(P.x-cameraPos.x)*damp;cameraPos.z+=(P.z+desired-cameraPos.z)*damp;
+  let damp=first||reduced.matches?1:1-Math.exp(-dt*6.8),focus=paused&&document.body.dataset.mode==='talk',desired=focus?(height>width?1.02:1.44):-2.28;
+  if(!paused)partner=null;
+  let targetX=P.x,targetZ=P.z+desired,portraitZoom=1.15;
+  // Fit both actors in the space above the letter, including on narrow screens.
+  if(focus&&partner){
+   // Open the pair slightly toward the camera while keeping their eyeline inward.
+   if(Math.abs(partner.x-P.x)>.42){
+    const side=Math.sign(partner.x-P.x);
+    turnTo(player.g,side*1.02,dt);
+    turnTo(partner.model,-side*1.02,dt)
+   }
+   const letter=document.querySelector('#overlay .postDialogue');
+   const room=letter?.offsetTop||height*.5;
+   const depth=Math.abs(partner.z-P.z)*Math.sin(tilt);
+   portraitZoom=clamp(Math.min(room*span/(width*(2.64+depth)),span/(Math.abs(partner.x-P.x)+2.5)),.9,1.85);
+   targetX=(P.x+partner.x)/2;
+   targetZ=(P.z+partner.z)/2+((height-room)*.5*span/(width*portraitZoom)-.93*Math.cos(tilt))/Math.sin(tilt);
+  }
+  cameraPos.x+=(targetX-cameraPos.x)*damp;cameraPos.z+=(targetZ-cameraPos.z)*damp;
   const vista=magic.frame(t,dt,reduced.matches);
   if(vista){
    cameraPos.x+=(vista.x-P.x)*damp;
    cameraPos.z+=(vista.z-P.z-desired)*damp;
   }
-  const zoom=vista?Math.min(1,span/10.7,span*height/width/7.5):focus?1.15:1;
+  const zoom=vista?Math.min(1,span/10.7,span*height/width/7.5):focus?portraitZoom:1;
   if(Math.abs(cam.zoom-zoom)>.001){cam.zoom+=(zoom-cam.zoom)*damp;cam.updateProjectionMatrix()}
   cam.position.set(cameraPos.x,26*Math.sin(tilt),cameraPos.z+26*Math.cos(tilt));cam.lookAt(cameraPos.x,0,cameraPos.z);cam.updateMatrixWorld();
   const cl=obscure.set(P.x,P.y+.84,P.z).project(cam),pr=gl.getPixelRatio();

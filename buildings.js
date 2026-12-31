@@ -14,7 +14,11 @@
   const up = new T.Vector3(0, 1, 0);
   function material(color) {
     if (!paints.has(color)) {
-      const m = new T.MeshStandardMaterial({ color, roughness: .88 });
+      const metal = color === brass || color === gold;
+      const m = new T.MeshStandardMaterial({
+        color, roughness: metal ? .33 : color === glass ? .26 : red.includes(color) ? .64 : .86,
+        metalness: metal ? .24 : 0
+      });
       if ([glass, 0xffdc6d, 0xf3a0e7].includes(color)) {
         m.emissive.setHex(color);
         m.emissiveIntensity = .28;

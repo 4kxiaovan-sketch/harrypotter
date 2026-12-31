@@ -1,5 +1,5 @@
-// Illustrated sea chart. Both ports are native buttons, including the shoreline.
-window.islandChart=function(last,button,home,city,icon){
+// Illustrated sea chart. All ports are native buttons, including the shoreline.
+window.islandChart=function(last,button,home,city,icon,warm){
  const use=(id,x,y,s=1)=>'<use href="#chart-'+id+'" transform="translate('+x+' '+y+') scale('+s+')"/>';
  const grove=points=>points.map(([x,y,s=1,t='pine'])=>use(t,x,y,s)).join('');
  const defs=`<svg class="chartDefs" aria-hidden="true"><defs>
@@ -61,7 +61,12 @@ window.islandChart=function(last,button,home,city,icon){
   '<svg viewBox="0 0 380 258" aria-hidden="true">'+art+'</svg>'+
   '<span class="chartLabel">'+(last===key?'<em>上次停靠</em>':'')+'<strong>'+name+'</strong><small>'+caption+'</small>'+icon('arrow')+'</span>',
   fn,'chartPort '+key+(last===key?' recent':''),'id="'+id+'" aria-label="进入'+name+'"');
- const resume=last==='city'||last==='home';
+ const haven=shore+grove([[65,151,1.4],[107,155,1.9],[153,141,1.6,'tree'],[258,148,1.8],[294,166,1.3,'tree'],[323,168]])+
+ '<path d="M88 184Q207 141 226 221" fill="none" stroke="#ffefbe" stroke-width="15"/>'+
+ '<g color="#428d83">'+use('house',124,174,.85)+'</g><g color="#ed7046">'+use('house',214,171,1.5)+'</g>'+
+ '<path stroke="#995c38" stroke-width="9" d="M236 176v36m-9-33h26"/><rect x="244" y="179" width="16" height="23" rx="6" fill="#ffe978" stroke="#8a4d35" stroke-width="4"/>'+
+ grove([[155,201,.85,'tree'],[276,198,.9,'tree']])+use('bird',141,42,.75);
+ const resume={city:['星湾岛',city],home:['雾铃岛',home],warm:['暖灯岛',warm]}[last];
  return `<section class="seaChart" role="dialog" tabindex="-1" aria-label="海岛航线">${defs}
  <div class="chartCompass" aria-hidden="true">N</div>
  <h1>海岛航线</h1>
@@ -76,7 +81,8 @@ window.islandChart=function(last,button,home,city,icon){
  <circle cx="53" cy="50" r="7" fill="none" stroke="#fff6cd" stroke-width="4"/></svg>
  ${port('home','雾铃岛','故事邮局',mist,home,'enterMist')}
  ${port('city','星湾岛','城市建设',bay,city,'sailCity')}
+ ${port('warm','暖灯岛','市长之家',haven,warm,'sailWarm')}
  </div>
- <footer>${resume?button('继续上次旅行 · '+(last==='city'?'星湾岛':'雾铃岛')+icon('arrow'),last==='city'?city:home,'chartResume'):'轻点岛屿，开始旅行'}</footer>
+ <footer>${resume?button('继续上次旅行 · '+resume[0]+icon('arrow'),resume[1],'chartResume'):'轻点岛屿，开始旅行'}</footer>
  </section>`
 };

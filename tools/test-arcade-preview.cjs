@@ -30,7 +30,7 @@ url.searchParams.set('arcade','1');
   }
   await act('puzzle:tram');await act('round:9');
   for(const i of solve(BayPuzzles.make('tram',9)))await act('tile:'+i);
-  await p.locator('[data-page=arcadeResult]').waitFor();
+  await p.locator('[data-page=puzzle] h2').filter({hasText:'· 10 关'}).waitFor();
   await p.reload({timeout:90000});await hub();
   const stored=await p.evaluate(()=>[localStorage.getItem('mistbell.save.v1'),JSON.parse(localStorage.getItem('mistbell.arcade.preview.v1')).city.arcade.tram.stars]);
   assert.equal(stored[0],'{"version":1,"coins":9876}');

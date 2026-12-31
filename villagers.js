@@ -632,10 +632,10 @@
       ball(head,cloth,0,.425,0,.457,.195,.404);ball(head,gold,0,.362,0,.47,.042,.415);
       star(head,0,.482,.396,.069)
     }
-    return (t,moving)=>{
+    return (t,moving,nod=0)=>{
       const walk=moving?Math.sin(t*12):0;
       body.position.y=.01*Math.sin(t*3)+.05*Math.abs(walk);
-      head.rotation.set(-.061+.021*Math.sin(t*2.1),.041*Math.sin(t*1.45),.031*Math.cos(t*2.3));
+      head.rotation.set(-.061+.23*nod+.021*Math.sin(t*2.1),.041*Math.sin(t*1.45),.031*Math.cos(t*2.3));
       for(let j=0;j<2;j++){
         legs[j].rotation.x=(j?1:-1)*walk*.53;
         arms[j].rotation.x=(j?-1:1)*walk*(mailing||tube?.08:.32)-(mailing?.434:tube?.47:.117);
@@ -680,12 +680,12 @@
       for(let j=0;j<10;j++)for(let k=0;k<2;k++)block(sash,(j+k)%2?scarlet:cream,(k-.5)*.067,.253-.065*j,0,.068,.067,.034,.004);
       prop(group(part('Grip-1'),0,0,.18),name,true)
     }
-    return (t,moving)=>{
+    return (t,moving,nod=0)=>{
       const step=moving?t*1.83%1:0;
       mixer.setTime(step);
       if(!moving){
         body.position.y=.013*Math.sin(t*3);
-        head.rotation.set(-.153+.017*Math.sin(t*2.1),.048*Math.sin(t*1.45),.024*Math.cos(t*2.3))
+        head.rotation.set(-.153+.23*nod+.017*Math.sin(t*2.1),.048*Math.sin(t*1.45),.024*Math.cos(t*2.3))
       }
       if(hero&&hand>=2&&hand<=4){
         for(let i=0;i<2;i++){

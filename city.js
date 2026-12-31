@@ -86,7 +86,7 @@
    }
   });
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const arcade=createBayArcade({model,root,button,row,note,modal,actions,icon,sfx,save,hud,view,motion});
+  const arcade=createBayArcade({model,root,button,row,note,modal,actions,sfx,save,hud,view,motion});
   const play=StarbayPlay.create({model,view,foot,button,row,targets:$('.bayTargets'),done(type,score,reward,index,demo){
    save();hud();endRide();
    const max=type==='broom'?5:3;
@@ -120,12 +120,56 @@
    returnFocus=-1;root.classList.add('bayPlaying');hint()
   }
   function setPause(value){view.pause(value)}
+  const factories=new Set(G.map(g=>g.site));
+  let notices=new Map();
+  function refreshNotices(){
+   const pending=new Map(),now=Date.now();
+   for(const j of s.jobs)pending.set(j.i,!!pending.get(j.i)||j.end<=now);
+   const wanted=new Map();
+   s.lots.forEach((lot,i)=>{
+    if(!lot)return;
+    const d=C[lot.id];
+    if(!d.reward&&!factories.has(lot.id))return;
+    if(pending.get(i))wanted.set(i,['可收货','work','ready']);
+    else if(!model.m.active.has(i))wanted.set(i,['未通路','locate:'+i,'warn']);
+    else if(s.rides[i]?.wear>=100)wanted.set(i,['需维护','parkOffice','warn']);
+    else if(pending.has(i))wanted.set(i,['生产中','work','busy']);
+    else if(d.reward&&!s.rideScores[lot.id])wanted.set(i,['首玩 +'+d.reward,'ride:'+i,'play'])
+   });
+   for(const [i,el] of notices)if(!wanted.has(i))el.remove();
+   const priority={warn:0,ready:1,play:2,busy:3};
+   const sorted=[...wanted].sort((a,b)=>priority[a[1][2]]-priority[b[1][2]]);
+   const next=new Map();
+   for(const [i,[label,action,kind]] of sorted){
+    let el=notices.get(i);
+    if(!el){
+     el=document.createElement('button');el.type='button';el.hidden=true;
+     bubbles.append(el)
+    }
+    const name=C[s.lots[i].id].name+' · '+label;
+    next.set(i,el);
+    if(el.getAttribute('aria-label')===name)continue;
+    el.className='bayNotice '+kind;el.dataset.bay=action;el.textContent=label;el.setAttribute('aria-label',name)
+   }
+   notices=next
+  }
   function updateBubbles(now){
    const group=Math.floor(now/5800),shown=[];
+   const hide=play.active||train||exploring||watching>=0||page||tool||focus>=0||deck||terrainTool||overlay||lens;
+   const w=root.clientWidth,h=root.clientHeight;
+   for(const [i,el] of notices){
+    if(hide){el.hidden=true;continue}
+    const [u,v]=view.roof(i);
+    if(u<36||u>w-58||v<132||v>h-110||shown.some(([x,y])=>Math.abs(x-u)<74&&Math.abs(y-v)<36)){
+     el.hidden=true;continue
+    }
+    el.style.transform='translate('+Math.round(u)+'px,'+Math.round(v)+'px) translate(-50%,-100%)';
+    el.hidden=false;shown.push([u,v])
+   }
    for(const a of view.actors){
     const el=speech[a.id];
     const atSlot=(a.id-group%view.actors.length+view.actors.length)%view.actors.length;
-    if(play.active||train||exploring||first||watching>=0||page||tool||focus>=0||a.from<0||atSlot>1||now%5800<620){el.hidden=true;continue}
+    if(hide||first||a.from<0||atSlot>1||now%5800<620){el.hidden=true;continue}
     const [u,v,depth]=view.actorScreen(a);
     if(depth>1||u<80||u>root.clientWidth-112||v<130||v>root.clientHeight-124||
        shown.some(([x,y])=>Math.abs(x-u)<174&&Math.abs(y-v)<64)){el.hidden=true;continue}
@@ -147,6 +191,7 @@
    tip.hidden=play.active||!!train||exploring||watching>=0||focus>=0||!tip.textContent
   }
   function hud(){
+   refreshNotices();
    root.dataset.weather=s.weather;root.dataset.night=String(s.night);root.classList.toggle('bayFestival',!!R.calendar.party(s));
    const arrived=view.actors.filter(a=>s.friends[a.id].joined);
    const newcomers=arrived.filter(a=>!joined.has(a.id));
@@ -161,10 +206,12 @@
     if(s.friends[id].score>=6&&!$('.bayReplies [data-bay=friendStory]'))
      $('.bayReplies').insertAdjacentHTML('afterbegin',button('friendStory','听遗迹故事'))
    }
-   const m=model.m,t=activeTask();
+   const m=model.m,t=activeTask(),next=levels[m.level];
+   const progress=next?'人口达 '+next+' 升级 · 还差 '+(next-m.pop)+' 人':'已达最高等级';
+   const subtitle=arcadePreview?'星湾岛 · 试玩存档':demoCity?'潮汐港 · 示范城':dev?'测试存档 · '+progress:progress;
    head.innerHTML='<div class="bayTop">'+(demoCity?button('leaveShowcase','‹ <span>退出参观</span>','bayBack',false,'退出参观'):button('exit','‹ <span>航线图</span>','bayBack',false,'返回海岛航线'))+
     button('finance',stamp('市政金',cash())+stamp('人口',m.pop)+stamp('满意度',m.happy+'%')+stamp('魔力',m.powerNeed+'/'+m.energy)+stamp('用水',m.waterNeed+'/'+m.water),'bayValues'+(m.ratio<1?' low':''))+'</div>'+
-    '<div class="baySub">'+button(arcadePreview?'previewHub':demoCity?'cityTour':'tasks','<i>'+m.level+'</i><span><small>'+(arcadePreview?'星湾岛 · 试玩存档':demoCity?'潮汐港 · 示范城':dev?'星湾岛 · 测试存档':'星湾岛 · 绵绵市长')+'</small><b>'+(arcadePreview?'小游戏中心 ›':demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
+    '<div class="baySub">'+button(arcadePreview?'previewHub':demoCity?'cityTour':'tasks','<i><em>市长</em>Lv.'+m.level+'</i><span><small>'+subtitle+'</small><b>'+(arcadePreview?'小游戏中心 ›':demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
     button('people','街坊','bayOrb bayPeople'+(arrived.some(a=>!s.friends[a.id].read)?' mail':''),false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div>'+button('calendar',yearbook.label(),'bayTime',false,'打开星湾历');
    rail.innerHTML=[['zin','＋','放大'],['zout','−','缩小'],['turn','↻','旋转视角'],['center','⌖','回到市中心'],['layers',icon('map'),'切换图层'],['overview','▣','全岛总览']].map(([a,b,c])=>button(a,b,'bayOrb',false,c)).join('');
    hint()
@@ -537,7 +584,9 @@
    const t=activeTask(),m=model.m,next=levels[m.level];
    const lead=t?card('第 '+(s.quest+1)+' 项 · '+t[0],t[1]+ '<br>奖励 '+(50+s.quest*10)+' 市政金',row(done()?button('claim','领取奖励','main'):button('guide','去完成','main'))):card('星湾市长','20 项任务已完成，继续打造你的城市吧。');
    modal('tasks','市长任命书 · '+s.quest+'/20',row(button('arcade',icon('star')+' 小游戏中心','main paLaunch'))+(s.quest===0?note('绵绵，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
-    note('市长 Lv.'+m.level+' · '+(next?'历史人口达到 '+next+' 解锁新建筑':'已达最高等级'))+
+    card('市长 Lv.'+m.level+(next?' → Lv.'+(m.level+1):' · 已达最高等级'),
+     (next?'人口达到 '+next+' 人即可升级，还差 '+(next-m.pop)+' 人。<br>新建或升级住宅，接通道路并保证水和魔力充足。<br>':'')+
+     '当前人口 '+m.pop+' 人 · 历史最高 '+s.peak+' 人<br>市长等级按历史最高人口计算，人口减少不会降级。')+
     '<div class="bayList">'+missions.map(([label],i)=>'<div class="'+(i===s.quest?'now':'')+'">'+(i<s.quest?'✓ ':i+1+'　')+label+'</div>').join('')+'</div>')
   }
   function guide(){
@@ -867,7 +916,7 @@
    if(watching>=0||page==='people')root.querySelectorAll('[data-live]').forEach(el=>{
     const status=view.actors[el.dataset.live].status;if(el.textContent!==status)el.textContent=status
    });
-   if(n!==ready()){n=ready();if(!tool&&focus<0)dock()}
+   if(n!==ready()){n=ready();refreshNotices();if(!tool&&focus<0)dock()}
   },500);
   const keyboard=new AbortController();
   window.addEventListener('keydown',e=>{

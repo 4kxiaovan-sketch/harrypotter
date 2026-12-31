@@ -80,13 +80,22 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
      await p.waitForFunction(()=>!document.querySelector('.paGrid .clearing, .paGrid[data-busy]'))
     }
    }
-   await p.locator('[data-page=arcadeResult]').waitFor();
+  await p.locator('[data-page=puzzle] h2').filter({hasText:'· 2 关'}).waitFor();
+  await act('puzzle:'+id);
    assert((await state()).arcade[id].stars[0]>0,id);
    if(id==='library')await shot('win');
    console.log('PASS',id);await act('arcade')
   }
-  await act('puzzle:power');await act('marathon');
+  await act('puzzle:power');
+  // Make the first random board reproducible without affecting the next draw.
+  await p.locator('[data-bay=marathon]').evaluate(button=>{
+   const random=Math.random;
+   try{Math.random=()=>0;button.click()}finally{Math.random=random}
+  });
   await p.locator('[data-page=puzzle] h2').filter({hasText:'无限挑战'}).waitFor();
+  for(const k of solve(BayPuzzles.make('power',1)))await p.keyboard.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][k]);
+  await p.locator('[data-page=puzzle] h2').filter({hasText:'无限挑战 · 第 2 关'}).waitFor();
+  assert.equal((await state()).arcade.power.record,1);
   await act('dismiss');await p.reload();await sail();
   for(const id of BayPuzzles.ids)assert((await state()).arcade[id].stars[0]>0);
   assert.deepEqual(errors,[]);console.log('PASS five games, layouts, saved rewards and re-entry')
@@ -119,13 +128,15 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
   const ready=()=>p.waitForFunction(()=>!document.querySelector('.paGrid[data-busy]'));
   await ready();
   for(const k of path.slice(2)){await act('tile:'+k);await ready()}
-  await p.locator('[data-page=arcadeResult]').waitFor();
+  await p.locator('[data-page=puzzle] h2').filter({hasText:'· 11 关'}).waitFor();
+  await act('puzzle:library');
   await act('arcade');await act('puzzle:power');await shot('album');await act('round:4');await shot('beacons');
   const power=BayPuzzles.make('power',4),start=await score(),moves=solve(power);
   await drag(7,4);await p.locator('.paScore span').filter({hasText:'1 步'}).waitFor();
   await undo();assert.equal(await score(),start);
   for(const k of moves)await p.keyboard.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][k]);
-  await p.locator('[data-bay=freePlay]').waitFor();
+  await p.locator('[data-page=puzzle] h2').filter({hasText:'· 5 关'}).waitFor();
+  await act('puzzle:power');
   const earned=await state();
   await act('freePlay');
   const tiles=await p.locator('.paJewel b').allTextContents();
@@ -136,7 +147,7 @@ const url=input.startsWith('https:')?input:require('url').pathToFileURL(input).h
   await p.emulateMedia({reducedMotion:'reduce'});
   await act('arcade');await act('puzzle:tram');await act('round:9');
   for(const k of solve(BayPuzzles.make('tram',9)))await act('tile:'+k);
-  await p.locator('[data-page=arcadeResult]').waitFor();
+  await p.locator('[data-page=puzzle] h2').filter({hasText:'· 10 关'}).waitFor();
   assert.deepEqual(errors,[]);console.log('PASS ordered stops, trial, turnout, delivery, drag combo, beacon, undo, continuation and reduced motion');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
