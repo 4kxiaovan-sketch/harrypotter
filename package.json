@@ -27,6 +27,7 @@
     "test:city-wonders": "node tools/test-city-wonders.cjs && node tools/test-city-landmarks.cjs",
     "test:dialogue": "node tools/test-dialogue.cjs",
     "test:city-museum": "node tools/test-city-museum.cjs",
+    "test:starbay-tour": "node tools/test-starbay-tour.cjs",
     "test:city-visual": "node tools/test-city-visual.cjs",
     "test:city-rooms": "node tools/test-city-rooms.cjs",
     "test:loading": "node tools/test-loading.cjs",

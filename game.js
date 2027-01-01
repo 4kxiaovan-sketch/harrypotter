@@ -353,7 +353,7 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+(['city-view.js','city-play.js','city-rules.js'].includes(file)?'?v=34':['city-play.js','city-arcade-art.js','city-puzzles.js','city-arcade.js','city-calendar.js','city-view.js','city.js','city.css','city-rules.js','city-light.js','city-life.js','city-harbor.js','city-people.js','city-rooms.js'].includes(file)?'?v=27':'?v=11');
+  const url=file+'?v=37';
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
@@ -385,7 +385,7 @@ function missedBoat(){
  arrival=null;crossing++;
  passage.fail('星湾岛未能载入。',()=>{backToMap();sailCity()},backToMap)
 }
-async function sailCity(){
+async function sailCity(preview=false){
  const trigger=$('#sailCity');if(!trigger||trigger.disabled)return;
  const trip=++crossing;trigger.disabled=true;ov.inert=true;
  passage.begin('驶向星湾岛','邮船准备出发…',backToMap);
@@ -400,7 +400,7 @@ async function sailCity(){
   if(trip!==crossing)return;
   passage.update(74,'铺设街道与海岸…');await passage.paint();
   if(trip!==crossing)return;
-  mountStarbay();arrival='city';passage.update(92,'点亮街灯，迎接街坊…')
+  mountStarbay(preview===true?{quay:true,testMode:false}:undefined);arrival='city';passage.update(92,'点亮街灯，迎接街坊…')
  }catch(err){
   if(trip===crossing){console.warn('星湾岛载入失败',err);missedBoat()}
  }
@@ -585,7 +585,9 @@ function boot(){
   catch(err){console.error(err);dispose();missedBoat()}
   return true
  },state:S,wilds,wardrobe,guard,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet'||mode==='chart',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
-  chart();passage.finish();if(arcadePreview)sailCity()
+  chart();passage.finish();
+  if(arcadePreview)sailCity();
+  else if(document.documentElement.hasAttribute('data-starbay-tour')||new URLSearchParams(location.search).get('starbay')==='tour')sailCity(true)
  }});
 }
 const academy=window.makeAcademy({wardrobe:()=>wardrobe,S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});

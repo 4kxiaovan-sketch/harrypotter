@@ -83,15 +83,63 @@ window.createBayRoom=function(model,outdoors,lighting){
   for(const a of [-1,1])box(wood,x+a*w*.48,.61,z,.12,.37,.78);
   block(x,z,w,.78)
  }
+ // A framed landscape above the bed and a collection on the low table.
+ function keepsakes(theme,c){
+  const x=-2.85,z=-3.63;
+  box(dark,x,2.31,z,1.89,1.27,.1);box(brass,x,2.31,z+.06,1.8,1.18,.04);
+  box(theme%2?0x39577e:0x83c6ce,x,2.31,z+.09,1.72,1.1,.03);
+  orb(0xffdc89,x+.44,2.55,z+.12,.34,.34,.035);
+  for(let j=0;j<5;j++)orb(cream,x-.66+j*.17,2.51+.17*Math.sin(j+theme),z+.12,.044,.044,.025);
+  for(let j=0;j<3;j++)part('cone',[0x497f73,0x326066,c][j],x-.49+j*.44,2.07,z+.14+j*.03,.72,.53+j*.12,.036);
+  box(0x347e91,x,1.91,z+.24,1.72,.28,.024);
+  for(let j=0;j<4;j++)box(cream,x-.58+j*.34,1.89+.05*(j%2),z+.26,.19,.012,.013);
+  const u=-2.97;
+  if([4,5,10].includes(theme)){
+   for(let j=-1;j<=1;j++){
+    part('pot',j?cream:c,u+.42*j,.76,.97,.29,.34,.29);
+    for(const d of [-1,1])orb(0x579868,u+.42*j+d*.074,1,.97,.12,.34,.13,-d*.51);
+    orb(j?0xffaa7c:brass,u+.42*j,1.19,.97,.2,.19,.19)
+   }
+  }else if([0,3,6,9].includes(theme)){
+   part('pot',wood,u,.68,.97,.59,.14,.59);
+   orb(c,u,1.08,.97,.65,.65,.65);
+   for(let j=0;j<10;j++)orb(brass,u+.39*Math.cos(j*.628),1.08+.13*Math.cos(j*.628),.97+.39*Math.sin(j*.628),.092,.092,.092)
+  }else{
+   for(let j=0;j<4;j++)box(j%2?c:brass,u-.24,.62+j*.072,.92,.53,.064,.36);
+   part('pot',cream,u+.34,.73,.98,.29,.28,.29);
+   for(let j=-1;j<=1;j++)box(j?c:wood,u+.34+j*.067,.99,.98,.039,.47,.039,-j*.15)
+  }
+ }
+ function exhibit(id,c){
+  for(const a of [-1,1]){
+   seat(a*2.86,.77,c,2.06);
+   table(a*2.85,-2,1.92,1.32);
+   for(const d of [-1,1])part('pot',brass,a*2.85+d*.67,1.23,-2,.21,.65,.21);
+   box(cream,a*2.85,1.6,-2,1.76,.13,.68);
+   if(id==='temple')part('cone',0x387384,a*2.85,1.99,-2,1.84,.68,1.21);
+   else if(id==='bigBen'){
+    orb(cream,a*2.85,2.12,-2,.93,.93,.17);
+    box(ink,a*2.85,2.27,-1.89,.04,.31,.04);
+    box(ink,a*2.85+.11,2.08,-1.89,.27,.04,.04,-.36)
+   }else if(id!=='triumph'){
+    for(let j=0;j<6;j++)part('pot',j%2?c:cream,a*2.85+(id==='pisaTower'?.046*j:0),1.77+j*.19,-2,.96-.124*j,.19,.78-.09*j)
+   }
+  }
+ }
+ let resident=null;
  function build(){
   clear();decor=model.s.rooms[lot]||'花窗';
-  const d=StarbayRules.catalog[model.s.lots[lot].id],c=d.color,id=d.id;
+  const d=StarbayRules.catalog[model.s.lots[lot].id],id=d.id;
+  const theme=resident?.theme??lot%12;
+  const c=id==='home'?[0x396589,0x9a525c,0xd5774b,0x504986,0x42805c,0x28786d,0x526272,0xb25639,0x96704c,0x427687,0xc07c42,0x538691][theme]:d.color;
   structure=true;refresh=true;captured='';label=d.name+(d.reward?' · 候场厅':d.group===4&&['grove','park','pond'].includes(id)?' · 休憩亭':'');
+  if(id==='home')label+=' · '+(lot+1)+' 号'+(resident?' · '+resident.name+'的家':'');
+  if(d.population)label+=' · 展厅';
   const ctx=sign.getContext('2d');
   ctx.fillStyle='#273746';ctx.fillRect(0,0,768,156);
   ctx.strokeStyle='#eebe70';ctx.lineWidth=5;ctx.strokeRect(9,9,750,138);
   ctx.fillStyle='#fff5dd';ctx.textAlign='center';ctx.font='bold 58px sans-serif';
-  ctx.fillText(d.name,384,78);ctx.font='32px sans-serif';ctx.fillText('出 口   /   EXIT',384,128);
+  ctx.fillText(resident?resident.name+'的家':d.name,384,78,700);ctx.font='32px sans-serif';ctx.fillText('出 口   /   EXIT',384,128);
   lettering.needsUpdate=true;
   const care=['clinic','hospital'].includes(id),study=['school','library','college','hall','watch','castle','clock'].includes(id);
   const waiting=d.reward||['station','tram','port'].includes(id),green=['park','grove','pond','garden','spring'].includes(id);
@@ -135,11 +183,13 @@ window.createBayRoom=function(model,outdoors,lighting){
    }
   }
   plant(3.76,2.73);plant(-3.76,2.83);
-  if(id==='home'||care){
+  if(d.population)exhibit(id,c);
+  else if(id==='home'||care){
    bed(-2.85,-1.92,c);bookcase(2.79,-3.32,care?'care':id);table(2.98,-1.84,1.54);
    seat(2.93,.7,c,2.2);table(-2.99,.97,1.44,.75,.54);
    part('pot',brass,3,.997,-1.79,.29,.2,.29);part('cone',cream,3,1.28,-1.79,.57,.45,.57);
-   for(let j=0;j<3;j++)box(j%2?c:brass,-2.97,.62+j*.072,.92,.53,.064,.36);
+   if(!care)keepsakes(theme,c);
+   else for(let j=0;j<3;j++)box(j%2?c:brass,-2.97,.62+j*.072,.92,.53,.064,.36);
    if(care){box(0xdb4747,-2.74,2.26,-3.66,.9,.22,.09);box(0xdb4747,-2.74,2.26,-3.66,.22,.9,.09)}
   }else if(study){
    for(const a of [-1,1]){
@@ -217,8 +267,8 @@ window.createBayRoom=function(model,outdoors,lighting){
  function free(x,z){return Math.abs(x)<4&&Math.abs(z)<3.23&&!blocks.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)}
  return {
   get active(){return lot>=0},get label(){return label},
-  open(i){if(i!==lot){lot=i;eye.position.set(0,1.62,2.85);yaw=0;pitch=-.135;light=true}build()},
-  close(){lot=-1;clear()},toggle(){light=!light;return light},
+  open(i,person=null){const entering=i!==lot||person!==resident;resident=person;if(entering){lot=i;eye.position.set(0,1.62,2.85);yaw=0;pitch=-.135;light=true}build()},
+  close(){lot=-1;resident=null;clear()},toggle(){light=!light;return light},
   look(x,y){yaw+=x;pitch=T.MathUtils.clamp(pitch+y,-1.12,1.12)},
   move(dt,side,forward,run){
    const k=Math.min(dt,.055)*(run?4:2.5)/Math.max(1,Math.hypot(side,forward)),p=eye.position;

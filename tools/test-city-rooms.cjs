@@ -25,9 +25,9 @@ url.searchParams.set('starbayDev','1');
   await page.locator('#bay .bayTop').waitFor();
   const count=await page.evaluate(()=>{
    const model={s:{lots:[],rooms:{}}},room=createBayRoom(model);
-   const sites=Object.values(StarbayRules.catalog).filter(d=>d.id!=='road'&&!d.population);
+   const sites=Object.values(StarbayRules.catalog).filter(d=>d.id!=='road');
    for(const d of sites){
-    if(!StarbayStreets['Front_'+d.id])throw Error('missing facade '+d.id);
+    if(!d.population&&!StarbayStreets['Front_'+d.id])throw Error('missing facade '+d.id);
     model.s.lots[1]={id:d.id};room.open(1);
     for(let i=0;i<90;i++)room.move(.05,0,1,true);
     room.frame({render(scene,cam){
@@ -59,12 +59,24 @@ url.searchParams.set('starbayDev','1');
    await page.mouse.click(a,b);await act('interior:'+(z*48+x))
   }
   await enter(15,17);
+  await act('tenants:0');await act('tenants:8');await act('unit:9');
+  await act('unit:0');await act('unit:1');
+  const controls=page.locator('.bayRoomControls');
+  const name=await controls.locator('b').first().textContent();
+  await act('unit:2');assert.notEqual(await controls.locator('b').first().textContent(),name);
+  await act('roomBack');
   await page.screenshot({path:'work/starbay-home.png'});
   const before=await sample();await page.keyboard.down('w');await page.waitForTimeout(450);await page.keyboard.up('w');
   assert((await sample()).z<before.z);await act('roomLamp');assert.equal((await sample()).light,0);
   await act('roomLamp');await act('decor:2');await page.keyboard.press('e');await act('cancel');
   await enter(14,15);await page.screenshot({path:'work/starbay-bakery.png'});
-  await act('dismiss');await act('cancel');await act('people');await act('explore');
+  await act('dismiss');await act('cancel');await page.setViewportSize({width:390,height:844});
+  await act('people');await act('visitHome:0');
+  assert.match(await controls.textContent(),/夜巡第一站/);
+  await page.screenshot({path:'work/starbay-visit.png'});
+  assert(await controls.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await page.setViewportSize({width:1040,height:820});
+  await act('roomBack');await act('dismiss');await act('cancel');await act('people');await act('explore');
   await page.locator('.bayContact [data-bay^="interior:"]').first().click();
   await sample();await act('dismiss');assert(await page.locator('.bayWalk').isVisible());
   await act('cancel');assert.deepEqual(errors,[]);

@@ -220,7 +220,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   return {...resident(id,root,pose),neck:head,torso:body}
  }
  function resident(id,root,pose){
-  return {id,name:cast[id][0],root,pose,from:-1,to:-1,face:0,f:0,rest:id*.21,route:[],status:'准备出发',scale:root.scale.x}
+  return {id,name:cast[id][0],duty:cast[id][1],haunts:cast[id][2],root,pose,from:-1,to:-1,face:0,f:0,rest:id*.21,route:[],status:'准备出发',scale:root.scale.x}
  }
  const actors=cast.map((_,i)=>doll(i));
  // The visiting postman shares the actual rig and saved outfit from the plaza.
@@ -450,7 +450,12 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
     }else a.to=a.route.shift()
    }
   }
-  const u=x(a.to)-x(a.from),v=z(a.to)-z(a.from),moving=!!(u||v),lane=.164;
+  const u=x(a.to)-x(a.from),v=z(a.to)-z(a.from),moving=!!(u||v),lane=.262;
+  if(!moving&&a.goal?.doors.includes(a.from)){
+   const dx=x(a.goal.i)-x(a.from),dz=z(a.goal.i)-z(a.from);
+   const approach=.305+.046*Math.sin(Math.min(pi,Math.max(0,a.rest)*1.22));
+   a.lx=dx*approach;a.lz=dz*approach
+  }
   if(moving){a.lx=lane*v;a.lz=-lane*u}
   const face=moving?Math.atan2(u,v):yaw+.18*Math.sin(time+a.id);
   a.face+=Math.atan2(Math.sin(face-a.face),Math.cos(face-a.face))*Math.min(1,dt*9);

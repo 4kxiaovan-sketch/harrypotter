@@ -26,8 +26,32 @@ def hall():
         a=i*pi/6
         box(dark,.078*sin(a),-.377,.75+.078*cos(a),.008,.01,.018,a)
     dot(gold,0,-.398,.75,.015,.012,.015)
-    cone(teal,0,-.2,.98,.22,.012,.20,4)
-    star(0,-.2,1.121,.064)
+    # Patinated copper cupola, standing seams, lantern and a stellar finial.
+    for z,r,c in [(.902,.198,wood),(.928,.209,gold),(.959,.181,teal)]:
+        cone(c,0,-.2,z,r,r,.032,24)
+    profile=[(.967,.192),(.997,.195),(1.06,.181),(1.126,.139),(1.18,.074)]
+    for j,((z,r),(h,t)) in enumerate(zip(profile,profile[1:])):
+        cone(['227878','298e87','3e9d90','62ab91'][j],0,-.2,(z+h)/2,r,t,h-z,24)
+        for i in range(8):
+            a=i*pi/4
+            u=box('c99b51',(r+t)*.5*sin(a),-.2-(r+t)*.5*cos(a),(h+z)*.5,.012,.012,math.hypot(h-z,t-r)+.004,0,0,math.atan2(t-r,h-z))
+            u.rotation_euler.z=a
+    cone(gold,0,-.2,1.193,.079,.067,.038,16)
+    cone('ffe19a',0,-.2,1.25,.048,.048,.09,8)
+    for i in range(4):
+        cone(wood,.049*sin(i*pi/2),-.2+.049*cos(i*pi/2),1.25,.007,.007,.09,6)
+    cone(teal,0,-.2,1.323,.087,.006,.093,12)
+    star(0,-.2,1.414,.078)
+    for side in [-1,1]:
+        for i in range(3):
+            box(ivory,side*.397,-.287,.164+i*.089,.06,.041,.076,0,.004)
+        for i in range(4):
+            box('196460',side*.299,-.015+i*.066,.666-.024*i,.135,.052,.018,0,.003,-.37)
+        start=len(parts)
+        arch(side*.29,.26,.14,.14,.244,False,True)
+        for o in parts[start:]:o.location.y=.56-o.location.y
+    for i in range(7):
+        box(gold,(i-3)*.049,-.424,.457,.025,.023,.033,0,.003)
     for j in [-1,1]:
         box(wood,j*.092,-.37,.517,.218,.126,.056,j*.5,.008)
         box(cream,j*.092,-.435,.529,.224,.026,.03,j*.5,.004)

@@ -2,8 +2,8 @@
 window.createBayLighting=function(scene,sun,sky,model){
  const T=THREE,N=StarbayRules.N,mid=(N-1)/2,clock={value:0},wet={value:0},frost={value:0};
  const direction={value:new T.Vector3()},air={value:new T.Color()},dark={value:0},golden={value:0};
- const common={clock,wet,direction,air,dark,golden};
- const uniforms='uniform float clock,wet,dark,golden; uniform vec3 direction,air;';
+ const magic={value:0},common={clock,wet,direction,air,dark,golden,magic};
+ const uniforms='uniform float clock,wet,dark,golden,magic; uniform vec3 direction,air;';
  const key='mistbell.starbay.graphics';
  let quality=matchMedia('(pointer: coarse), (max-width:760px)').matches?1:2;
  try{const q=localStorage.getItem(key);if(['0','1','2'].includes(q))quality=Number(q)}catch{}
@@ -55,6 +55,10 @@ window.createBayLighting=function(scene,sun,sky,model){
     vec2 uv=v.xz/max(v.y,.02)*90.;
     float star=fract(sin(dot(floor(uv),vec2(34.2,121.7)))*4358.7);
     col+=dark*(1.-cover)*(1.-wet)*step(.98,star)*(1.-smoothstep(.02,.14,length(fract(uv)-.5)))*smoothstep(.1,.6,v.y);
+    vec2 tail=vec2(fract(clock*.081)-.5,.31);
+    vec2 comet=vec2(atan(v.x,v.z)/6.28318,v.y)-tail;
+    comet.y+=comet.x*1.23+tail.x*.72;
+    col+=magic*vec3(.66,.89,1.)*exp(-abs(comet.y)*690.-abs(comet.x)*37.)*step(comet.x,.004);
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
    }`
@@ -62,7 +66,7 @@ window.createBayLighting=function(scene,sun,sky,model){
  skyDome.name='星湾岛 · 天幕';scene.add(skyDome);
  // A polar coastline outside the buildable square. The water samples the same
  // radius table as the beach mesh so breaking waves follow each inlet.
- const count=1024,radii=new Uint8Array(count),points=[],indices=[],colors=[],rocks=[];
+ const count=1024,radii=new Uint8Array(count),points=[],indices=[],colors=[],rocks=[],shells=[];
  const shoreColors=[0x9ecf67,0x99c65d,0xc1d978,0xf7df9e,0xe9bd80,0x89cab7],brush=new T.Color();
  for(let i=0;i<count;i++){
   const a=i/count*2*Math.PI,dx=Math.cos(a),dz=Math.sin(a);
@@ -86,6 +90,9 @@ window.createBayLighting=function(scene,sun,sky,model){
    }
   });
   const hash=Math.abs(Math.sin(i*47.33)*742.25)%1;
+  if(hash<.08&&span>1.4){
+   const r=grid+.743*span;shells.push([dx*r,dz*r,-.043,a])
+  }
   if(hash<.23&&Math.sin(18*a)>.08&&span>2.3){
    const offset=limit+.86*Math.sin(i*1.45);
    rocks.push([dx*offset,dz*offset,.18+.29*Math.sin(i*81)**2])
@@ -164,16 +171,19 @@ window.createBayLighting=function(scene,sun,sky,model){
    const grain=Math.sin(4*x+z)*Math.cos(5*z-x)+.46*Math.sin(x*13+z*7);
    const h=.012+f*(f<0?.354+.074*grain:.34+.045*grain+.07*Math.sin(x*1.3+z));
    heights.setY(k,h);
-   const base=h<-.095?0x796958:h<-.02?0xb49f75:h>.22?0x7d9851:0x91b964;
+   const base=h<-.095?0x796958:h<-.02?0xc69f71:h>.22?0x66884d:0x83ae63;
    brush.setHex(base).multiplyScalar(1+.078*grain+.11*Math.sin(x*.9+z*.63));
    fieldColor.setXYZ(k,brush.r,brush.g,brush.b);
+   // Keep shallow-water colour independent of small bumps on the lake bed.
+   depthMap.image.data[k*4+1]=Math.round(Math.max(0,-f)*255);
    depthMap.image.data[k*4]=Math.max(0,Math.min(255,Math.round(-h*620)))
   }
   depthMap.needsUpdate=fieldColor.needsUpdate=heights.needsUpdate=true;
   fieldGeo.computeVertexNormals();fieldGeo.computeBoundingSphere()
  }
  const reflection={value:null},reflectVP={value:new T.Matrix4()},reflecting={value:0};
- let mirrorMap;
+ let mirrorMap,mirrorAge=1;
+ const mirrorPose=new T.Matrix4(),cameraVP=new T.Matrix4();
  const mirrorEye=new T.PerspectiveCamera(),mirrorMapCam=new T.OrthographicCamera();
  const shorePlane=[new T.Plane(new T.Vector3(0,1,0),.14)],forward=new T.Vector3();
  function reflect(gl,cam){
@@ -183,7 +193,7 @@ window.createBayLighting=function(scene,sun,sky,model){
   mc.up.set(0,1,0).applyQuaternion(cam.quaternion);mc.up.y*=-1;
   mc.lookAt(forward.add(mc.position));mc.updateMatrixWorld();
   reflectVP.value.multiplyMatrices(mc.projectionMatrix,mc.matrixWorldInverse);
-  if(!mirrorMap)mirrorMap=new T.WebGLRenderTarget(512,512);
+  if(!mirrorMap)mirrorMap=new T.WebGLRenderTarget(640,384);
   const saved=gl.clippingPlanes,bg=scene.background;
   try{
    gl.clippingPlanes=shorePlane;sea.visible=false;skyDome.position.copy(mc.position);
@@ -193,8 +203,9 @@ window.createBayLighting=function(scene,sun,sky,model){
    gl.clippingPlanes=saved;sea.visible=true;skyDome.position.copy(cam.position);scene.background=bg
   }
  }
+ const wake=new T.Vector4(-100,-100,0,0);
  const sea=new T.Mesh(new T.PlaneGeometry(180,180,160,160).rotateX(-Math.PI/2),new T.ShaderMaterial({
-  uniforms:{...common,depthMap:{value:depthMap},coastMap:{value:coastMap},reflection,reflectVP,reflecting,halfWidth:{value:N/2}},
+  uniforms:{...common,wake:{value:wake},depthMap:{value:depthMap},coastMap:{value:coastMap},reflection,reflectVP,reflecting,halfWidth:{value:N/2}},
   vertexShader:uniforms+`varying vec3 world;
    void main(){
     vec3 p=position;
@@ -202,39 +213,60 @@ window.createBayLighting=function(scene,sun,sky,model){
     world=(modelMatrix*vec4(p,1.)).xyz;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
    }`,
-  fragmentShader:uniforms+`uniform float halfWidth,reflecting; uniform sampler2D coastMap,reflection,depthMap; uniform mat4 reflectVP; varying vec3 world;
+  fragmentShader:uniforms+`uniform vec4 wake; uniform float halfWidth,reflecting; uniform sampler2D coastMap,reflection,depthMap; uniform mat4 reflectVP; varying vec3 world;
    void main(){
     vec2 p=world.xz;vec2 coast=p-vec2(halfWidth-.5);
     float radius=texture2D(coastMap,vec2(atan(coast.y,coast.x)/6.2831853+.5/1024.,.5)).r*21.25;
     float d=length(coast)-halfWidth-radius;
+    float shelf=d+.28*sin(p.x*1.8+p.y*1.6)+.23*sin(p.y*2.75-p.x*.96);
+    float swell=sin(p.y*2.2-p.x*.89-clock*1.21)+sin(p.x*2.9+p.y*.77+clock*.87);
     float a=sin(dot(p,vec2(3.,5.))+clock*1.6), b=sin(p.x*7.-p.y*3.+clock*2.+a);
     float detail=1.-smoothstep(.025,.17,length(fwidth(p)));
     float c=sin(p.y*20.+a*3.+clock*2.5+b)*detail;
     float ripples=sin(p.x*38.+p.y*64.+clock*4.+a*3.)*sin(p.x*42.-p.y*32.+clock*3.);
-    vec3 n=normalize(vec3(.063*a+.048*c,1.,.07*b+.041*c+detail*(.038+.095*wet)*ripples));
+    vec3 n=normalize(vec3(.046*a+.042*c+.028*swell,1.,.052*b+.036*c+detail*(.038+.095*wet)*ripples));
     vec3 v=isOrthographic?vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):normalize(cameraPosition-world);
     float fresnel=pow(1.-max(dot(n,v),0.),4.);
-    vec3 col=mix(vec3(.095,.79,.68),vec3(.011,.24,.48),smoothstep(0.,5.,d+.21*b));
+    vec3 col=mix(vec3(.24,.83,.72),vec3(.014,.44,.45),smoothstep(-.3,2.8,shelf));
+    col=mix(col,vec3(.008,.121,.272),smoothstep(1.6,10.,shelf+.34*swell));
     bool inland=max(abs(coast.x),abs(coast.y))<halfWidth;
     if(inland){
-     float bed=texture2D(depthMap,coast/(halfWidth*2.+.25)+.5).r;
-     d=bed-.34;
-     col=mix(vec3(.16,.53,.43),vec3(.018,.175,.22),smoothstep(.0,.47,d+.05*b));
+     vec2 bed=texture2D(depthMap,coast/(halfWidth*2.+.25)+.5).rg;
+     d=bed.r-.34;
+     col=mix(vec3(.39,.83,.63),vec3(.004,.302,.313),smoothstep(.38,1.,bed.g+.046*b+.032*swell));
+     vec2 offset=p-wake.xy;
+     if(dot(offset,offset)<3.24){
+      float aft=-dot(offset,wake.zw);
+      float side=abs(dot(offset,vec2(-wake.w,wake.z)));
+      float trail=side-.16-.29*aft-.024*b;
+      float spray=(1.-smoothstep(.01,.085,abs(trail)))*smoothstep(-.39,.02,aft)*(1.-smoothstep(.2,1.58,aft));
+      col+=vec3(.53,.86,.83)*spray*(.74+.26*ripples);
+     }
      col+=vec3(.19,.29,.28)*detail*smoothstep(.83,1.,ripples)*(.29+.36*wet);
-     col+=vec3(.52,.65,.57)*(1.-smoothstep(.018,.084,abs(d-.023*a)));
+     col+=vec3(.52,.65,.57)*(1.-smoothstep(.024,.112,abs(d-.092-.053*a)))*(.67+.33*b);
     }
-    col=mix(col,air,.12+.76*fresnel);
+    // Intersecting bands of refracted light fade out as the bottom recedes.
+    vec2 ca=p*9.+vec2(a,b)*.78;
+    float filaments=abs(sin(ca.x+clock*.64)+sin(ca.y-clock*.55)+.64*sin(dot(ca,vec2(.7,-.83))+swell));
+    float shallow=inland?1.-smoothstep(.16,.72,d):1.-smoothstep(1.,4.,shelf);
+    col+=vec3(.076,.133,.101)*shallow*detail*(1.-smoothstep(.01,.19,filaments))*(1.-wet);
+    col=mix(col,air,.045+.72*fresnel);
+    float glint=pow(max(.0,dot(normalize(direction.xz),normalize(-v.xz+vec2(.00001)))),6.);
+    col=mix(col,vec3(.39,.201,.35),golden*.29);
+    col+=vec3(1.,.42,.115)*golden*(.21+.79*glint)*(.34+.11*swell+.24*max(.0,c));
     if(reflecting>.5){
      vec4 projected=reflectVP*vec4(world,1.);
      vec2 uv=projected.xy/projected.w*.5+.5+n.xz*.056;
      float border=smoothstep(0.,.055,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
-     col=mix(col,texture2D(reflection,uv).rgb,border*(.32+.47*fresnel));
+     col=mix(col,texture2D(reflection,uv).rgb,border*(.21+.56*fresnel)*(inland?1.:1.-smoothstep(.3,7.,d)));
     }
     float foam=inland?0.:1.-smoothstep(.015,.096,abs(d-.19-.145*sin(clock*1.7+a*.38)-.058*b));
+    foam+=inland?0.:(1.-smoothstep(.02,.146,abs(shelf-.75+.21*swell)))*smoothstep(-.45,.61,a);
     col+=vec3(.72,.93,.87)*(foam*.72+(inland?.034:.14)*smoothstep(.95,1.,c)*(.52+.48*ripples));
     col*=1.-.66*dark-.21*wet;
     col=mix(col,col*vec3(.53,.76,1.5),dark);
-    col+=vec3(1.,.93,.72)*pow(max(0.,dot(reflect(-v,n),direction)),85.)*(1.-wet)*1.8;
+    col+=mix(vec3(1.,.93,.72),vec3(1.,.51,.19),golden)*pow(max(0.,dot(reflect(-v,n),direction)),85.)*(1.-wet)*1.8;
+    col+=magic*vec3(.39,.69,.99)*smoothstep(.92,1.,ripples)*smoothstep(.9,1.,c)*detail;
     col=mix(col,air,smoothstep(29.,78.,distance(world.xz,cameraPosition.xz))*float(!isOrthographic));
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
@@ -243,10 +275,10 @@ window.createBayLighting=function(scene,sun,sky,model){
  sea.position.set(mid,-.147,mid);sea.name='星湾岛 · 潮汐';scene.add(sea);
  // Tile stone in world coordinates to keep the paving continuous around corners.
  function surface(kind){
-  const m=new T.MeshStandardMaterial({roughness:.83,vertexColors:['paint','leaf','ground'].includes(kind),metalness:0});
+  const m=new T.MeshStandardMaterial({roughness:.83,vertexColors:['paint','leaf','ground','window'].includes(kind),metalness:0});
   m.customProgramCacheKey=()=>kind;
   m.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{clock,wet,frost,fibreMap,seasonTint});
+   Object.assign(s.uniforms,{clock,wet,frost,fibreMap,seasonTint,dark});
    s.vertexShader='varying vec3 bayPos;uniform float clock;\n'+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     #ifdef USE_INSTANCING
@@ -255,7 +287,7 @@ window.createBayLighting=function(scene,sun,sky,model){
     bayPos=(modelMatrix*vec4(position,1.)).xyz;
     #endif
     ${['leaf','grass'].includes(kind)?'transformed.x+=sin(clock*2.+bayPos.z*4.+bayPos.x)*max(0.,position.y)*.069;':''}`);
-   s.fragmentShader='varying vec3 bayPos;uniform float wet,frost,clock;uniform sampler2D fibreMap;uniform vec3 seasonTint;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   s.fragmentShader='varying vec3 bayPos;uniform float wet,frost,clock,dark;uniform sampler2D fibreMap;uniform vec3 seasonTint;\n'+s.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     vec2 p=bayPos.xz;
     vec2 surfaceUV=p+bayPos.y*vec2(.37,1.);
@@ -271,19 +303,34 @@ window.createBayLighting=function(scene,sun,sky,model){
      float seam=smoothstep(.43,.5,max(edge.x,edge.y)+.065*min(edge.x,edge.y));
      seam=mix(seam,.13,smoothstep(.08,.26,length(fwidth(p))));
      float tile=fract(sin(dot(floor(uv),vec2(13.13,3.01)))*431.3);
+     float puddle=wet*smoothstep(.48,.65,texture2D(fibreMap,p*.36).r+.085*grain);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.36,.43),puddle*.36);
      diffuseColor.rgb*=.79+.26*tile-.39*seam+.26*grain+.35*(fibre.r-.5);
     `:kind==='ground'?`
      vec2 patchUV=p*.28;
      float variation=texture2D(fibreMap,patchUV).r;
+     float meadow=sin(p.x*1.15+sin(p.y*1.41))*sin(p.y*1.57+p.x*.54);
+     diffuseColor.rgb*=mix(vec3(.74,.93,.99),vec3(1.15,1.06,.88),smoothstep(-.84,.68,meadow+grain));
      diffuseColor.rgb*=seasonTint*(.98+.56*(fibre.r-.5)+.36*grain);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.225,.117),smoothstep(.57,.88,variation+.19*grain)*.58);
     `:kind==='leaf'||kind==='grass'?`
      diffuseColor.rgb*=seasonTint*(.84+.45*grain+.38*(fibre.r-.5));
     `:`
+     float patina=texture2D(fibreMap,surfaceUV*.41).r;
+     diffuseColor.rgb*=.86+.21*patina+.06*smoothstep(.025,.48,bayPos.y);
      float timber=step(diffuseColor.b*1.9,diffuseColor.r)*step(diffuseColor.g*1.4,diffuseColor.r);
      diffuseColor.rgb*=.96+grain*.21+(fibre.r-.5)*.37+timber*(fibre.b-.5)*.17;
     `}
     diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.18*wet),vec3(.91,.95,1.),frost*max(0.,dot(normalize(vNormal),viewMatrix[1].xyz)));
+   `).replace('#include <emissivemap_fragment>',`
+    #include <emissivemap_fragment>
+    ${kind==='window'?`
+     vec3 pigment=diffuseColor.rgb;
+     float litPane=step(pigment.r,pigment.b*.5)*step(.15,pigment.b);
+     litPane*=step(.16,bayPos.y)*(1.-smoothstep(.41,.46,bayPos.y));
+     float address=fract(sin(dot(floor(bayPos.xz*3.),vec2(63.1,17.7)))*438.13);
+     totalEmissiveRadiance+=vec3(1.,.47,.127)*litPane*smoothstep(.09+.43*address,.9,dark)*(.7+.54*address);
+    `:''}
    `).replace('#include <normal_fragment_maps>',`
     #include <normal_fragment_maps>
     // Perturb in view space using the same relief as the paving joints.
@@ -294,7 +341,7 @@ window.createBayLighting=function(scene,sun,sky,model){
     normal=normalize(normal-sign(det)*(dFdx(relief)*rx+dFdy(relief)*ry)/max(abs(det),.000005));
    `).replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor+.16*(fibre.r-.5),${kind==='road'?'.16+seam*.38':'.47'},wet);
+    roughnessFactor=mix(roughnessFactor+.16*(fibre.r-.5),${kind==='road'?'.32+seam*.38-.23*puddle':'.47'},wet);
    `);
   };
   return m
@@ -361,12 +408,16 @@ window.createBayLighting=function(scene,sun,sky,model){
   const {minute,night,weather}=model.s,rain=weather==='rain',snow=weather==='snow';
   const street=cam.isPerspectiveCamera;
   if(!reduced)clock.value+=dt;
-  wet.value=T.MathUtils.damp(wet.value,rain?1:0,rain?3:.28,dt);
-  frost.value=snow?.79:model.s.season===3?.57:0;
-  dark.value=night?1:0;
+  wet.value=T.MathUtils.damp(wet.value,rain?1:0,rain?3:.85,dt);
+  magic.value=T.MathUtils.damp(magic.value,night&&weather==='stars'?1:0,3,dt);
+  frost.value=T.MathUtils.damp(frost.value,snow?.79:model.s.season===3?.57:0,5,dt);
+  dark.value=T.MathUtils.damp(dark.value,night?1:0,15,dt);
+  if(Math.abs(dark.value-Number(night))<.01)dark.value=Number(night);
   const phase=T.MathUtils.clamp((minute-390)/750,0,1),height=Math.sin(phase*Math.PI);
-  golden.value=night||rain?0:1-T.MathUtils.smoothstep(height,.08,.7);
-  air.value.setHex(night?0x394569:rain?0x8298ae:0xb6dfe8).lerp(tint.setHex(0xffc891),golden.value*.47);
+  golden.value=T.MathUtils.damp(golden.value,night||rain?0:1-T.MathUtils.smoothstep(height,.08,.7),5,dt);
+  air.value.setHex(0xb6dfe8).lerp(tint.setHex(0x8298ae),wet.value)
+   .lerp(tint.setHex(phase<.5?0xffd697:0xff9c88),golden.value*.69)
+   .lerp(tint.setHex(0x394569),dark.value);
   if(scene.fog)scene.fog.color.copy(air.value);
   skyDome.visible=street&&!inside;skyDome.position.copy(cam.position);
   const dir=direction.value.set(night?-.62:phase*2-1,night?.85:.47+height,.52).normalize();
@@ -388,11 +439,14 @@ window.createBayLighting=function(scene,sun,sky,model){
    });
    dirty=true;stamp=hash
   }
-  sun.color.setHex(night?0xadc4ff:0xfff1da).lerp(tint.setHex(0xffae68),golden.value*.84);
-  sky.color.setHex(night?0x8eacff:rain?0xc1d6ec:0xfff8ee);
+  sun.color.setHex(0xfff1da).lerp(tint.setHex(phase<.5?0xffb568:0xff883c),golden.value*.94)
+   .lerp(tint.setHex(0xadc4ff),dark.value);
+  sky.color.setHex(0xf2f8ff).lerp(tint.setHex(0xc1d6ec),wet.value)
+   .lerp(tint.setHex(phase<.5?0xb5d9fc:0xd6a2e7),golden.value*.72)
+   .lerp(tint.setHex(0x8eacff),dark.value);
   sky.groundColor.setHex(night?0x716aaa:0xe3d6c0);
-  sun.intensity=night?.72:rain?.68:2.68;
-  sky.intensity=night?.81:rain?2.1:1.63;
+  sun.intensity=T.MathUtils.lerp(2.64-1.98*wet.value,.86,dark.value);
+  sky.intensity=T.MathUtils.lerp(1.69+.43*wet.value,.94,dark.value);
   const prev=gl.getRenderTarget(),tone=gl.toneMapping,exposure=gl.toneMappingExposure,refresh=gl.shadowMap.needsUpdate;
   try{
    gl.shadowMap.needsUpdate=sun.castShadow&&(dirty||(!reduced&&age>(quality===2?.085:.25)));
@@ -410,19 +464,24 @@ window.createBayLighting=function(scene,sun,sky,model){
    const nearLake=basins.some(i=>Math.abs(i%N-x)<(street?13:radius)&&Math.abs(Math.floor(i/N)-z)<(street?13:radius));
    if(!inside&&(nearLake||shoreDistance<(street?11:radius+1))){
     const update=gl.shadowMap.needsUpdate;
-    gl.shadowMap.needsUpdate=false;reflect(gl,cam);gl.shadowMap.needsUpdate=update
+    cameraVP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+    mirrorAge+=dt;
+    if(!mirrorMap||mirrorAge>.075||!cameraVP.equals(mirrorPose)||update){
+     gl.shadowMap.needsUpdate=false;reflect(gl,cam);gl.shadowMap.needsUpdate=update;
+     mirrorAge=0;mirrorPose.copy(cameraVP)
+    }else reflecting.value=1
    }
    gl.setRenderTarget(target);gl.render(scene,cam);gl.setRenderTarget(prev);
    u.haze.value=street&&!inside&&!night&&!rain&&sun.shadow.map?(weather==='fog'?.024:.004+.012*golden.value):0;
    u.lightDepth.value=sun.shadow.map?.texture||null;
    u.sunVP.value.copy(sun.shadow.matrix);u.worldVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);
-   gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=night?1.14:.90;
+   gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=night?1.17:.91;
    gl.render(pass,ortho)
   }finally{
    gl.setRenderTarget(prev);gl.toneMapping=tone;gl.toneMappingExposure=exposure;gl.shadowMap.needsUpdate=refresh
   }
  }
- return {sculpt,rocks,render,surface,grade,get quality(){return quality},invalidate(rebuild=true){dirty=true;if(rebuild)streetLights()},dispose(){
+ return {wake,sculpt,rocks,shells,render,surface,grade,get quality(){return quality},invalidate(rebuild=true){dirty=true;if(rebuild)streetLights()},dispose(){
   fibreMap.value.dispose();depthMap.dispose();coastMap.dispose();mirrorMap?.dispose();
   for(const o of [ground,skyDome,sea,beach,post]){o.geometry.dispose();o.material.dispose()}
   target?.dispose();sun.shadow.dispose()

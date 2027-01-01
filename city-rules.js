@@ -640,6 +640,17 @@ window.StarbayRules=(()=>{
   [37,36,'沉潮遗迹','从林间小路靠近石门，跟随铭文点亮符文。'],
   [23,4,'万国长街','沿北岸从西向东参观倾斜星塔、皇家时钟塔、星光铁塔、星辉凯旋门和祈星神殿。']
  ];
+ // A disposable waterfront scene, independent of player and test saves.
+ function quayDistrict(){
+  const lots=Array(2304).fill(null),terrain={},put=(x,z,id,rot=0,lv=1)=>lots[z*48+x]={id,rot,lv};
+  for(let x=9;x<=23;x++)put(x,16,'road');
+  for(let x=11;x<=21;x++)put(x,13,'road');for(let z=14;z<=16;z++)put(11,z,'road');
+  ['cafe','mill','baker','home','hall','tram','water','power','home'].forEach((id,j)=>put(12+j,15,id));
+  for(let x=10;x<23;x++)for(let z=18;z<24;z++)terrain[z*48+x]='water';
+  ['home','home','park','port','garden','home','station'].forEach((id,j)=>put(13+j,17,id,2,j===1?2:1));
+  for(let x=12;x<=20;x++)if(x!==16)put(x,14,x===15||x===17?'grove':'home',0,1+x%3);
+  return {lots,terrain,minute:720,speed:1,day:34,money:5000,peak:650}
+ }
  function referenceCity(now=Date.now()){
   const lots=Array(size).fill(null),terrain={},rooms={},rides={},used=new Set();
   let roads=0,built=0,up=0;
@@ -765,5 +776,5 @@ window.StarbayRules=(()=>{
    made:goods.map(()=>50),friends:Array.from({length:8},(_,j)=>({score:3+j%6})),
    minute:580,day:12,tax:1200,collected:3600,orders:30,quest:missions.length,last:now}
  }
- return {calendar,cost,facility,stages,phase,bridgeProfile,streetRise,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,ferrisAxis,coasterFrame,coasterTrain,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ return {calendar,cost,facility,stages,phase,bridgeProfile,streetRise,quayDistrict,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,ferrisAxis,coasterFrame,coasterTrain,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();

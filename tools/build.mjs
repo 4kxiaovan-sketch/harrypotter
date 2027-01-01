@@ -31,3 +31,7 @@ html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>{
 });
 if (/<script src=|<link rel="stylesheet"|["']assets\/[a-z]+\.webp/.test(html))throw Error('有外部依赖未嵌入');
 const filename=path.join(dir,'雾铃岛-故事邮局.html');writeFileSync(filename,html);console.log(filename,Buffer.byteLength(html),'bytes');
+
+// A separate local entry point opens a temporary waterfront tour. The normal build still starts on the chart.
+const tour=html.replace('<html lang="zh-CN">','<html lang="zh-CN" data-starbay-tour>').replace(/<title>[^<]+<\/title>/,'<title>Starbay Island 2.0 · 星湾岛</title>');
+writeFileSync(path.join(dir,'Starbay Island 2.0.html'),tour);

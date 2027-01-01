@@ -27,7 +27,7 @@ window.StarbayLife=(()=>{
   const funds=(n)=>{if(s.money<n){toast('市政金不足');return false}s.money-=n;return true};
   const changed=()=>{save();refresh()};
   const rides=()=>[...model.m.active].filter(i=>C[s.lots[i].id].reward);
-  const roomKind=i=>s.lots[i]&&s.lots[i].id!=='road'?s.lots[i].id:null;
+  const roomKind=i=>s.lots[i]&&!s.lots[i].end&&s.lots[i].id!=='road'?s.lots[i].id:null;
   function board(){
    modal('life','星湾生活',
     card('第 '+s.day+' 日 · '+climates[s.weather],s.eventDay===s.day?'今天的委托已完成。':'查看天气和今日委托。',
@@ -86,16 +86,74 @@ window.StarbayLife=(()=>{
    const f=s.friends[id];
    if(f&&f.met!==s.day){f.met=s.day;f.score=Math.min(12,f.score+(s.festival===s.day?2:1));save()}
   }
-  function room(i){
+  // Use the same ordered, connected homes as the street walking schedule.
+  function address(id){
+   const homes=Object.keys(model.m.details);
+   return homes.length?Number(homes[id%homes.length]):-1
+  }
+  const interests=[
+   ['灯塔值守员','收集旧航图','每晚亮灯前，我都要数一遍归港的小船。'],
+   ['装帧师','压花书签','书柜里那本最厚的书，夹着岛上第一朵春花。'],
+   ['糖果师','调配果酱','我在试一款海盐柠檬糖，酸得人直眯眼。'],
+   ['观星员','手绘星图','昨夜我把北边的五颗星连起来，像一把小茶壶。'],
+   ['园丁','培育树苗','窗边那棵小树，是我从一颗漂来的果核种起的。'],
+   ['茶艺师','晒干香草','薄荷叶要等露水干了再摘，泡出来才够香。'],
+   ['石雕师','寻访古迹','我会把海浪磨圆的石头刻成小小的门牌。'],
+   ['邮票设计师','交换明信片','下一套邮票想画岛上的屋顶，每张都藏一只海鸟。'],
+   ['木匠','修理老家具','我用码头换下的旧木板，给邻居做了把摇椅。'],
+   ['摄影师','拍摄云朵','等雨刚停，我就去水洼里拍倒过来的街道。'],
+   ['烘焙师','试做点心','每天第一炉刚出炉的时候，整条街都闻得到奶香。'],
+   ['制帆师','缝制风筝','碎帆布可别扔，拼起来正好做一条风筝尾巴。']
+  ];
+  const wishes=['想去码头看一次日出','想和邻居办一场交换会','想学会辨认潮汐','想为街角做块新路牌','想在广场摆一次小摊','想找个一起散步的朋友','想给远方的家人画张地图','想在屋顶种满花'];
+  function household(i){
+   const known=view.actors.filter(a=>s.friends[a.id].joined&&address(a.id)===i);
+   const count=Math.max(known.length,model.m.details[i]?.people||0);
+   return Array.from({length:count},(_,n)=>{
+    const actor=known[n],seed=i*251+n;
+    if(actor){
+     const info=R.calendar.arrivals[actor.id];
+     const places=actor.haunts.map(key=>C[key].name).slice(0,2).join('、');
+     return {actor,name:actor.name,role:actor.duty+' · 喜欢去'+places,story:'「'+info.title+'」'+info.story,theme:actor.id}
+    }
+    const pick=(letters,k)=>letters[k%letters.length];
+    const name=pick('林苏沈顾许方温陆姜陈叶秦唐宋夏周',seed*7)+pick('云晚知晓南青星雨若安景小初岚明清',Math.floor(seed/16)+i)+pick('禾月舟宁野风屿竹桐言溪岚澄晴山海',Math.floor(seed/256)+n);
+    const theme=(seed*7+Math.floor(seed/13))%interests.length;
+    const [role,hobby,story]=interests[theme];
+    return {name,role:role+' · '+hobby,story:story+wishes[(i+Math.floor(n/3))%wishes.length]+'。',theme}
+   })
+  }
+  let residents=[],unit=0;
+  function room(i,friend=-1){
    const key=roomKind(i);if(!key)return;
-   interior=i;recipeKey=key;step=0;view.room.open(i);renderRoom()
+   interior=i;recipeKey=key;step=0;
+   residents=key==='home'?household(i):[];
+   unit=Math.max(0,residents.findIndex(r=>r.actor?.id===friend));
+   view.room.open(i,residents[unit]);
+   if(friend>=0)profile(unit);else renderRoom()
+  }
+  function roster(start){
+   if(!residents.length||!view.room.active)return;
+   const end=Math.min(start+8,residents.length);
+   modal('interior','住户名册','<div class="bayTenants">'+residents.slice(start,end).map((r,j)=>
+    button('unit:'+(start+j),(start+j+1)+' · '+r.name,r.actor?'main':'')).join('')+'</div>'+
+    row(button('tenants:'+Math.max(0,start-8),'上一页','',!start),button('roomBack','返回房间'),button('tenants:'+end,'下一页','',end>=residents.length)))
+  }
+  function profile(n){
+   const r=residents[n];if(!r||!view.room.active)return;
+   if(n!==unit){unit=n;view.room.open(interior,r)}
+   const a=r.actor;
+   modal('interior',r.name,card(r.role,r.story+(a?'<br>'+a.status+' · 亲密度 '+s.friends[a.id].score+' / 12':''))+
+    row(button('tenants:'+(n-n%8),'住户名册'),button('roomBack','参观房间'),residents.length>1?button('unit:'+((n+1)%residents.length),'下一户','main'):''))
   }
   function renderRoom(){
    if(roomKind(interior)!==recipeKey)return;
    const building=C[s.lots[interior].id].name;
    if(recipeKey==='home'){
     const style=s.rooms[interior]||rooms[0];
-    modal('interior',building,note('装饰 · 每次 8 市政金')+
+    const r=residents[unit];
+    modal('interior',building,(r?row(button('unit:'+unit,'认识'+r.name,'main'),button('tenants:'+(unit-unit%8),'住户名册 · '+residents.length+' 人')):note('暂无住户，接通道路并保障水电后会有居民入住。'))+
+     note('整栋装饰 · 每次 8 市政金')+
      row(...rooms.map((title,i)=>button('decor:'+i,title,title===style?'main':''))))
     return
    }
@@ -138,7 +196,7 @@ window.StarbayLife=(()=>{
   }
   Object.assign(actions,{
    life:board,parkOffice,daily,festival,terrain,transit:()=>transit(),ruinTrip:()=>visitRuin(ruinGate),
-   ruin,interior:i=>room(+i),ground:key=>{if(Object.hasOwn(landscaping,key))chooseGround(key,landscaping[key][0])},
+   ruin,interior:i=>room(+i),unit:n=>profile(+n),tenants:n=>roster(+n),roomBack:renderRoom,ground:key=>{if(Object.hasOwn(landscaping,key))chooseGround(key,landscaping[key][0])},
    testWeather:key=>{if(dev&&R.weather.includes(key)){s.weather=key;changed()}},
    parkFee:index=>{
     const i=+index;if(!rides().includes(i))return;
@@ -190,7 +248,7 @@ window.StarbayLife=(()=>{
     ruin()
    }
   });
-  return {board,roomKind,paintGround,advanceDay,greet,climates}
+  return {board,address,room,roomKind,paintGround,advanceDay,greet,climates}
  }
  return {create,route}
 })();

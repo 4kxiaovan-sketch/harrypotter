@@ -39,7 +39,7 @@ window.createStarbayRain=function(scene,model){
  scene.add(rain,rings);rain.visible=rings.visible=false;
  const flakes=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xf7fbff}),420);
  flakes.name='星湾岛 · 飘雪';flakes.frustumCulled=false;flakes.visible=false;scene.add(flakes);
- let winterTime=0;
+ let winterTime=0,rainTime=0;
  function snowfall(active,dt,cx,cz,compact){
   flakes.visible=active;if(!active)return;
   winterTime+=dt;
@@ -106,9 +106,26 @@ window.createStarbayRain=function(scene,model){
   rain.visible=rings.visible=enabled&&!reduced;
   if(!enabled||reduced){ready=false;return}
   const count=compact?245:maxDrops,span=compact?12:17;
+  // Reserve a few streaks for runoff at nearby cottage eaves.
+  let drips=0;
+  for(let row=Math.max(0,Math.floor(cz)-4);row<=Math.min(N-1,cz+4)&&drips<24;row++){
+   for(let col=Math.max(0,Math.floor(cx)-5);col<=Math.min(N-1,cx+5)&&drips<24;col++){
+    const lot=model.s.lots[at(col,row)];if(lot?.id!=='home')continue;
+    const a=lot.rot*Math.PI/2,dx=.417*Math.cos(a),dz=-.417*Math.sin(a);
+    for(const side of [-1,1]){
+     const phase=(rainTime*1.63+col*.73+row*.13+side*.19)%1;
+     const y=(.083+lot.lv*.31)*(1-phase*phase)+.045;
+     const k=(count-1-drips++)*6;
+     parts[k]=parts[k+3]=col+side*dx+.19*Math.sin(a);
+     parts[k+2]=parts[k+5]=row+side*dz+.19*Math.cos(a);
+     parts[k+1]=y+.052;parts[k+4]=y
+    }
+   }
+  }
+  rainTime+=dt;
   const restart=!ready;
   if(restart)for(const ripple of splashes)ripple.age=1;
-  for(let j=0;j<count;j++){
+  for(let j=0;j<count-drips;j++){
    const i=j*5,k=j*6;
    if(restart||Math.abs(seeds[i]-cx)>span*.6||Math.abs(seeds[i+2]-cz)>span*.6)drop(i,cx,cz,span,true);
    seeds[i]+=.95*dt;seeds[i+1]-=seeds[i+3]*dt;seeds[i+2]-=.32*dt;
