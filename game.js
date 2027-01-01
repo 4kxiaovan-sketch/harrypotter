@@ -348,12 +348,12 @@ function enterMist(){
  passage.begin('驶向雾铃岛','沿着航线前往邮局…');
  closePanel();arrival='home';passage.update(85,'回到邮局广场…')
 }
-const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city-calendar.js','city-puzzles.js','city-railway.js','city-arcade-art.js','city-arcade.js','city.js'];
+const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city-calendar.js','city-puzzles.js','city-railway.js','city-arcade-art.js','city-arcade.js','city-voyage.js','city.js'];
 const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+'?v=37';
+  const url=file+'?v=38';
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}

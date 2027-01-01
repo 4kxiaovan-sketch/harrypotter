@@ -213,7 +213,7 @@
    head.innerHTML='<div class="bayTop">'+(quay?button('returnQuay','‹ 返回','bayBack'):demoCity?button('leaveShowcase','‹ <span>退出参观</span>','bayBack',false,'退出参观'):button('exit','‹ <span>航线图</span>','bayBack',false,'返回海岛航线'))+
     button('finance',stamp('市政金',cash())+stamp('人口',m.pop)+stamp('满意度',m.happy+'%')+stamp('魔力',m.powerNeed+'/'+m.energy)+stamp('用水',m.waterNeed+'/'+m.water),'bayValues'+(m.ratio<1?' low':''))+'</div>'+
     '<div class="baySub">'+button(arcadePreview?'previewHub':demoCity?'cityTour':'tasks','<i><em>市长</em>Lv.'+m.level+'</i><span><small>'+subtitle+'</small><b>'+(arcadePreview?'小游戏中心 ›':demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
-    button('people','街坊','bayOrb bayPeople'+(arrived.some(a=>!s.friends[a.id].read)?' mail':''),false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div>'+button('calendar',yearbook.label(),'bayTime',false,'打开星湾历');
+    button('harbor','游船','bayOrb bayBoat',false,'游船码头')+button('people','街坊','bayOrb bayPeople'+(arrived.some(a=>!s.friends[a.id].read)?' mail':''),false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div>'+button('calendar',yearbook.label(),'bayTime',false,'打开星湾历');
    rail.innerHTML=[['zin','＋','放大'],['zout','−','缩小'],['turn','↻','旋转视角'],['center','⌖','回到市中心'],['layers',icon('map'),'切换图层'],['overview','▣','全岛总览'],['cinema','▶','城市漫游，轻点画面退出']].map(([a,b,c])=>button(a,b,'bayOrb',false,c)).join('');
    hint()
   }
@@ -432,6 +432,7 @@
    const active=m.active.has(i);
    const details=h?'入住 '+h.people+'/'+capacity[b.lv]+' 人 · 满意度 '+h.happy+'% · 绿化 +'+h.green+' · 噪声 −'+h.noise:desc(d);
    const options=[];
+   if(b.id==='port'||i===R.hall)options.push(button('harbor','游船码头','main'));
    if(d.population){
     options.push(button('museum:'+d.id,'3D 图鉴'));
     if(b.id==='eiffel'&&!b.end)options.push(button('deck:'+i,'登塔观景','main',!active))
@@ -481,6 +482,36 @@
    buildMode(s.lots[i].id,i)
   }
   let lens=false,capture=false,cinematic=false;
+  let voyage=null;
+  function harbor(){
+   if(voyage)moor();
+   const {ports,routes,required,canTravel}=StarbayVoyage,level=model.m.level;
+   modal('harbor','游船码头 · 市长 Lv.'+level,
+    card('星湾岛 · 免费划船','用摇杆或方向键划向金色浮标，绕湾一圈后可继续自由划船。',row(button('rowBoat:0','上船划船','main')))+
+    note(level<required?'市长 Lv.'+required+' 可出国 · 历史最高人口达到 '+levels[required-1]+' 人解锁':'选好国家后，划过出海浮标，再驶入目的港收集纪念章。')+
+    routes.slice(1).map((route,k)=>{
+     const id=k+1,open=canTravel(level,id);
+     return card(ports[id]+(s.portStamps.includes(id)?' · 已盖章':''),route,row(button('rowBoat:'+id,open?'划船去'+ports[id]:'Lv.'+required+' 解锁',open?'main':'',!open)))
+    }).join(''))
+  }
+  function moor(){
+   voyage?.dispose();voyage=null;$('.bayVoyage')?.remove();root.classList.remove('bayRowing');
+   clearMove();stick.hidden=true;hud();dock();root.focus()
+  }
+  function rowBoat(arg){
+   const id=Number(arg);
+   if(voyage||!StarbayVoyage.canTravel(model.m.level,id))return;
+   reset();
+   root.insertAdjacentHTML('beforeend','<div class="bayVoyage"><header><div><b></b><span></span></div>'+button('moor','返回城市')+'</header><footer>摇杆 / WASD / 方向键'+button('harbor','换航线')+'</footer></div>');
+   const place=$('.bayVoyage b'),task=$('.bayVoyage span');
+   voyage=StarbayVoyage.launch(model,id,view.harborGeometry,(name,text)=>{
+    place.textContent=name;task.textContent=text
+   },port=>{
+    if(!s.portStamps.includes(port)){s.portStamps.push(port);save()}
+    sfx('good')
+   });
+   stick.hidden=false;root.classList.add('bayRowing');root.focus()
+  }
   function cinema(){
    if(!cinematic){
     if(lens||play.active||train||view.room.active||deck)return;
@@ -851,7 +882,7 @@
    if(ids.length)watch(ids[(ids.indexOf(watching)+ids.length+dir)%ids.length])
   }
   Object.assign(actions,{
-   cinema,photo,photoLeft:()=>view.ease(1,-Math.PI/12),photoRight:()=>view.ease(1,Math.PI/12),
+   harbor,rowBoat,moor,cinema,photo,photoLeft:()=>view.ease(1,-Math.PI/12),photoRight:()=>view.ease(1,Math.PI/12),
    snapshot:()=>{if(lens)capture=true},
    season:i=>{if(['0','1','2','3'].includes(i)){s.season=+i;view.rebuild();save();finance()}},
    cityTour,tourFocus:()=>visitStop(false),tourWalk:()=>visitStop(true),
@@ -905,7 +936,7 @@
    const b=e.target.closest('[data-bay]');if(!b)return;
    const [key,arg]=b.dataset.bay.split(':');if(key!=='guideTap')guideTaps=0;sfx('tap');actions[key]?.(arg)
   });
-  function escape(){if(cinematic)cinema();else if(lens)photo();else if(deck)actions.descend();else if(train)stopTransit();else if(play.active)endRide();else if(page)dismiss();else if(exploring||watching>=0||terrainTool||tool||focus>=0||overlay)reset();else if(demoCity)actions.leaveShowcase();else if(quay)actions.returnQuay();else close()}
+  function escape(){if(voyage)moor();else if(cinematic)cinema();else if(lens)photo();else if(deck)actions.descend();else if(train)stopTransit();else if(play.active)endRide();else if(page)dismiss();else if(exploring||watching>=0||terrainTool||tool||focus>=0||overlay)reset();else if(demoCity)actions.leaveShowcase();else if(quay)actions.returnQuay();else close()}
   function construction(){
    return model.m.projects.map(i=>i+'-'+R.phase(s.lots[i])).join(',')
   }
@@ -936,6 +967,7 @@
   },500);
   const keyboard=new AbortController();
   window.addEventListener('keydown',e=>{
+   if(voyage){if(walkKeys.has(e.code)){held.add(e.code);e.preventDefault()}return}
    if(cinematic){if(e.code==='Space'||e.code==='Enter')cinema();return}
    if(page==='puzzle'){arcade.key(e);return}
    if(e.code==='KeyP'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&(!page||page==='finance')){photo();return}
@@ -992,6 +1024,9 @@
   let bubbleTime=0,clockCarry=0;
   const pressed=(a,b)=>Number(held.has(a)||held.has(b));
   return {frame(gl,dt,width,height,reduced){
+   if(voyage)return voyage.frame(gl,dt,width,height,reduced,
+    axisX+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),
+    axisY+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'));
    if(page==='puzzle'){arcade.frame();return}
    if(!document.hidden){
     if(!fitting)clockCarry+=dt*2.5*s.speed;
@@ -1015,7 +1050,7 @@
    if(capture){capture=false;exportPhoto(gl.domElement)}
    bubbleTime+=dt;if(bubbleTime>=.08){bubbleTime=0;updateBubbles(performance.now());drawMini();updateExplore()}
   },escape,dispose(){
-   closed=true;clearInterval(interval);clearTimeout(timer);keyboard.abort();arcade.dispose();play.stop();view.dispose();save();
+   closed=true;clearInterval(interval);clearTimeout(timer);keyboard.abort();voyage?.dispose();arcade.dispose();play.stop();view.dispose();save();
    if(dev)delete window.starbayDebug
   }}
  }

@@ -381,6 +381,7 @@ window.StarbayRules=(()=>{
    day:num(r.day,1,100000),season:num(r.season,0,3),weather:weather.includes(r.weather)?r.weather:'clear',
    craftDay:num(r.craftDay,0,100000),crafts:Array.isArray(r.crafts)?r.crafts.filter(v=>['baker','potion','cafe','library'].includes(v)).slice(0,4):[],
    festival:num(r.festival,0,100000),eventDay:num(r.eventDay,0,100000),ruin:r.ruin===true,
+   portStamps:[1,2,3].filter(id=>Array.isArray(r.portStamps)&&r.portStamps.includes(id)),
    rideScores:Object.fromEntries(Object.values(catalog).filter(d=>d.reward).flatMap(d=>{
    const best=num(r.rideScores?.[d.id],0,9);
    return best?[[d.id,best]]:[]
