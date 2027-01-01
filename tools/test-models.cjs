@@ -36,14 +36,29 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
   });
   await p.goto(url);await p.click('#enterMist');await p.waitForSelector('#boot',{state:'hidden'});
   const initial=await visibleParts();
-  for(const name of ['mian/Face','gulu/Face','home/HomeBase','post/PostHall','oak/Bark'])assert(initial[name],name);
+  for(const name of ['绵绵/Face','gulu/Face','home/HomeBase','post/PostHall','oak/Bark'])assert(initial[name],name);
   assert(initial['district/Trim_planter']>=7);assert(initial['oak/Bark']>5);assert(!initial['home/HomeFloor']);
   const checks=await p.evaluate(()=>{
    const results=[];
-   for(const name of ['绵绵','咕噜']){
+   for(const name of ['绵绵','咕噜','白白','小谷子']){
     const fig=makeVillager(name),part=k=>fig.getObjectByName(k);
     fig.userData.animate(0,false);const a=part('Leg1').quaternion.clone();
     fig.userData.animate(.122,true);results.push(a.angleTo(part('Leg1').quaternion)>.4);
+    if(name==='白白'||name==='小谷子'){
+     const face=part(name+'/Face'),open=face.material;
+     fig.userData.animate(4.41-name.length*.62,false);results.push(face.material!==open);
+     fig.userData.dress([1]);results.push(!!part(name+'/Face'),!!part('Leg1'));
+     if(name==='小谷子')results.push(fig.userData.gender==='male');
+     continue
+    }
+    if(name==='绵绵'){
+     const face=part('绵绵/Face'),open=face.material;
+     fig.userData.animate(3.18,false);results.push(face.material!==open);
+     const before=new THREE.Box3().setFromObject(fig),count=part('Head').children.length;
+     fig.userData.dress([3,3,3,3,2,3]);
+     results.push(part('Head').children.length>count,!!part('绵绵/Face'),before.max.y>2,before.min.y<.04);
+     continue
+    }
     fig.userData.animate(3.18,false);results.push(part('Blink').visible&&!part('Eyes').visible);
     fig.userData.dress(name==='绵绵'?[3,3,3,3,2,3]:[1]);
     results.push(!part('Coat').visible&&part('Face').visible&&!part('Mail').visible)
@@ -57,10 +72,11 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
   await p.setViewportSize({width:860,height:820});
   await click('#navmap');await click('#sailCity');await act('zin');
   const town=await visibleParts();
-  assert.equal(town['星湾岛 · Ridge'],6);assert.equal(town['hall/hall'],1);assert(town['oak/Crown']>0);assert(town['gulu/Face']);await shot('bay');
+  // All house variants have a foundation, but terrace roofs have no ridge.
+  assert.equal(town['星湾岛 · Masonry'],3);assert.equal(town['星湾岛 · Ridge'],2);assert.equal(town['hall/hall'],1);assert(town['oak/Crown']>0);assert(town['gulu/Face']);await shot('bay');
   await act('people');await act('watch:7');await shot('courier');await act('cancel');
   await act('catalog');await act('build:home');await act('suggest');
-  assert.equal((await visibleParts())['星湾岛 · Ridge'],8);await act('place');assert.equal((await visibleParts())['星湾岛 · Ridge'],8);
+  assert.equal((await visibleParts())['星湾岛 · Masonry'],4);await act('place');assert.equal((await visibleParts())['星湾岛 · Masonry'],4);
   await act('exit');await click('#enterMist');assert((await visibleParts())['home/HomeBase']);
   assert(files.length<=2);
   if(!files.length)console.log('PASS embedded assets, no external model requests');
@@ -70,6 +86,6 @@ const url=input.startsWith('http')?input:pathToFileURL(input).href;
    console.log('PASS procedural fallback when pack unavailable')
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS all five Blender models on live scenes, walk, blink, clothes, tree instances, home preview, new construction, return');
+  console.log('PASS island models on live scenes, walk, blink, clothes, tree instances, home preview, new construction, return');
  }catch(e){console.error(e,errors);await shot('failure');process.exitCode=1}finally{await browser.close()}
 })();

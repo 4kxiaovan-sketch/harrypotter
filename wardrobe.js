@@ -126,6 +126,14 @@ const full={
 };
 const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253],[745,655,251],[1263,648,242]],outfits:[[292,133,244],[763,134,245],[1249,141,249],[283,644,257],[760,641,252],[1237,647,252]]};
  function art(file,i,alt,thumb=false){
+  // Keep cards and dialogue portraits in sync with the dressable models.
+  if(file==='outfits'||i===2||i===3){
+   const hero=file==='outfits',name=hero?'绵绵':people[i][0];
+   const look=hero?modelLook(name,thumb?state.look:sets[i][1]):[Number(file==='keepsakes')];
+   const src=snapshot(name,look);
+   const crop=thumb?(hero?'232% auto;background-position:50% 6%':'206% auto;background-position:50% 19%'):'contain;background-position:center';
+   return '<span role="img" aria-label="'+alt+'" class="tailorArt modelCard '+file+(thumb?' face':'')+'" style="aspect-ratio:1;background-image:url('+src+');background-size:'+crop+'"></span>'
+  }
   loadSheet(file);
   let [x,y,width,height]=full[file][i];
   if(thumb){
@@ -156,6 +164,7 @@ const icons={residents:[[267,154,248],[766,154,251],[1265,154,261],[270,654,253]
    photoStudio={renderer,cam,scene}
   }
   const {renderer,cam,scene}=photoStudio,model=makeModel?makeModel():window.makeVillager(name,look);
+  if(name==='绵绵'&&!makeModel)model.scale.setScalar(.94);
   model.rotation.y=angle*Math.PI/4;scene.add(model);renderer.render(scene,cam);scene.remove(model);
   const src=renderer.domElement.toDataURL('image/webp',.91);
   if(photos.size>=36)photos.delete(photos.keys().next().value);

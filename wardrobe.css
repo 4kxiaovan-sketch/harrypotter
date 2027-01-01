@@ -3,7 +3,7 @@
 .tailorArt.residents{background-image:var(--ward-residents,none)}
 .tailorArt.keepsakes{background-image:var(--ward-keepsakes,none)}
 .tailorArt.outfits{background-image:var(--ward-outfits,none)}
-html:not(.ward-residents) .tailorArt.residents:after,html:not(.ward-keepsakes) .tailorArt.keepsakes:after,html:not(.ward-outfits) .tailorArt.outfits:after{content:"✉";position:absolute;inset:0;display:grid;place-items:center;color:#ad8448;background:radial-gradient(circle,#f3e5c7,transparent 70%);font-size:22px}
+html:not(.ward-residents) .tailorArt.residents:not(.modelCard):after,html:not(.ward-keepsakes) .tailorArt.keepsakes:not(.modelCard):after,html:not(.ward-outfits) .tailorArt.outfits:not(.modelCard):after{content:"✉";position:absolute;inset:0;display:grid;place-items:center;color:#ad8448;background:radial-gradient(circle,#f3e5c7,transparent 70%);font-size:22px}
 .walker img{width:100%;display:block;filter:drop-shadow(0 3px 2px #51381b69)}
 #closet{position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:calc(max(var(--edge),env(safe-area-inset-top)) + 163px);display:grid;place-items:center;width:62px;height:62px;background:linear-gradient(145deg,#fffbe8,#fce0a5);border:3px solid #fff6da;border-radius:50%;box-shadow:0 4px #9b6035,0 7px 17px #52360855}
 #closet svg{width:76%}
