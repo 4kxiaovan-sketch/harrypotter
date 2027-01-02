@@ -5,6 +5,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  'use strict';
  const T=THREE,{N,x,z,at,near,catalog,dist,hall,footprint}=StarbayRules,pi=Math.PI,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,6,-6,.1,150);
+ const patrol=createBayPatrolView(scene,model);
  const eye=new T.PerspectiveCamera(75,1,.035,115);
  const rain=createStarbayRain(scene,model),eyeDirection=new T.Vector3();
  // One shared cloud of embers. Gravity acts in world coordinates; moving
@@ -1104,6 +1105,39 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   const level=buildingPreview?.level||model.s.lots[source]?.lv||1;
   if(d.outputs&&level>1&&!(d.id==='baker'&&imported.baker))improve(d,level);
   const id=d.id;
+  if(id==='lamp'){
+   post(slate,0,.08,0,.14,.12);post(gold,0,.17,0,.086,.08);
+   post(0x215059,0,.49,0,.039,.66);
+   for(const y of [.3,.7,.82])post(gold,0,y,0,.059,.036);
+   const on=appearance().night&&model.m.active.has(source)&&model.m.energy>=model.m.powerNeed;
+   piece('gem',on?'#ffe899':0xffd083,0,.96,0,.139,.205,.139);
+   for(const k of [-1,1])box(slate,k*.104,.96,0,.019,.256,.019);
+   piece('pine',0x216171,0,1.135,0,.172,.148,.172);ball(gold,0,1.237,0,.04);
+   if(on)post('#ffdb74',0,.057,0,.27,.009);
+   return 1.25
+  }
+  if(id==='police'){
+   const ink=0x1c4065,blue=0x34668b;
+   box(ink,0,.103,0,.84,.156,.7);
+   box(cream,0,.41,0,.781,.56,.64);
+   box(ink,0,.724,0,.88,.106,.73);
+   box(blue,0,.812,0,.775,.089,.63);
+   for(const side of [-1,1]){
+    for(const y of [.298,.554]){
+     box(ink,side*.26,y,.326,.162,.163,.023);
+     box(appearance().night?'#ffe79e':0x78bad4,side*.26,y,.344,.127,.118,.019);
+     box(cream,side*.26,y,.359,.015,.13,.016);
+     box(blue,side*.397,y,0,.022,.123,.441)
+    }
+    post(cream,side*.118,.315,.39,.028,.421);
+    box(side>0?'#5bbfff':'#ff7866',side*.107,.904,0,.188,.08,.1)
+   }
+   box(ink,0,.284,.33,.193,.353,.047);
+   box(blue,0,.496,.374,.363,.055,.163);
+   piece('gem',gold,0,.65,.393,.093,.108,.045);
+   post(ink,.316,1,0,.016,.436);ball(gold,.316,1.234,0,.032);
+   return 1.24
+  }
   if(['hall','cafe','baker'].includes(id)&&imported[id]){
    piece(id,0xffffff,0,.035,0,1);
    if(id==='baker'&&level>1){
@@ -1606,6 +1640,11 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    }
    if(overlay){
     let c;
+    if(overlay==='safety'&&model.guard?.scores[i]){
+     const guard=model.guard,score=guard.scores[i].score;
+     c=(guard.preview||guard.state.route).includes(i)?'#72ceff':guard.trail?.has(i)?'#bda1ff':score>=80?'#65ffbe':score>=65?'#ffce4f':'#ff694a';
+     origin(x(i),z(i),0,StarbayRules.streetRise(s,x(i),z(i)))
+    }
     if(overlay==='roads'&&lot)c=m.active.has(i)?'#65ffbe':'#ff6d51';
     if(overlay==='mood'&&m.details[i])c=m.details[i].happy>=90?'#6dffb4':m.details[i].happy>=70?'#ffce4f':'#ff6d51';
     if(overlay==='zone'&&selected>=0){
@@ -2157,6 +2196,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   if(room.active)return room.frame(gl,width,height);
   if(!roadInput?.enabled())roadCursor.visible=false;
   renderer=gl;settleCamera(dt,reduced);animateCity(dt,reduced);
+  patrol.frame(dt,reduced);
   people.frame(dt,watch,yaw,reduced,first||!!ride,pause,walker);
   if(watch>=0){
    const pos=people.actors[watch].root.position;
@@ -2202,7 +2242,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   lighting.render(gl,street?eye:camera,dt,reduced,street?eye.position.x:cx,street?eye.position.z:cz,indoors)
  },dispose(){
   closeExhibit();clearTimeout(timer);abort.abort();Object.keys(layers).forEach(clear);
-  sparks.dispose();fireworks.material.dispose();
+  patrol.dispose();sparks.dispose();fireworks.material.dispose();
   sprayMap.dispose();cursorPaint.dispose();rain.dispose();people.dispose();rideRing.geometry.dispose();rideRing.material.dispose();noseMaterials.forEach(m=>m.dispose());
   room.dispose();lighting.dispose();Object.values(lowGeometry).forEach(g=>g.dispose());new Set(Object.values(finishes)).forEach(m=>m.dispose());material.dispose();lit.dispose();shadeMat.dispose();tex.dispose();Object.values(shapes).forEach(g=>g.dispose())
  }}

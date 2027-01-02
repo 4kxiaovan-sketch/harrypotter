@@ -786,3 +786,20 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
 #bay .bayAtlas button:hover{background:#fff4}
 .bayAtlas small,.bayAtlas span{display:block;background:#18493ecf;width:fit-content;max-width:100%;margin:auto;border-radius:5px;padding:1px 3px;overflow-wrap:anywhere}
 .bayAtlas .capital small{background:#ffcc66;color:#51321b}
+
+/* Street safety */
+.bayClockLine{display:flex;gap:6px;position:absolute;top:100%;left:0;margin-top:6px;align-items:center}
+#bay .bayClockLine .bayTime{position:static;margin:0}
+#bay .bayShield{display:flex;align-items:center;gap:5px;min-height:32px;padding:4px 10px;border:1px solid #fff2beae;color:#fff8e1;background:#175653;border-radius:13px;box-shadow:0 2px 5px #183f4f38;font-size:14px;font-weight:bold}
+.bayShield i{border-radius:50%;padding:0 5px;background:#cd502e;font-style:normal}
+.bayPlaying .bayShield,.bayInside .bayIncident{visibility:hidden}
+#bay .bayIncident{position:absolute;top:0;left:0;background:#c74925;color:white;font:bold 20px sans-serif;border:3px solid #ffedaf;width:35px;height:35px;border-radius:50% 50% 50% 7px;box-shadow:0 3px 8px #44251066;z-index:1}
+.bayGuardSummary{display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#16454d,#257667);color:#fff6dc;border-radius:17px;padding:16px 8px;gap:16px;font-size:13px;line-height:1.7}
+.bayGuardSummary strong{color:#ffe399;font-size:35px;line-height:1.1;font-variant-numeric:tabular-nums}
+.bayGuardSummary small{font-size:14px}
+.bayGuardSummary b{font-size:17px}
+.bayBeat{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:6px;background:#fff8e6;color:#214e48;margin:7px 0;padding:10px;border-radius:13px}
+.bayBeat small{grid-column:1/3;font-size:12px;color:#78563d}
+.bayBeat strong{color:#985321;font-size:14px}
+.bayBeat b{overflow-wrap:anywhere}
+#bay .bayBeat button{grid-area:1/3/3/4;padding:9px;background:#d4ede0;color:#20584d;border-radius:12px;font-size:13px}

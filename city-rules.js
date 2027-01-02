@@ -50,7 +50,7 @@ window.StarbayRules=(()=>{
  }
  const levels=[0,50,100,160,240,340,480,650,850,1100,1500,2000,2500,3000,4000],capacity=[0,10,30,60,120,250];
  const testPier=[-6,14];
- const groups=['基础','生产','商业','市政','景观','游乐','奇观'];
+ const groups=['基础','生产','商业','市政','景观','游乐','奇观','公共安全'];
  const catalog={};
  function add(id,name,en,group,price,lv,style,color,stats={}){
   catalog[id]={id,name,en,group,price,lv,style,color,...stats}
@@ -79,6 +79,8 @@ window.StarbayRules=(()=>{
  add('port','星帆贸易站','Trading post',2,320,8,'port',0x337e9f,{income:32});
  add('clinic','白铃诊所','Clinic',3,110,2,'clinic',0xf07869,{care:8});
  add('school','星湾小学','School',3,150,3,'school',0x459a97,{study:9});
+ add('lamp','魔法路灯','Streetlight',7,15,2,'lamp',0xf3bb4f);
+ add('police','星湾警察局','Police Station',7,800,4,'police',0x235496,{safety:12});
  add('watch','巡逻哨塔','Watchtower',3,120,3,'watch',0x446495,{safety:7});
  add('library','魔法图书馆','Library',3,185,4,'school',0x935080,{study:12});
  add('station','飞行车站','Station',3,190,5,'port',0x4a80bc,{ride:9});
@@ -117,7 +119,7 @@ window.StarbayRules=(()=>{
  }
  function facility(b){
   const d=catalog[b.id];
-  return d.outputs?{...d,[d.service]:d.outputs[b.lv-1],radius:3+b.lv}:d
+  return d.outputs?{...d,[d.service]:d.outputs[b.lv-1],radius:d.id==='police'?[5,7,9,12,15][b.lv-1]:3+b.lv}:d
  }
  const cost=b=>b?.id==='home'?upgrades[b.lv]:catalog[b?.id]?.costs?.[b.lv];
  const stages=['地基施工','主体搭建','装饰安装','已开放'];
@@ -443,7 +445,7 @@ window.StarbayRules=(()=>{
    tickets+=d.tickets||0;counts[b.id]=(counts[b.id]||0)+1;
    if(b.id==='home')homes.push(i);else facilities.push([i,d]);
    energy+=d.energy||0;water+=d.water||0;business+=d.income||0;
-   powerNeed+=d.group===1?2:d.group>=4||d.group===0&&d.id!=='home'?0:d.outputs?1:b.lv;
+   powerNeed+=d.id==='police'?1:d.group===1?2:d.group>=4||d.group===0&&d.id!=='home'?0:d.outputs?1:b.lv;
    waterNeed+=d.group>=4||d.group===0&&d.id!=='home'?0:d.outputs?1:b.lv
   });
   const ratio=Math.min(1,energy/Math.max(1,powerNeed),water/Math.max(1,waterNeed)),details={};

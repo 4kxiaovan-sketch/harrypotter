@@ -36,12 +36,16 @@ console.log('PASS road network, services, jobs, offline cap, tax, upgrades, task
 const max=clone(fresh);max.peak=1100;max.money=99999;
 const lab=city(max);
 const sites=Object.keys(R.catalog).filter(id=>!['hall','road','tram'].includes(id)&&!R.catalog[id].footprint);
-for(let col=1;col<=17;col++){
+for(let col=1;col<=18;col++){
  assert.equal(lab.build(R.at(col+6,11),'road'),'');
  if(col===9)assert.equal(lab.build(R.at(15,12),'road'),'');
 }
-for(let i=0;i<sites.length;i++)assert.equal(lab.build(R.at(i%16+7+(i>=24?1:0),i<16?10:12),sites[i]),'');
-assert.equal(lab.build(R.at(24,11),'tram'),'');
+const available=[];
+for(const row of [10,12])for(let col=7;col<=24;col++){
+ if(!lab.s.lots[R.at(col,row)])available.push(R.at(col,row))
+}
+sites.forEach((id,i)=>assert.equal(lab.build(available[i],id),''));
+assert.equal(lab.build(R.at(25,11),'tram'),'');
 for(let i=0;i<R.goods.length;i++){
  for(const k of Object.keys(R.goods[i].needs))lab.s.inventory[k]+=R.goods[i].needs[k];
  assert.equal(lab.order(i),'');time+=900000;assert.equal(lab.collect(),'')
