@@ -16,7 +16,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright'),assert=requi
    const btn=k=>p.locator('[data-bay="'+k+'"]:visible').first(),act=k=>btn(k).click();
    const shot=async name=>{await p.waitForTimeout(350);await p.screenshot({path:'work/voyage-'+name+'.png'})};
    await p.goto(new URL(process.argv[2]||'index.html',pathToFileURL(process.cwd()+'/')).href);
-   await p.click('#sailCity');await btn('harbor').waitFor();await shot('home'+peak);await act('harbor');
+   async function openDock(){
+    await p.click('#sailCity');await btn('tasks').waitFor();
+    await act('tasks');await act('atlas');await act('shore');
+    await shot('home'+peak);
+    const {width,height}=p.viewportSize();
+    await p.mouse.click(width/2-4.6*Math.min(width,height)/13,height/2)
+   }
+   await openDock();
    await shot('menu'+peak);assert.match(await p.locator('.baySheet h2').innerText(),touch?/Lv\.9$/:/Lv\.10$/);assert.equal(await btn('rowBoat:1').isDisabled(),touch);
    if(touch){
     await btn('rowBoat:1').evaluate(b=>{b.disabled=false;b.click()});
@@ -37,7 +44,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright'),assert=requi
      await p.keyboard.up('ArrowUp');await shot('port'+i);await act('harbor')
     }
     await act('rowBoat:0');await p.keyboard.press('Escape');
-    await btn('harbor').waitFor();await p.reload();await p.click('#sailCity');await act('harbor');
+    await btn('tasks').waitFor();await p.reload();await openDock();
     assert.equal(await p.locator('.bayCard b').filter({hasText:'已盖章'}).count(),3)
    }
    assert.deepEqual(errors,[]);console.log('PASS voyage',peak);await p.close()

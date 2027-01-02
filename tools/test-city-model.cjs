@@ -36,16 +36,16 @@ console.log('PASS road network, services, jobs, offline cap, tax, upgrades, task
 const max=clone(fresh);max.peak=1100;max.money=99999;
 const lab=city(max);
 const sites=Object.keys(R.catalog).filter(id=>!['hall','road','tram'].includes(id)&&!R.catalog[id].footprint);
-for(let col=1;col<=18;col++){
+for(let col=1;col<=19;col++){
  assert.equal(lab.build(R.at(col+6,11),'road'),'');
  if(col===9)assert.equal(lab.build(R.at(15,12),'road'),'');
 }
 const available=[];
-for(const row of [10,12])for(let col=7;col<=24;col++){
+for(const row of [10,12])for(let col=7;col<=25;col++){
  if(!lab.s.lots[R.at(col,row)])available.push(R.at(col,row))
 }
 sites.forEach((id,i)=>assert.equal(lab.build(available[i],id),''));
-assert.equal(lab.build(R.at(25,11),'tram'),'');
+assert.equal(lab.build(R.at(26,11),'tram'),'');
 for(let i=0;i<R.goods.length;i++){
  for(const k of Object.keys(R.goods[i].needs))lab.s.inventory[k]+=R.goods[i].needs[k];
  assert.equal(lab.order(i),'');time+=900000;assert.equal(lab.collect(),'')
@@ -120,3 +120,25 @@ restored.namePlace(cross-1,'east','');
 assert.equal(places.east[cross-2],undefined);
 assert.equal(places.east[cross+1],'海风路');
 console.log('PASS district and street names, intersections, removal and save round trip');
+
+const bay=city(),initialMoney=bay.s.money,oldTown=clone(bay);
+const island=R.addIslet(bay),pier=island+R.at(5,5);
+assert.notEqual(island,null);
+assert.equal(bay.s.money,initialMoney);
+assert.equal(bay.m.net.has(pier),true);
+oldTown.lots.forEach((b,i)=>{if(b)assert.deepEqual(bay.s.lots[i],b)});
+const plot=R.near(pier).find(i=>!bay.s.lots[i]);
+assert.equal(bay.build(plot,'home'),'');
+assert.equal(bay.m.pop,40);
+assert.equal(bay.namePlace(pier,'area','白帆岛'),'');
+assert.equal(bay.remove(pier),'');
+const rebuilt=city(clone(bay));
+assert.equal(R.addIslet(rebuilt),island);
+assert.equal(rebuilt.s.places.area[island],'白帆岛');
+assert.equal(rebuilt.s.lots[pier],null);
+assert.equal(rebuilt.s.lots[plot].id,'home');
+const full=city();
+for(let i=0;i<R.size;i++)full.s.places.area[R.zoneAt(i)]='保留区';
+const beforeIslet=clone(full);
+assert.equal(R.addIslet(full),null);assert.deepEqual(clone(full),beforeIslet);
+console.log('PASS connected islet, construction, old city protection and reload');

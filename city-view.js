@@ -1105,6 +1105,29 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   const level=buildingPreview?.level||model.s.lots[source]?.lv||1;
   if(d.outputs&&level>1&&!(d.id==='baker'&&imported.baker))improve(d,level);
   const id=d.id;
+  if(id==='fuel'||id==='charge'){
+   const fuel=id==='fuel',color=fuel?0xdf4c30:0x168983,dark=0x26445a;
+   box(0xd9c8a9,0,.052,0,.94,.07,.88);
+   box(cream,0,.256,-.255,.77,.36,.28);
+   box(dark,0,.276,-.109,.655,.216,.018);
+   for(const k of [-1,1]){
+    box(color,k*.328,.32,.225,.054,.52,.055);
+    box(cream,k*.165,.21,.214,.147,.26,.116);
+    box(color,k*.165,.332,.214,.155,.072,.13);
+    box(dark,k*.165,.248,.276,.11,.065,.018);
+    box('#92fff0',k*.165,.252,.286,.069,.019,.008);
+    box(dark,k*.254,.217,.214,.022,.155,.02);
+    box(dark,k*.235,.14,.214,.055,.021,.02);
+    box(cream,k*.161,.323,-.1,.024,.204,.018)
+   }
+   box(color,0,.561,.012,.961,.105,.83);
+   box(cream,0,.608,.012,.966,.034,.84);
+   box('#ffffcd',0,.51,.374,.774,.018,.042);
+   ball(color,0,.648,.331,.142,.14,.049);
+   if(fuel)piece('gem',cream,0,.658,.393,.055,.081,.016);
+   else for(const k of [-1,1])box(0xffe866,k*.014,.653+k*.033,.388,.033,.084,.022,-.51);
+   return .79
+  }
   if(id==='lamp'){
    post(slate,0,.08,0,.14,.12);post(gold,0,.17,0,.086,.08);
    post(0x215059,0,.49,0,.039,.66);
@@ -1478,6 +1501,58 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  }
  // Reserve a clear rectangle including the hull sweep and dock approaches.
  // Re-evaluate on terrain and road edits. Never write a route into the save.
+ // The skiff uses the same terrain and camera as the building editor.
+ const boat={a:0,b:0,yaw:0,home:-1,marks:[],step:-1};
+ function dockBoat(){
+  const {s}=model;
+  boat.home=-1;
+  if(s.islet==null)return;
+  const open=i=>StarbayRules.zoneAt(i)===s.islet&&s.terrain[i]==='water'&&!s.lots[i];
+  const cell=Array.from({length:144},(_,k)=>s.islet+k%12+N*Math.floor(k/12))
+   .filter(i=>open(i)&&near(i).some(open)).sort((a,b)=>dist(a,s.islet+at(1,8))-dist(b,s.islet+at(1,8)))[0];
+  if(cell==null)return;
+  boat.home=cell;boat.a=x(cell);boat.b=z(cell);boat.yaw=0;
+  // Only place buoys in water the skiff can still reach after landscaping.
+  const reachable=new Set([cell]);
+  for(const i of reachable)for(const j of near(i))if(open(j))reachable.add(j);
+  boat.marks=[];
+  for(const target of [at(1,5),at(1,1),at(10,1),at(10,9)]){
+   const goal=s.islet+target;
+   const choices=[...reachable].filter(i=>i!==cell&&!boat.marks.includes(i));
+   if(choices.length)boat.marks.push(choices.sort((a,b)=>dist(a,goal)-dist(b,goal))[0])
+  }
+  origin(0,0);
+  animatePart('Skiff',0xffffff,t=>[boat.a,-.115+.013*Math.sin(2*t),boat.b,.91,.91,.91,.02*Math.sin(t),boat.yaw+pi/2]);
+  animatePart('ball',0xffb12d,t=>[boat.a,.156+.013*Math.sin(2*t),boat.b,.079,.084,.079]);
+  animatePart('gem',gold,t=>{
+   const i=boat.marks[boat.step];
+   return i==null?[0,-5,0,0,0,0]:[x(i),.22+.04*Math.sin(3*t),z(i),.22,.38,.22,0,t]
+  })
+ }
+ function frameBoat(gl,dt,width,height,reduced,dx,dz){
+  const {s}=model;
+  const open=(a,b)=>{
+   if(a<0||a>N-1||b<0||b>N-1)return false;
+   const i=at(Math.round(a),Math.round(b));
+   return s.terrain[i]==='water'&&!s.lots[i]
+  };
+  const f=Math.min(.08,dt)*2.35/Math.max(1,Math.hypot(dx,dz));
+  if(dx||dz)boat.yaw=Math.atan2(dx,-dz);
+  if(open(boat.a+dx*f,boat.b))boat.a+=dx*f;
+  if(open(boat.a,boat.b-dz*f))boat.b-=dz*f;
+  goal=null;yaw=0;zoom=.85;cx=boat.a;cz=boat.b;resize(width,height);
+  this.frame(gl,dt,width,height,reduced);
+  const target=boat.marks[boat.step];
+  if(target==null)return '环湾完成 · 自由划船';
+  const da=x(target)-boat.a,db=z(target)-boat.b;
+  if(Math.hypot(da,db)<.61)boat.step++;
+  return '浮标 '+(boat.step>=boat.marks.length?boat.marks.length:boat.step+1)+'/'+boat.marks.length+'　'+'→↘↓↙←↖↑↗'[(Math.round(Math.atan2(db,da)*4/pi)+8)%8]
+ }
+ function showIslet(){
+  const i=model.s.islet;
+  goal=null;yaw=0;cx=x(i)+5.5;cz=z(i)+5.5;
+  zoom=Math.min(w/13,h/13)/(Math.min(w/6.88,h/6.18));resize(w,h)
+ }
  function daySail(mooring){
   lighting.wake.set(-100,-100,0,0);
   const {terrain,lots}=model.s;
@@ -1615,12 +1690,12 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
     }
    }
   });
-  const mooring=Object.keys(s.terrain).map(Number).find(i=>s.terrain[i]==='water'&&!s.lots[i]&&near(i).some(n=>s.terrain[n]==='water'&&s.lots[n]?.id==='road')&&near(i).every(n=>s.terrain[n]==='water'));
+  const mooring=Object.keys(s.terrain).map(Number).find(i=>StarbayRules.zoneAt(i)!==s.islet&&s.terrain[i]==='water'&&!s.lots[i]&&near(i).some(n=>s.terrain[n]==='water'&&s.lots[n]?.id==='road')&&near(i).every(n=>s.terrain[n]==='water'));
   if(mooring!=null){
    origin(x(mooring),z(mooring));
    animatePart('Skiff',0xffffff,t=>[0,-.12+Math.sin(t*1.7)*.022,.06*Math.cos(t),.94,.94,.94,.052*Math.sin(t),-.43])
   }
-  daySail(mooring);seafront();
+  dockBoat();daySail(mooring);seafront();
   townAnimation=false;blockers.clear();flush('town');buildEffects();mark(selected,editing,layer,preview)
  }
  let selected=-1,editing=false,layer='',preview=null;
@@ -2035,16 +2110,16 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   roadCursor.position.set(x(i),.085,z(i));
   cursorPaint.color.setHex(model.roadDraft([i]).error?0xf7c675:0x9defdf)
  }
- let stroke=null,lastRoadTap=null;
+ let stroke=null,lastBuildTap=null;
  function tapCell(e,ground){
   const i=hit(e.clientX,e.clientY,ground);
-  const road=i>=0&&roadInput?.enabled()&&!e.altKey;
-  const twice=road&&lastRoadTap?.i===i&&lastRoadTap.type===e.pointerType&&e.timeStamp-lastRoadTap.time<=400;
-  lastRoadTap=road&&!twice?{i,type:e.pointerType,time:e.timeStamp}:null;
+  const canBuild=i>=0&&(roadInput?.enabled()||roadInput?.quickHome?.())&&!e.altKey;
+  const twice=canBuild&&lastBuildTap?.i===i&&lastBuildTap.type===e.pointerType&&e.timeStamp-lastBuildTap.time<=400;
+  lastBuildTap=canBuild&&!twice?{i,type:e.pointerType,time:e.timeStamp}:null;
   pick(i,twice)
  }
  function cancelRoadStroke(notify=false,keepTap=false){
-  if(!keepTap)lastRoadTap=null;
+  if(!keepTap)lastBuildTap=null;
   if(!stroke)return;
   const id=stroke.pointer;
   stroke=null;touches.delete(id);clear('roadDraft');
@@ -2075,7 +2150,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   if(e.button!==0||!w||flyover)return;
   field.setPointerCapture(e.pointerId);clearTimeout(timer);
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY});
-  drag=touches.size>1;if(drag)lastRoadTap=null;
+  drag=touches.size>1;if(drag)lastBuildTap=null;
   if(e.pointerType==='mouse'&&!e.altKey&&touches.size===1&&roadInput?.enabled()){
    const i=hit(e.clientX,e.clientY,true);
    if(i>=0){roadCursor.visible=false;stroke={pointer:e.pointerId,last:i,path:new Set([i]),begun:false}}
@@ -2085,7 +2160,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  on('pointermove',e=>{
   const p=touches.get(e.pointerId);if(!p){showRoadCursor(e);return}
   if(!drag&&Math.hypot(e.clientX-p.ox,e.clientY-p.oy)<6)return;
-  drag=true;lastRoadTap=null;clearTimeout(timer);
+  drag=true;lastBuildTap=null;clearTimeout(timer);
   if(stroke?.pointer===e.pointerId){
    if(!roadInput.enabled()){cancelRoadStroke();return}
    stroke.begun=true;extendRoadStroke(e);return
@@ -2117,7 +2192,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    return
   }
   if(!touches.delete(e.pointerId))return;
-  if(e.type!=='pointerup')lastRoadTap=null;
+  if(e.type!=='pointerup')lastBuildTap=null;
   clearTimeout(timer);if(!photograph&&!room.active&&watch<0&&!ride&&!walker&&!drag&&e.type==='pointerup')tapCell(e,editing)
  }
  for(const k of ['pointerup','pointercancel','lostpointercapture'])on(k,release);
@@ -2126,7 +2201,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  on('contextmenu',e=>e.preventDefault());
  on('wheel',e=>{e.preventDefault();if(!room.active&&!flyover)ease(Math.exp(-e.deltaY*.0015))});
  coast();rebuild();resize(innerWidth,innerHeight);
- return {room,lighting,harborGeometry(key){if(!shapes[key])streetShape(key);return shapes[key]},showExhibit,closeExhibit,actors:people.actors,turnOutfit:people.turn,tryOn:people.tryOn,cancelRoadStroke,follow,rebuild,mark,focus,adjust,ease,cinema,overview,project,roof,thumbnails,
+ return {boat,frameBoat,showIslet,room,lighting,harborGeometry(key){if(!shapes[key])streetShape(key);return shapes[key]},showExhibit,closeExhibit,actors:people.actors,turnOutfit:people.turn,tryOn:people.tryOn,cancelRoadStroke,follow,rebuild,mark,focus,adjust,ease,cinema,overview,project,roof,thumbnails,
   photograph(value){photograph=value;resize(w,h)},
   lead:people.lead,lookUp(){pitch=.47},enterWalk,walk,demoRide,ruinRoom,get walker(){return walker},
   leaveWalk(){walker=null;lookYaw=pitch=0;clearTimeout(timer);touches.clear()},

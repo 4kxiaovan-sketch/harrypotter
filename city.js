@@ -17,6 +17,7 @@
   else if(demoCity)raw=R.referenceCity();
   else if(dev)try{raw=JSON.parse(localStorage.getItem(testKey))??raw}catch{}
   const model=R.create(raw,Date.now,{maxLevel:dev}),s=model.s;
+  if(!quay&&!demoCity&&!arcadePreview)R.addIslet(model);
   const guard=model.guard=createBaySafety(model,raw?.security),security=guard.state;
   let draftBeat=null;
   model.arcadePreview=arcadePreview;
@@ -30,6 +31,7 @@
   let terrainTool='',train=null,deck=null;
   let watching=-1,tool='',src=-1,focus=-1,rot=0,overlay='',page='',category=0,message='',timer,closed=false;
   const view=createStarbayView(model,$('.bayField'),select,i=>{if(!draftBeat&&!play.active&&i>=0&&s.lots[i]&&i!==R.hall)relocate(i)},courierLook,{
+   quickHome:()=>tool==='home'&&src<0&&!page,
    enabled:()=>tool==='road'&&src<0&&!page&&!train,
    preview(path){
     const draft=model.roadDraft(path);
@@ -61,7 +63,7 @@
    d.energy?'供魔力 +'+d.energy:'',d.water?'供水 +'+d.water:'',
    d.income?'商业 +'+d.income+'/分':'',d.green?'绿化 +'+d.green+' · 3 格':'',
    d.noise?'噪声 −'+d.noise+' · 2 格':'',d.care?'医疗 +'+d.care:'',d.study?'教育 +'+d.study:'',
-   d.id==='lamp'?'照亮 3 格内街道':d.id==='police'?'增加车巡 · 用电 1':'',
+   d.id==='charge'?'用电 1':'',d.id==='lamp'?'照亮 3 格内街道':d.id==='police'?'增加车巡 · 用电 1':'',
    d.ride?'通勤 +'+d.ride:'',d.safety?'治安 +'+d.safety:'',
    d.footprint?d.footprint.join(' × ')+(d.population?' 格 · 门票 +'+d.tickets+'/分':' 格 · 可游玩'):'',
    ...G.filter(g=>g.site===d.id).map(g=>'生产'+g.name)
@@ -217,9 +219,13 @@
    const progress=next?'人口达 '+next+' 升级 · 还差 '+(next-m.pop)+' 人':'已达最高等级';
    const subtitle=quay?'海湾街区 · 临时参观':arcadePreview?'星湾岛 · 试玩存档':demoCity?'潮汐港 · 示范城':dev?'测试存档 · '+progress:progress;
    head.innerHTML='<div class="bayTop">'+(quay?button('returnQuay','‹ 返回','bayBack'):demoCity?button('leaveShowcase','‹ <span>退出参观</span>','bayBack',false,'退出参观'):button('exit','‹ <span>航线图</span>','bayBack',false,'返回海岛航线'))+
-    button('finance',stamp('市政金',cash())+stamp('人口',m.pop)+stamp('满意度',m.happy+'%')+stamp('魔力',m.powerNeed+'/'+m.energy)+stamp('用水',m.waterNeed+'/'+m.water),'bayValues'+(m.ratio<1?' low':''))+'</div>'+
+    '<div class="bayValues'+(m.ratio<1?' low':'')+'">'+
+    button('finance',stamp('市政金',cash()),'bayCash')+
+    '<div class="bayResidents">'+button('finance','人口 <b>'+m.pop+'</b>')+
+    button('safety','治安 <b>'+guard.score+'</b>'+(security.call?'<i>!</i>':''),'bayShield',false,'城市安全中心')+'</div>'+
+    button('finance',stamp('满意度',m.happy+'%')+stamp('魔力',m.powerNeed+'/'+m.energy)+stamp('用水',m.waterNeed+'/'+m.water),'bayUtilities')+'</div></div>'+
     '<div class="baySub">'+button(arcadePreview?'previewHub':demoCity?'cityTour':'tasks','<i><em>市长</em>Lv.'+m.level+'</i><span><small>'+subtitle+'</small><b>'+(arcadePreview?'小游戏中心 ›':demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
-    button('harbor','游船','bayOrb bayBoat',false,'游船码头')+button('people','街坊','bayOrb bayPeople'+(arrived.some(a=>!s.friends[a.id].read)?' mail':''),false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div>'+'<div class="bayClockLine">'+button('calendar',yearbook.label(),'bayTime',false,'打开星湾历')+button('safety',shield+'<span>'+guard.score+'</span>'+(security.call?'<i>!</i>':''),'bayShield',false,'城市安全中心')+'</div>';
+    button('people','街坊','bayOrb bayPeople'+(arrived.some(a=>!s.friends[a.id].read)?' mail':''),false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div>'+button('calendar',yearbook.label(),'bayTime',false,'打开星湾历');
    rail.innerHTML=[['zin','＋','放大'],['zout','−','缩小'],['turn','↻','旋转视角'],['center','⌖','回到市中心'],['layers',icon('map'),'切换图层'],['overview','▣','全岛总览'],['cinema','▶','城市漫游，轻点画面退出']].map(([a,b,c])=>button(a,b,'bayOrb',false,c)).join('');
    hint()
   }
@@ -366,12 +372,13 @@
    const art=view.thumbnails();
    const cats=groups.map((g,i)=>button('tab:'+i,g,i===category?'sel':'')).join('');
    const canBuild=d=>model.unlocked(d)&&s.money>=d.price&&(!d.population||!model.requirements(d));
-   const buildings=Object.values(C).filter(d=>(d.group===category||category===7&&d.id==='watch')&&d.id!=='hall'&&(!availableOnly||canBuild(d)));
+   const buildings=Object.values(C).filter(d=>(d.group===category||category===7&&d.group===3)&&d.id!=='hall'&&(!availableOnly||canBuild(d)));
    const site=G[source]?.site;
    if(site)buildings.sort((a,b)=>Number(b.id===site)-Number(a.id===site));
    const toolbar='<div class="bayTools"><div class="bayTabs">'+cats+'</div><div class="bayBook"><b>'+icon('coin')+cash()+'</b>'+
     button('available',availableOnly?'✓ 可建造':'可建造',availableOnly?'sel':'')+button('museum','3D 图鉴 ›')+'</div></div>';
    modal('catalog',site?G[source].name+' · 建设手册':'建设手册',(category===6?note('最高人口 '+s.peak+' · 点奇观查看模型和工程预算'):'')+
+    (category===7?row(button('safety','治安 '+guard.score+' 分 · 安全中心','main'),button('safetyMap','治安地图')):'')+
     '<div class="bayGrid">'+buildings.map(d=>{
      const unique=d.population,owned=unique&&model.existing(d.id)>=0,ok=canBuild(d);
      const label=owned?'已选址 · 查看':!model.unlocked(d)?unlockText(d):s.money<d.price?'差 '+(d.price-s.money)+' 市政金':!ok?'查看所需材料':(unique?'工程':'建造')+' · '+d.price;
@@ -387,7 +394,7 @@
    const d=C[tool];view.mark(focus,true,'',{id:tool,src,rot});
    const err=focus<0?'':model.validate(focus,tool,src,rot);
    const byRoad=focus>=0&&(tool==='road'?near(focus):R.doors(focus,tool,rot)).some(i=>model.m.net.has(i));
-   const guidance=focus<0?(tool==='road'&&src<0?(matchMedia('(pointer:coarse)').matches?'轻点预览 · 双击同一格铺路 · 拖动平移':'单击预览 · 双击铺路 · 拖动连铺 · Alt 拖动平移'):'点空地预览，入口朝向决定从哪条路进场'):err||(byRoad?'已连通市政厅':'此处未通路，建好后需补路');
+   const guidance=focus<0?(tool==='road'&&src<0?(matchMedia('(pointer:coarse)').matches?'轻点预览 · 双击同一格铺路 · 拖动平移':'单击预览 · 双击铺路 · 拖动连铺 · Alt 拖动平移'):tool==='home'&&src<0?'点空地预览 · 双击同一格快速建房，可连续建造':'点空地预览，入口朝向决定从哪条路进场'):err||(byRoad?'已连通市政厅':'此处未通路，建好后需补路');
    foot.innerHTML='<section class="bayPlan"><b>'+(src>=0?'搬迁 · ':'')+d.name+'　'+(src>=0?(d.population?'异地搬迁 '+Math.ceil(d.price*.05)+' 市政金':'免费'):'市政金 '+d.price)+'</b>'+(tool==='road'&&src<0?'<p class="bayNote bayRoadInfo" aria-live="polite">'+guidance+'</p>':note(guidance))+
     row(button('cancel','取消'),button('suggest','推荐位置'),d.footprint?button('planTurn','旋转入口'):'',button('place',src>=0?'确认搬迁':tool==='road'?'确认铺路':'确认建造','main',focus<0||!!err))+'</section>'
   }
@@ -426,15 +433,17 @@
    if(terrainTool){life.paintGround(i,terrainTool);return}
    if(i===R.ruinGate){actions.ruin();return}
    if(i<0){if(tool)toast('请在海岸线内选址');else reset();return}
-   if(tool){const pave=twice&&tool==='road'&&src<0&&focus===i;focus=i;if(pave)place();else preview();return}
+   if(tool){const quick=twice&&['road','home'].includes(tool)&&src<0&&focus===i;focus=i;if(quick)place(true);else preview();return}
+   if(zone(i)===s.islet&&s.terrain[i]==='water'&&!s.lots[i])return harbor();
    if(!s.lots[i]){reset();category=0;types();return}
    inspect(i)
   }
-  function place(){
+  function place(quick=false){
    if(focus<0)return;
    const id=tool,old=src,index=focus;
    if(!apply(()=>model.build(index,id,old,rot),true))return;
    reset();if(id==='road'&&old<0){buildMode('road');msg('道路已铺好 · 双击下一格继续铺路')}
+   else if(quick===true&&id==='home'&&old<0&&s.money>=C.home.price){buildMode('home');msg('住宅已建好 · 双击下一格继续建造')}
    else if(C[id].population){inspect(index);view.focus(index)}
    else msg(C[id].name+(old<0?'落成':'搬迁完成')+(model.m.active.has(index)?'':' · 待接通道路'))
   }
@@ -442,7 +451,6 @@
   const address=i=>[...new Set([names.area[zone(i)],names.east[i],names.south[i]].filter(Boolean))].join(' · ');
   const zoneCode=i=>'ABCD'[x(zone(i))/side]+(z(zone(i))/side+1);
   const incidentPin=$('.bayIncident');
-  const shield='<svg width="17" height="19" viewBox="0 0 20 22" aria-hidden="true"><path fill="#ffda82" d="M10 1 19 4V10Q18 17 10 21 2 17 1 10V4Z"/><path stroke="#215957" stroke-width="2" fill="none" d="m5 10 3 3 7-7"/></svg>';
   const streetLabel=i=>[address(i)||zoneCode(i)+' 区',(x(i)+1)+' 列 '+(z(i)+1)+' 行'].join(' · ');
   const districtLabel=i=>names.area[i]||zoneCode(i)+' 区';
   const statusText=()=>!security.call?'街面平稳':!guard.reachable(security.call.i)?'道路中断':!guard.assigned?'待派遣':guard.assigned.service?'现场处理中':'正在赶往现场';
@@ -464,7 +472,7 @@
    }).join('');
    modal('safety','城市安全中心',
     '<div class="bayGuardSummary"><strong>'+guard.score+'<small> 分</small></strong><div><b>'+assessment()+'</b><br>步巡 '+units.filter(u=>!u.car).length+'　车巡 '+units.filter(u=>u.car).length+'　办结 '+total+'</div></div>'+
-    event+row(button('safetyMap','治安地图','main'),button('guardBuild','公共安全设施'))+
+    event+row(button('safetyMap','治安地图','main'),button('guardBuild','公共设施'))+
     card(routeName,route.length?route.map(streetLabel).join(' → '):'巡逻队沿连通的街道执勤。接警后优先赶往现场，办结奖励 20 市政金。',
      row(button('guardAuto','自动派遣 '+(auto?'开':'关'),auto?'main':''),button('planBeat','自定路线'),route.length||area>=0?button('freeBeat','恢复自动巡逻'):''))+
     note('每格道路基础 60 分，连通 +10、照明 +10、设防 +18、巡逻 +12。夜间无灯 −14，事件周边 −20，断路 −30。全城按道路平均。')+
@@ -514,6 +522,7 @@
    }
    modal('atlas','市长 · 地名地图',note('点选地区取名，每区 12 × 12 格。金色标记是市政厅。')+
     '<div class="bayAtlas"><canvas width="384" height="384"></canvas>'+tiles+'</div>'+
+    (s.islet!=null?row(button('shore','定位'+districtLabel(s.islet),'main')):'')+
     note('回到城市，点石板路或桥即可为整段直路取名。'));
    const ctx=$('.bayAtlas canvas').getContext('2d');
    for(let i=0;i<R.size;i++){
@@ -567,6 +576,9 @@
       i+=Math.floor((end-i)/step/2)*step
      }
      const el=document.createElement('span');
+     if(area&&+key===s.islet){
+      el.dataset.bay='shore';el.title='定位附属岛'
+     }
      el.textContent=map[key];el.className=axis;el.hidden=true;
      signLayer.append(el);signs.push({el,i,area,axis})
     }
@@ -581,6 +593,10 @@
    const shown=visibleSigns,w=root.clientWidth,h=root.clientHeight;
    for(const {el,i,area,axis} of signs){
     const [u,v,depth]=view.project(i,area?1.45:.22+R.streetRise(s,x(i),z(i)));
+    if(el.dataset.bay==='shore'){
+     const [right]=view.project(i+1,1.45);
+     el.style.pointerEvents=Math.abs(right-u)<20?'auto':'none'
+    }
     const y=v+(axis==='south'?14:axis==='east'?-14:0),pad=el.textContent.length*7+12;
     el.hidden=depth>1||depth< -1||u<pad||u>w-pad||y<112||y>h-104||shown.some(([a,b,r])=>Math.abs(a-u)<pad+r&&Math.abs(b-y)<28);
     if(!el.hidden){
@@ -597,7 +613,7 @@
    const active=m.active.has(i);
    const details=h?'入住 '+h.people+'/'+capacity[b.lv]+' 人 · 满意度 '+h.happy+'% · 绿化 +'+h.green+' · 噪声 −'+h.noise:desc(d);
    const options=[];
-   if(b.id==='port'||i===R.hall)options.push(button('harbor','游船码头','main'));
+   if(b.id==='port'||i===R.hall||zone(i)===s.islet&&b.id==='road')options.push(button('harbor','游船码头','main'));
    if(d.population){
     options.push(button('museum:'+d.id,'3D 图鉴'));
     if(b.id==='eiffel'&&!b.end)options.push(button('deck:'+i,'登塔观景','main',!active))
@@ -655,7 +671,8 @@
    if(voyage)moor();
    const {ports,routes,required,canTravel}=StarbayVoyage,level=model.m.level;
    modal('harbor','游船码头 · 市长 Lv.'+level,
-    card('星湾岛 · 免费划船','用摇杆或方向键划向金色浮标，绕湾一圈后可继续自由划船。',row(button('rowBoat:0','上船划船','main')))+
+    (s.islet!=null?card(districtLabel(s.islet)+' · 星湾岛附属岛','沿桥铺路，点空地建造。岛上建筑和主岛共用人口、资源与市政金。',row(button('shore','定位岛屿'),button('rowBoat:0','上船划船','main',view.boat.home<0))):
+    card('星湾岛 · 免费划船','用摇杆或方向键划向金色浮标，绕湾一圈后可继续自由划船。',row(button('rowBoat:0','上船划船','main'))))+
     note(level<required?'市长 Lv.'+required+' 可出国 · 历史最高人口达到 '+levels[required-1]+' 人解锁':'选好国家后，划过出海浮标，再驶入目的港收集纪念章。')+
     routes.slice(1).map((route,k)=>{
      const id=k+1,open=canTravel(level,id);
@@ -668,11 +685,22 @@
   }
   function rowBoat(arg){
    const id=Number(arg);
+   if(!id&&s.islet!=null&&view.boat.home<0)return toast('请先在附属岛恢复至少两格相邻水面');
    if(voyage||!StarbayVoyage.canTravel(model.m.level,id))return;
    reset();
    root.insertAdjacentHTML('beforeend','<div class="bayVoyage"><header><div><b></b><span></span></div>'+button('moor','返回城市')+'</header><footer>摇杆 / WASD / 方向键'+button('harbor','换航线')+'</footer></div>');
    const place=$('.bayVoyage b'),task=$('.bayVoyage span');
-   voyage=StarbayVoyage.launch(model,id,view.harborGeometry,(name,text)=>{
+   if(!id&&s.islet!=null){
+    place.textContent=districtLabel(s.islet);
+    task.textContent='沿水道自由划船';
+    $('.bayVoyage [data-bay=moor]').textContent='靠岸建造';
+    const boat=view.boat;
+    boat.a=x(boat.home);boat.b=z(boat.home);boat.step=0;
+    voyage={frame(...args){
+     const label=view.frameBoat(...args);
+     if(task.textContent!==label)task.textContent=label
+    },dispose(){boat.step=-1;view.showIslet()}}
+   }else voyage=StarbayVoyage.launch(model,id,view.harborGeometry,(name,text)=>{
     place.textContent=name;task.textContent=text
    },port=>{
     if(!s.portStamps.includes(port)){s.portStamps.push(port);save()}
@@ -713,7 +741,7 @@
      '<div class="baySupply'+(total<need?' short':'')+'"><div>'+title+' '+need+' / '+total+' · '+(total<need?'缺口 ':'余量 ')+Math.abs(total-need)+'<progress max="'+Math.max(total,need,1)+'" value="'+need+'"></progress></div>'+button('build:'+id,'建'+C[id].name)+'</div>').join('')+
     (m.ratio<1?note('供应不足会影响入住和生产速度。'):'')+(disconnected>=0?row(button('locate:'+disconnected,'查看断路处')):'')+'</article>'
     + card('画质 · '+['流畅','标准','高清'][view.lighting.quality],'标准开启实时阴影，高清增加环境遮蔽与灯光泛光。设置保存在此设备。',row(...['流畅','标准','高清'].map((q,i)=>button('quality:'+i,q,i===view.lighting.quality?'main':''))))
-    + card('Starbay Island 2.0 · 海滨漫游','漫游时轻点画面或按 Esc 返回。示范街区的改动不写入你的城市。',row(button('cinema','城市漫游','main'),quay?button('returnQuay','返回我的城市'):!demoCity&&!dev&&!arcadePreview?button('visitQuay','参观海湾街区'):''))
+    + card('星湾岛 · 海滨漫游','漫游时轻点画面或按 Esc 返回。',row(button('cinema','城市漫游','main'),s.islet!=null?button('shore','定位'+districtLabel(s.islet)):''))
     + card('季节与取景','季节随星湾历变化。以下预览持续到次日或离岛，按 P 取景。',
      row(...['春樱','盛夏','金秋','冬霜'].map((name,i)=>button('season:'+i,name,i===s.season?'main':'')))+
      row(button('photo','拍摄明信片','main')))
@@ -1059,7 +1087,7 @@
    snapshot:()=>{if(lens)capture=true},
    season:i=>{if(['0','1','2','3'].includes(i)){s.season=+i;view.rebuild();save();finance()}},
    cityTour,tourFocus:()=>visitStop(false),tourWalk:()=>visitStop(true),
-   visitQuay:()=>mount({quay:true,testMode:false}),
+   shore:()=>{reset();view.showIslet();msg('点空地建造 · 点水面上船')},
    returnQuay:()=>mount({testMode:false}),
    openShowcase:()=>{if(dev&&!demoCity)mount({testMode:true,showcase:true})},
    leaveShowcase:()=>{if(demoCity)mount({testMode:true,showTools:true})},
@@ -1122,7 +1150,7 @@
    if(model.tick()){
     save();hud();if(page==='finance'){const b=sheet.querySelector('[data-bay=tax]');if(b)b.textContent='领取税款 · '+s.tax}if(!tool&&focus<0)dock()
    }
-   const badge=$('.bayShield span');
+   const badge=$('.bayShield b');
    if(badge&&badge.textContent!==String(guard.score))badge.textContent=guard.score;
    if(page==='safety'){
     if($('.bayDispatch'))$('.bayDispatch').textContent=statusText();

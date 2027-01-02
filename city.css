@@ -762,8 +762,8 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
  #bay .bayResident :is(.bayVisit,.bayLetter){min-height:34px;padding:5px 9px}
  .bayInside .bayRoomControls{padding:8px;gap:3px}
 }
-#bay .baySub .bayBoat{position:static;flex:none;margin-left:auto;font-size:14px;background:#175c69;color:#fff5cb}
-#bay .baySub .bayPeople{margin-left:0}
+
+
 #bay.bayRowing > :not(.bayStick,.bayVoyage){display:none!important}
 #bay.bayRowing .bayStick{display:block;bottom:calc(var(--bb) + 12px);background:#123c538c;box-shadow:inset 0 0 0 7px #ffffff21}
 .bayVoyage{position:absolute;inset:0;color:#fff8e1;touch-action:none;pointer-events:auto}
@@ -788,11 +788,24 @@ body[data-mode=city] #toast{bottom:auto;top:26%;font-size:14px}
 .bayAtlas .capital small{background:#ffcc66;color:#51321b}
 
 /* Street safety */
-.bayClockLine{display:flex;gap:6px;position:absolute;top:100%;left:0;margin-top:6px;align-items:center}
-#bay .bayClockLine .bayTime{position:static;margin:0}
-#bay .bayShield{display:flex;align-items:center;gap:5px;min-height:32px;padding:4px 10px;border:1px solid #fff2beae;color:#fff8e1;background:#175653;border-radius:13px;box-shadow:0 2px 5px #183f4f38;font-size:14px;font-weight:bold}
-.bayShield i{border-radius:50%;padding:0 5px;background:#cd502e;font-style:normal}
-.bayPlaying .bayShield,.bayInside .bayIncident{visibility:hidden}
+#bay .bayValues{padding:1px 4px}
+.bayValues button{padding:0;color:#805831;background:transparent}
+.bayResidents{display:grid;border-inline:1px dashed #d8ba88;padding:0 7px;flex-shrink:0}
+.bayResidents button{font-size:12px;min-height:23px;position:relative}
+.bayResidents b{font-size:14px}
+.bayUtilities{display:flex;align-items:center}
+.bayUtilities span:first-child b{color:var(--bMint)}
+.bayShield i{position:absolute;top:-2px;right:-7px;font:700 10px/13px sans-serif;border-radius:50%;background:#c14628;color:white;width:13px}
+@media(max-width:760px),(max-height:550px){
+ .bayValues .bayCash{flex:1;min-width:0}
+ .bayCash span{min-width:0;border:0}
+ .bayUtilities{min-width:0;flex:3.35}
+ .bayUtilities span{min-width:0;flex:1;padding:0 1px}
+ .bayResidents{padding:0 4px}
+ .bayResidents button{font-size:10px;min-height:21px}
+ .bayResidents b{font-size:12px}
+}
+.bayInside .bayIncident{visibility:hidden}
 #bay .bayIncident{position:absolute;top:0;left:0;background:#c74925;color:white;font:bold 20px sans-serif;border:3px solid #ffedaf;width:35px;height:35px;border-radius:50% 50% 50% 7px;box-shadow:0 3px 8px #44251066;z-index:1}
 .bayGuardSummary{display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#16454d,#257667);color:#fff6dc;border-radius:17px;padding:16px 8px;gap:16px;font-size:13px;line-height:1.7}
 .bayGuardSummary strong{color:#ffe399;font-size:35px;line-height:1.1;font-variant-numeric:tabular-nums}

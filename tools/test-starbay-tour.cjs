@@ -23,15 +23,26 @@ const dir='work/starbay-2/tour';fs.mkdirSync(dir,{recursive:true});
    await page.click('#sailCity');await page.locator('#bay .bayTop').waitFor();
    const original=await state();
    await act('cinema');await page.locator('#bay.bayCinema').waitFor();await capture('home');await page.keyboard.press('Escape');
-   await act('finance');await act('visitQuay');await page.locator('#bay.bayCinema').waitFor();
+   await act('finance');await act('shore');await capture('islet');await act('cinema');await page.locator('#bay.bayCinema').waitFor();
    await capture('harbor');await capture('panorama');
    await page.locator('.bayField').click();await page.locator('#bay:not(.bayCinema)').waitFor();
    await act('night');await act('cinema');await capture('night');await page.locator('.bayField').click();
-   await act('returnQuay');await page.locator('[data-bay=exit]').waitFor();
+   await act('center');await page.locator('[data-bay=exit]').waitFor();
    const after=await state();
    for(const k of ['lots','jobs','inventory','money','peak','rides','arcade'])assert.deepEqual(after[k],original[k],k);
-   await act('exit');await page.locator('#sailCity').waitFor();
-   assert.deepEqual(errors,[]);console.log('PASS',mobile?'touch':'desktop','cinema, isolated quay preview, return and exit');
+   await act('finance');await act('shore');
+   await act('catalog');await act('build:home');
+   const {width,height}=page.viewportSize(),px=Math.min(width,height)/13;
+   const a=width/2+.5*px,b=height/2+.5*px*Math.sin(.819);
+   if(mobile){await page.touchscreen.tap(a,b);await page.touchscreen.tap(a,b)}
+   else await page.mouse.dblclick(a,b);
+   const built=await state();
+   assert.equal(built.money,original.money-40);
+   assert.equal(built.lots[original.islet+6*48+6].id,'home');
+   await act('cancel');await act('exit');await page.locator('#sailCity').waitFor();
+   await page.click('#sailCity');await page.locator('#bay .bayTop').waitFor();
+   assert.deepEqual((await state()).lots,built.lots);
+   assert.deepEqual(errors,[]);console.log('PASS',mobile?'touch':'desktop','cinema, connected islet, double build and island persistence');
    await page.close()
   }
  }finally{await browser.close()}
