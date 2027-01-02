@@ -33,19 +33,19 @@ assert.equal(d.build(lot(191),'power'),'');assert.equal(d.m.pop,60);
 const broken=clone(d);broken.lots[23]={id:'__proto__'};broken.lots[43]={id:'<tag>'};broken.jobs=[{g:0,i:-1,end:time}];broken.inventory=['x'];broken.money=-17;
 const e=city(broken);assert.equal(e.s.lots[23],null);assert.equal(e.s.lots[43],null);assert.equal(e.s.jobs.length,0);assert.equal(e.s.money,520);
 console.log('PASS road network, services, jobs, offline cap, tax, upgrades, tasks, invalid imports');
-const max=clone(fresh);max.peak=1100;max.money=99999;
+const max=clone(fresh);max.peak=4000;max.money=99999;
 const lab=city(max);
 const sites=Object.keys(R.catalog).filter(id=>!['hall','road','tram'].includes(id)&&!R.catalog[id].footprint);
-for(let col=1;col<=19;col++){
+for(let col=1;col<=23;col++){
  assert.equal(lab.build(R.at(col+6,11),'road'),'');
  if(col===9)assert.equal(lab.build(R.at(15,12),'road'),'');
 }
 const available=[];
-for(const row of [10,12])for(let col=7;col<=25;col++){
+for(const row of [10,12])for(let col=7;col<=29;col++){
  if(!lab.s.lots[R.at(col,row)])available.push(R.at(col,row))
 }
 sites.forEach((id,i)=>assert.equal(lab.build(available[i],id),''));
-assert.equal(lab.build(R.at(26,11),'tram'),'');
+assert.equal(lab.build(R.at(30,11),'tram'),'');
 for(let i=0;i<R.goods.length;i++){
  for(const k of Object.keys(R.goods[i].needs))lab.s.inventory[k]+=R.goods[i].needs[k];
  assert.equal(lab.order(i),'');time+=900000;assert.equal(lab.collect(),'')

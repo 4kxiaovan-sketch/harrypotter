@@ -23,7 +23,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  });
  function lightShow(reduced,indoors){
   const s=model.s,e=StarbayRules.calendar.feast(s.day);
-  fireworks.visible=!indoors&&!reduced&&s.night&&!!e&&[1,67,118,120].includes(e.day)&&s.minute>=Math.max(19,e.hour)*60;
+  fireworks.visible=!indoors&&!reduced&&s.night&&(s.civic.lights||!!e&&[1,67,118,120].includes(e.day)&&s.minute>=Math.max(19,e.hour)*60);
   if(!fireworks.visible)return;
   const tone=new T.Color();
   for(let j=0;j<bursts;j++){
@@ -559,7 +559,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
    }
   }
   if(i%3===0){
-   const party=townAnimation&&on&&StarbayRules.calendar.party(model.s);
+   const party=townAnimation&&on&&(StarbayRules.calendar.party(model.s)||(model.s.civic.lights&&{color:[0x197e96,0xd06e39,0x74579d,0xc3414d][(model.s.civic.shows-1)%4],trim:0xffda71}));
    if(!party&&townAnimation&&on&&trophyStars>=60){
     post(gold,.405,.608,.406,.014,.29);
     for(let j=0;j<3;j++)box([mint,cream,gold][j],.493,.727-j*.049,.406,.175,.05,.015)
@@ -1103,6 +1103,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  function landmark(d,i,source=i){
   if(d.population)return monument(d,source);
   const level=buildingPreview?.level||model.s.lots[source]?.lv||1;
+  if(d.civic)return StarbayCivicArt(d.id,level,{box,ball,post,piece,night:appearance().night,gold,cream,slate});
   if(d.outputs&&level>1&&!(d.id==='baker'&&imported.baker))improve(d,level);
   const id=d.id;
   if(id==='fuel'||id==='charge'){
@@ -1641,6 +1642,12 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
      return [Math.cos(a)*r,crown+.077*Math.cos(a),Math.sin(a)*r,.05,.09,.05]
     })
    }
+   if(d.civic&&s.civic.projects[StarbayRules.civicIds.indexOf(b.id)]){
+    post(gold,-.37,.45,.38,.013,.86);
+    box(0x246669,-.265,.769,.38,.192,.143,.017);
+    piece('gem','#ffe7a2',-.26,.769,.394,.042,.055,.018);
+    ball(gold,-.37,.9,.38,.031)
+   }
    if(b.id==='hall'&&trophyStars>=15){
     post(gold,.28,h+.06,0,.015,.34);
     ball('#fff6af',.28,h+.29,0,.082);
@@ -1845,7 +1852,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  function thumbnails(){
   if(window.starbayArt)return window.starbayArt;
   const gl=renderer;if(!gl)return {};
-  const screen=new T.Scene(),unit=160,width=7*unit,half=7,span=2.42;
+  const screen=new T.Scene(),unit=160,half=Math.ceil(Math.sqrt(Object.keys(catalog).length)),width=half*unit,span=2.42;
   const light=sky.clone();light.color.setHex(0xfff8e4);light.intensity=2.02;
   const lamp=sun.clone();lamp.castShadow=false;lamp.position.set(-9,19,8);lamp.intensity=2.14;lamp.color.setHex(0xffeed1);
   screen.add(light,lamp);
@@ -1856,7 +1863,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   const all=Object.values(catalog);
   for(const [i,d] of all.entries()){
    const v=right.clone().multiplyScalar((i%half-(half-1)/2)*span).addScaledVector(up,((half-1)/2-Math.floor(i/half))*span);
-   v.y-=d.id==='road'?.045:['tower','hall','castle','school'].includes(d.style)?.66:.433;
+   v.y-=d.civic?.73:d.id==='road'?.045:['tower','hall','castle','school'].includes(d.style)?.66:.433;
    origin(v.x,v.z,0,v.y);
    if(d.id==='road'){if(imported.Trim_rose)piece('Trim_rose',0xffffff,0,.103,0,1,1,.16,0,0,-pi/2);box(0xdebd82,0,0,0,1.18,.12,.81);box(0xa68d78,0,.062,0,1.18,.036,.559);for(let j=-1;j<=1;j++)box(cream,j*.4,.09,0,.21,.01,.046)}
    else if(d.footprint){
@@ -1888,6 +1895,7 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   });
   return window.starbayArt=art
  }
+ const civicPeople=createCivicPeople(scene,model);
  const people=createStarbayPeople(scene,model,shapes,shadeMat,courierLook);
  let watch=-1,savedView=null,first=false,pause=false,lookYaw=0,pitch=0,ride=null,wide=false;
  function follow(i){
@@ -2201,7 +2209,10 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
  on('contextmenu',e=>e.preventDefault());
  on('wheel',e=>{e.preventDefault();if(!room.active&&!flyover)ease(Math.exp(-e.deltaY*.0015))});
  coast();rebuild();resize(innerWidth,innerHeight);
- return {boat,frameBoat,showIslet,room,lighting,harborGeometry(key){if(!shapes[key])streetShape(key);return shapes[key]},showExhibit,closeExhibit,actors:people.actors,turnOutfit:people.turn,tryOn:people.tryOn,cancelRoadStroke,follow,rebuild,mark,focus,adjust,ease,cinema,overview,project,roof,thumbnails,
+ return {hostScreen(id){
+  const p=civicPeople.position(id);
+  return p?screen(p.x,p.y+.53,p.z):null
+ },boat,frameBoat,showIslet,room,lighting,harborGeometry(key){if(!shapes[key])streetShape(key);return shapes[key]},showExhibit,closeExhibit,actors:people.actors,turnOutfit:people.turn,tryOn:people.tryOn,cancelRoadStroke,follow,rebuild,mark,focus,adjust,ease,cinema,overview,project,roof,thumbnails,
   photograph(value){photograph=value;resize(w,h)},
   lead:people.lead,lookUp(){pitch=.47},enterWalk,walk,demoRide,ruinRoom,get walker(){return walker},
   leaveWalk(){walker=null;lookYaw=pitch=0;clearTimeout(timer);touches.clear()},
@@ -2314,10 +2325,11 @@ window.createStarbayView=function(model,field,pick,hold,courierLook,roadInput){
   if(street)eye.getWorldDirection(eyeDirection);
   rain.update(dt,weather,street?eye.position.x+eyeDirection.x*2.2:cx,street?eye.position.z+eyeDirection.z*2.2:cz,
    rainGround,reduced,width<720,indoors);
+  civicPeople.frame(dt,reduced,street?eye.position:null);
   lighting.render(gl,street?eye:camera,dt,reduced,street?eye.position.x:cx,street?eye.position.z:cz,indoors)
  },dispose(){
   closeExhibit();clearTimeout(timer);abort.abort();Object.keys(layers).forEach(clear);
-  patrol.dispose();sparks.dispose();fireworks.material.dispose();
+  civicPeople.dispose();patrol.dispose();sparks.dispose();fireworks.material.dispose();
   sprayMap.dispose();cursorPaint.dispose();rain.dispose();people.dispose();rideRing.geometry.dispose();rideRing.material.dispose();noseMaterials.forEach(m=>m.dispose());
   room.dispose();lighting.dispose();Object.values(lowGeometry).forEach(g=>g.dispose());new Set(Object.values(finishes)).forEach(m=>m.dispose());material.dispose();lit.dispose();shadeMat.dispose();tex.dispose();Object.values(shapes).forEach(g=>g.dispose())
  }}

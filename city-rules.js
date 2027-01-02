@@ -111,6 +111,20 @@ window.StarbayRules=(()=>{
  ];
  for(const [id,name,en,population,price,footprint,needs,seconds,tickets] of wonders)
   add(id,name,en,6,price,levels.findIndex(v=>v>=population)+1,'wonder',0xb78749,{population,footprint,needs,seconds,tickets,green:26});
+ // Every blueprint has two paths. Reaching its population tier or earning
+ // enough renown unlocks the site permanently, without spending renown.
+ const civicPlans=[
+  ['tideLab','潮汐研究所','Tide Lab',6,12,450,0,'water',26,0x187d94],
+  ['skyGarden','云顶花园','Sky Garden',8,35,820,1,'care',17,0x43945e],
+  ['opera','星湾歌剧院','Bay Opera',10,65,1400,2,'study',21,0xb44048],
+  ['airPort','飞艇港','Airship Port',12,100,2100,1,'ride',24,0xba8034],
+  ['aurora','极光天文台','Aurora Dome',14,145,3100,0,'energy',64,0x565da5],
+  ['beaconHall','万家灯火塔','Beacon Hall',15,195,4500,2,'safety',35,0xba5341]
+ ];
+ const civicIds=civicPlans.map(([id])=>id);
+ civicPlans.forEach(([id,name,en,lv,rep,price,host,service,amount,color],i)=>{
+  add(id,name,en,7,price,lv,'civic',color,{civic:true,host,rep,[service]:amount,income:[12,20,36,52,65,100][i]})
+ });
  const supply={power:[14,24,40,65,100],wind:[26,43,70,110,165],sun:[60,95,145,220,320],water:[16,28,46,72,110],spring:[32,52,85,135,200]};
  for(const d of Object.values(catalog)){
   const key=['energy','water','care','study','ride','safety'].find(k=>d[k]);
@@ -423,6 +437,12 @@ window.StarbayRules=(()=>{
    if(unique.has(b.id)||cells.some(j=>j<0||j!==i&&lots[j]||reserved.has(j)))lots[i]=null;
    else{if(catalog[b.id].population)unique.add(b.id);for(const j of cells)reserved.add(j)}
   });
+  const civicSites=new Set();
+  lots.forEach((b,i)=>{
+   if(!catalog[b?.id]?.civic)return;
+   if(civicSites.has(b.id))lots[i]=null;
+   else civicSites.add(b.id)
+  });
   const arr=key=>goods.map((_,i)=>num(r[key]?.[i]));
   const keyed=(value,read)=>Object.fromEntries(Object.entries(value||{}).filter(([i])=>/^(0|[1-9]\d*)$/.test(i)&&valid(+i))
    .map(([i,v])=>[i,read(v,+i)]).filter(([,v])=>v!=null));
@@ -461,6 +481,18 @@ window.StarbayRules=(()=>{
   s.history=Object.fromEntries(Object.keys(milestones).filter(k=>num(r.history?.[k],0,s.day)).map(k=>[k,r.history[k]]));s.history.found=1;
   s.stamps=Object.fromEntries(festivals.filter(e=>num(r.stamps?.[e.day],0,s.day)).map(e=>[e.day,r.stamps[e.day]]));
   s.reports=Array.isArray(r.reports)?r.reports.slice(-30).filter(a=>Array.isArray(a)&&a.length===5&&a.every(v=>num(v)===v)):[];
+  const oldCivic=r.civic||{},counts=key=>Array.from({length:3},(_,i)=>num(oldCivic[key]?.[i],0,1e8));
+  s.civic={
+   rep:num(oldCivic.rep,0,1e10),trust:counts('trust'),jobs:counts('jobs'),
+   shows:num(oldCivic.shows,0,1e8),lights:oldCivic.lights===true&&!!num(oldCivic.shows,0,1e8),
+   baseline:counts('baseline').map((n,i)=>Math.min(n,num(oldCivic.jobs?.[i],0,1e8))),
+   partner:num(oldCivic.partner,-1,2),prizes:num(oldCivic.prizes,0,1e9),
+   projects:civicIds.map((_,i)=>num(oldCivic.projects?.[i],0,2)),
+   album:Array.isArray(oldCivic.album)?[...new Set(oldCivic.album.filter(id=>typeof id==='string'&&Object.hasOwn(catalog,id)))]:[],
+   last:Array.from({length:3},(_,k)=>num(oldCivic.last?.[k],-1,size-1))
+  };
+  if(s.civic.partner>=0&&s.civic.trust[s.civic.partner]<2)s.civic.partner=-1;
+  s.civic.prizes=Math.min(s.civic.prizes,Math.floor(s.civic.rep/30));
   s.anniversary=num(r.anniversary,0,s.day);
   s.crystalPeak=num(r.crystalPeak,0,131072);
   s.arcade={};
@@ -470,6 +502,12 @@ window.StarbayRules=(()=>{
    s.arcade[id]={record:num(a?.record),draw:num(a?.draw,0,s.day),target:num(a?.target,1,30),stars:read(a?.stars,3),scores:read(a?.scores,1e8),daily:num(a?.daily,0,s.day),boost:num(a?.boost,0,s.day)}
   }
   return s
+ }
+ function partnerBonus(s,id){
+  const c=s.civic;
+  if(c.partner!==id)return 0;
+  const hearts=c.trust[id];
+  return hearts>=10?25:hearts>=5?20:15
  }
  function stats(s){
   const {lots}=s,net=new Set([hall]),queue=[hall];
@@ -487,6 +525,8 @@ window.StarbayRules=(()=>{
    powerNeed+=d.id==='police'||d.id==='charge'?1:d.group===1?2:d.group>=4||d.group===0&&d.id!=='home'?0:d.outputs?1:b.lv;
    waterNeed+=d.group>=4||d.group===0&&d.id!=='home'?0:d.outputs?1:b.lv
   });
+  const utilities=1+partnerBonus(s,0)/100;
+  energy=Math.floor(energy*utilities+1e-8);water=Math.floor(water*utilities+1e-8);
   const ratio=Math.min(1,energy/Math.max(1,powerNeed),water/Math.max(1,waterNeed)),details={};
   let pop=0,happiness=0;
   for(const i of homes){
@@ -501,7 +541,7 @@ window.StarbayRules=(()=>{
    pop+=people;happiness+=happy;details[i]={...f,people,happy}
   }
   const happy=homes.length?Math.round(happiness/homes.length):0;
-  const rate=Math.floor((Math.min(pop,business)+pop*.34)*happy/100);
+  const rate=Math.floor((Math.min(pop,business)+pop*.34)*happy/100*(1+partnerBonus(s,2)/100));
   return {net,active,occupied,projects,details,pop,happy,rate:rate+tickets,tickets,ratio,energy,water,powerNeed,waterNeed,has:id=>!!counts[id],level:1+levels.slice(1).filter(t=>Math.max(pop,s.peak)>=t).length}
  }
  function routine(minute){
@@ -547,7 +587,7 @@ window.StarbayRules=(()=>{
   const lack=needs=>Object.keys(needs).filter(i=>s.inventory[i]<needs[i]).map(i=>goods[i].name+' ×'+(needs[i]-s.inventory[i])).join('、');
   const pay=needs=>{for(const k in needs)s.inventory[k]-=needs[k]};
   const busy=i=>s.jobs.some(j=>j.i===i);
-  const unlocked=d=>previewAll||maxLevel||(d.population?s.peak>=d.population||m.has(d.id):d.lv<=m.level);
+  const unlocked=d=>previewAll||maxLevel||(d.population?s.peak>=d.population||m.has(d.id):d.lv<=m.level||!!d.civic&&s.civic.rep>=d.rep);
   const existing=id=>s.lots.findIndex(b=>b?.id===id);
   function requirements(d){
    if(existing(d.id)>=0)return '每座奇观限建一次';
@@ -556,6 +596,7 @@ window.StarbayRules=(()=>{
   }
   function validate(i,id,src=-1,rot=0){
    const d=catalog[id];if(!Object.hasOwn(catalog,id)||id==='hall'||!unlocked(d))return '尚未解锁';
+   if(d.civic&&src<0&&existing(id)>=0)return '每项共建工程只能建造一座';
    if(d.population&&src<0){const error=requirements(d);if(error)return error}
    if(!valid(i)||num(rot,-1,3)<0)return '请在岛上的绿地选址';
    if(src>=0&&src!==i&&d.population&&s.money<Math.ceil(d.price*.05))return '搬迁需要 '+Math.ceil(d.price*.05)+' 市政金';
@@ -585,7 +626,7 @@ window.StarbayRules=(()=>{
    tick();
    if(src>=0){
     if(src!==i&&catalog[id].population)s.money-=Math.ceil(catalog[id].price*.05);
-    if(src!==i)forgetStreet(src);
+    if(src!==i){forgetStreet(src);s.civic.last=s.civic.last.map(j=>j===src?i:j)}
     const b=s.lots[src];s.lots[src]=null;s.lots[i]={...b,rot};
     if(src!==i)for(const list of [s.rooms,s.rides])if(list[src]!=null){list[i]=list[src];delete list[src]}
    }
@@ -629,7 +670,7 @@ window.StarbayRules=(()=>{
   function remove(i){
    const b=s.lots[i];if(!b||i===hall)return '市政厅不可回收';
    if(busy(i))return '请先完成生产并收货';
-   tick();s.money+=refund(i);forgetStreet(i);s.lots[i]=null;delete s.rooms[i];delete s.rides[i];update();return ''
+   tick();s.money+=refund(i);forgetStreet(i);s.civic.last=s.civic.last.map(j=>j===i?-1:j);s.lots[i]=null;delete s.rooms[i];delete s.rides[i];update();return ''
   }
   function refund(i){
    const b=s.lots[i];return Math.floor((catalog[b.id].price+(catalog[b.id].costs||upgrades).slice(1,b.lv).reduce((n,u)=>n+u[0],0))*.8)
@@ -656,7 +697,7 @@ window.StarbayRules=(()=>{
    });
    for(let j=0;j<batch;j++){
     const line=lines.filter(l=>l.n<3).sort((a,b)=>a.end-b.end)[0];if(!line)return '每座工坊可排 3 批，请先收货或增建工坊';
-    line.n++;line.end+=Math.ceil(r.seconds*1000/m.ratio);pending.push({i:line.i,g,end:line.end})
+    line.n++;line.end+=Math.ceil(r.seconds*1000*(100-partnerBonus(s,1))/100/m.ratio);pending.push({i:line.i,g,end:line.end})
    }
    if(!preview){pay(needs);s.jobs.push(...pending)}return ''
   }
@@ -678,6 +719,23 @@ window.StarbayRules=(()=>{
    if(clock()<s.aidAfter)return '请在 '+Math.ceil((s.aidAfter-clock())/1000)+' 秒后再申请';
    s.aidAfter=clock()+60000;s.money=150;return ''
   }
+  function rewardCivic(host,rep,coins,trust=1){
+   const c=s.civic;
+   c.trust[host]+=trust;c.rep+=rep;s.money+=coins;
+   update()
+  }
+  function appoint(host){
+   if(!Number.isInteger(host)||host< -1||host>2||host>=0&&s.civic.trust[host]<2)return '信任达到 2 心后可聘任';
+   tick();s.civic.partner=host;update();return ''
+  }
+  function prize(kind){
+   const c=s.civic;
+   if(c.prizes>=Math.floor(c.rep/30)||!['kit','money','medals'].includes(kind))return '每 30 声望可以选一份谢礼';
+   if(kind==='kit'){s.inventory[1]+=5;s.inventory[2]+=5;s.inventory[12]+=3}
+   if(kind==='money')s.money+=500;
+   if(kind==='medals')s.medals+=3;
+   c.prizes++;return ''
+  }
   function claim(){
    const task=missions[s.quest];if(!task||!task[2](s,m))return '先完成当前任务';
    s.money+=50+10*s.quest;s.quest++;return ''
@@ -691,7 +749,7 @@ window.StarbayRules=(()=>{
    const options=events.map((ev,i)=>i).filter(i=>i!==s.event&&catalog[goods[events[i][3]].site].lv<=m.level);
    s.event=options[Math.floor(Math.random()*options.length)];return ''
   }
-  return {s,namePlace,get m(){return m},refreshServices:update,tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,orderError:(g,n)=>order(g,n,true),collect,sell,tax,aid,claim,exchange,busy}
+  return {s,rewardCivic,appoint,prize,namePlace,get m(){return m},refreshServices:update,tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,orderError:(g,n)=>order(g,n,true),collect,sell,tax,aid,claim,exchange,busy}
  }
  // A fresh, editable reference town. Coordinates are street positions, not
  // building centres, so every stop can also be used as a walking spawn.
@@ -838,11 +896,17 @@ window.StarbayRules=(()=>{
       a>=36&&a<=38&&b>=34&&b<=36)groundAt(a,b,'plaza')
   }
   east(23,21,29);
+  // New facilities use spare frontage, preserving the showcase homes and routes.
+  for(const id of ['fuel','charge','police','lamp',...civicIds]){
+   const i=lots.findIndex((b,i)=>!b&&!used.has(i)&&i!==ruinGate&&!terrain[i]&&near(i).some(n=>lots[n]?.id==='road')&&
+    (id!=='fuel'||lots.every((h,k)=>h?.id!=='home'||dist(i,k)>2)));
+   if(i>=0&&!lots.some(b=>b?.id===id))put(x(i),z(i),id)
+  }
   // Keep rewards and the puzzle playable. Existing job and tax code handles the sample economy.
   const jobs=goods.map((g,index)=>({i:lots.findIndex(b=>b?.id===g.site),g:index,end:now+(index%4)*12000}));
   return {lots,terrain,rooms,rides,jobs,roads,built,up,money:50000,inventory:goods.map(()=>200),
    made:goods.map(()=>50),friends:Array.from({length:8},(_,j)=>({score:3+j%6})),
    minute:580,day:12,tax:1200,collected:3600,orders:30,quest:missions.length,last:now}
  }
- return {addIslet,zoneSize,zoneAt,streetCells,calendar,cost,facility,stages,phase,bridgeProfile,streetRise,quayDistrict,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,ferrisAxis,coasterFrame,coasterTrain,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ return {civicIds,partnerBonus,addIslet,zoneSize,zoneAt,streetCells,calendar,cost,facility,stages,phase,bridgeProfile,streetRise,quayDistrict,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,ferrisAxis,coasterFrame,coasterTrain,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();

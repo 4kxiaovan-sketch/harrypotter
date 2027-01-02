@@ -35,7 +35,7 @@ window.createBaySafety=function(model,raw){
   scores={};
   for(const i of streets){
    const zone=zoneAt(i),connected=reachable(i);
-   const lit=lights.some(j=>dist(i,j)<=3)&&power;
+   const lit=power&&lights.some(p=>dist(i,p.i)<=p.radius);
    const post=posts.some(p=>dist(i,p.i)<=p.radius);
    const patrol=squads.some(u=>dist(i,u.cell)<=2);
    const alert=state.call&&dist(i,state.call.i)<=2;
@@ -73,7 +73,7 @@ window.createBaySafety=function(model,raw){
     if(!b)return;
     if(b.id==='road')streets.push(i);
     if(!model.m.active.has(i))return;
-    if(b.id==='lamp')lights.push(i);
+    if(b.id==='lamp'||b.id==='beaconHall')lights.push({i,radius:b.id==='lamp'?3:R.facility(b).radius});
     if(b.id==='police'||b.id==='watch')posts.push({i,radius:R.facility(b).radius})
    });
    const starts=near(hall).filter(reachable);

@@ -30,7 +30,7 @@
   let first=false,exploring=false,nearWalker=null,paused=false,nearRide=-1,dialogCycle=0,conversation=null,returnFocus=-1;
   let terrainTool='',train=null,deck=null;
   let watching=-1,tool='',src=-1,focus=-1,rot=0,overlay='',page='',category=0,message='',timer,closed=false;
-  const view=createStarbayView(model,$('.bayField'),select,i=>{if(!draftBeat&&!play.active&&i>=0&&s.lots[i]&&i!==R.hall)relocate(i)},courierLook,{
+  const view=createStarbayView(model,$('.bayField'),select,i=>{if(!draftBeat&&!civic.searching&&!play.active&&i>=0&&s.lots[i]&&i!==R.hall)relocate(i)},courierLook,{
    quickHome:()=>tool==='home'&&src<0&&!page,
    enabled:()=>tool==='road'&&src<0&&!page&&!train,
    preview(path){
@@ -162,8 +162,18 @@
   }
   function updateBubbles(now){
    const group=Math.floor(now/5800),shown=[];
-   const hide=play.active||train||exploring||watching>=0||page||tool||focus>=0||deck||terrainTool||overlay||lens;
+   const hide=civic.searching||play.active||train||exploring||watching>=0||page||tool||focus>=0||deck||terrainTool||overlay||lens;
    const w=root.clientWidth,h=root.clientHeight;
+   for(const [id,el] of hostChips.entries()){
+    const pos=!hide&&view.hostScreen(id);
+    if(!pos){el.hidden=true;continue}
+    const [a,b]=pos;
+    el.hidden=a<42||a>w-78||b<177||b>h-115||shown.some(([u,v])=>Math.abs(u-a)<82&&Math.abs(v-b)<39);
+    if(!el.hidden){
+     el.style.transform='translate('+Math.round(a)+'px,'+Math.round(b)+'px) translate(-50%,-100%)';
+     shown.push([a,b])
+    }
+   }
    for(const [i,el] of notices){
     if(hide){el.hidden=true;continue}
     const [u,v]=view.roof(i);
@@ -199,6 +209,7 @@
    tip.hidden=play.active||!!train||exploring||watching>=0||focus>=0||!tip.textContent
   }
   function hud(){
+   civic.refresh();
    guard.refresh();
    refreshNotices();
    root.dataset.weather=s.weather;root.dataset.night=String(s.night);root.classList.toggle('bayFestival',!!R.calendar.party(s));
@@ -224,13 +235,14 @@
     '<div class="bayResidents">'+button('finance','人口 <b>'+m.pop+'</b>')+
     button('safety','治安 <b>'+guard.score+'</b>'+(security.call?'<i>!</i>':''),'bayShield',false,'城市安全中心')+'</div>'+
     button('finance',stamp('满意度',m.happy+'%')+stamp('魔力',m.powerNeed+'/'+m.energy)+stamp('用水',m.waterNeed+'/'+m.water),'bayUtilities')+'</div></div>'+
-    '<div class="baySub">'+button(arcadePreview?'previewHub':demoCity?'cityTour':'tasks','<i><em>市长</em>Lv.'+m.level+'</i><span><small>'+subtitle+'</small><b>'+(arcadePreview?'小游戏中心 ›':demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:'市政厅 · 20 项已完成')+'</b></span>','bayTask'+(done()?' ready':''))+
-    button('people','街坊','bayOrb bayPeople'+(arrived.some(a=>!s.friends[a.id].read)?' mail':''),false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div>'+button('calendar',yearbook.label(),'bayTime',false,'打开星湾历');
+    '<div class="baySub">'+button(arcadePreview?'previewHub':demoCity?'cityTour':'tasks','<i><em>市长</em>Lv.'+m.level+'</i><span><small>'+subtitle+'</small><b>'+(arcadePreview?'小游戏中心 ›':demoCity?'全岛导览 ›':t?(done()?'领取奖励 · ':'')+t[0]:civic.track())+'</b></span>','bayTask'+(done()?' ready':''))+
+    button('people','街坊','bayOrb bayPeople'+(arrived.some(a=>!s.friends[a.id].read)?' mail':''),false,'查看街坊行踪')+button('night',icon(s.night?'moon':'sun'),'bayOrb',false,'切换昼夜')+'</div><div class="cvBar">'+button('calendar',yearbook.label(),'bayTime',false,'打开星湾历')+
+    (civic.engine.open()?button('civic','共建季'+(civic.rewards()||civic.bound()>=0?' •':''),'cvLaunch'+(civic.rewards()||civic.bound()>=0?' ready':'')):'')+'</div>';
    rail.innerHTML=[['zin','＋','放大'],['zout','−','缩小'],['turn','↻','旋转视角'],['center','⌖','回到市中心'],['layers',icon('map'),'切换图层'],['overview','▣','全岛总览'],['cinema','▶','城市漫游，轻点画面退出']].map(([a,b,c])=>button(a,b,'bayOrb',false,c)).join('');
    hint()
   }
   function dock(){
-   if(draftBeat||deck||watching>=0||exploring||play.active||train||terrainTool)return;
+   if(civic.searching||draftBeat||deck||watching>=0||exploring||play.active||train||terrainTool)return;
    const n=ready();
    foot.innerHTML=(n?button('quickCollect',icon('bag')+'收取 '+n+' 批','bayHarvest'):'')+'<nav>'+[['road','road','铺路'],['catalog','home','建造'],['work','gear','生产'],['stock','bag','仓库'],['orders','mail','委托'],['finance','coin','财政']].map(([a,k,t])=>{
     const svg=k==='road'?'<svg viewBox="0 0 48 48" class="ico"><path fill="#a18f7d" stroke="#654934" stroke-width="2.5" d="M15 5H33L45 43H3Z"/><path d="M24 9V17M24 22V29M24 34V41" stroke="#fff1ba" stroke-width="4"/></svg>':icon(k);
@@ -255,6 +267,7 @@
    if(refresh)renderInspection(focus)
   }
   function reset(){
+   civic.clear();
    draftBeat=null;guard.preview=null;guard.trail=null;
    if(fitting){fitting=false;root.classList.remove('bayFitting');view.tryOn(null)}
    if(deck){deck=null;view.ride(null)}
@@ -356,7 +369,7 @@
    };
    render()
   }
-  const unlockText=d=>d.population?d.population+' 人解锁':'Lv.'+d.lv+' 解锁';
+  const unlockText=d=>d.civic?'Lv.'+d.lv+' 或 '+d.rep+' 声望':d.population?d.population+' 人解锁':'Lv.'+d.lv+' 解锁';
   function wonderPlan(id){
    const d=C[id],i=model.existing(id),missing=model.requirements(d);
    const materials=Object.entries(d.needs).map(([k,n])=>'<span class="'+(qty(k)<n?'short':'')+'">'+G[k].name+' '+qty(k)+' / '+n+'</span>').join('');
@@ -371,22 +384,22 @@
   function types(source=-1){
    const art=view.thumbnails();
    const cats=groups.map((g,i)=>button('tab:'+i,g,i===category?'sel':'')).join('');
-   const canBuild=d=>model.unlocked(d)&&s.money>=d.price&&(!d.population||!model.requirements(d));
+   const canBuild=d=>model.unlocked(d)&&(!d.civic||model.existing(d.id)<0)&&s.money>=d.price&&(!d.population||!model.requirements(d));
    const buildings=Object.values(C).filter(d=>(d.group===category||category===7&&d.group===3)&&d.id!=='hall'&&(!availableOnly||canBuild(d)));
    const site=G[source]?.site;
    if(site)buildings.sort((a,b)=>Number(b.id===site)-Number(a.id===site));
    const toolbar='<div class="bayTools"><div class="bayTabs">'+cats+'</div><div class="bayBook"><b>'+icon('coin')+cash()+'</b>'+
     button('available',availableOnly?'✓ 可建造':'可建造',availableOnly?'sel':'')+button('museum','3D 图鉴 ›')+'</div></div>';
    modal('catalog',site?G[source].name+' · 建设手册':'建设手册',(category===6?note('最高人口 '+s.peak+' · 点奇观查看模型和工程预算'):'')+
-    (category===7?row(button('safety','治安 '+guard.score+' 分 · 安全中心','main'),button('safetyMap','治安地图')):'')+
+    (category===7?row(button('civic:1','共建工程','main'),button('safety','治安 '+guard.score+' 分 · 安全中心','main'),button('safetyMap','治安地图')):'')+
     '<div class="bayGrid">'+buildings.map(d=>{
-     const unique=d.population,owned=unique&&model.existing(d.id)>=0,ok=canBuild(d);
+     const unique=d.population||d.civic,owned=unique&&model.existing(d.id)>=0,ok=canBuild(d);
      const label=owned?'已选址 · 查看':!model.unlocked(d)?unlockText(d):s.money<d.price?'差 '+(d.price-s.money)+' 市政金':!ok?'查看所需材料':(unique?'工程':'建造')+' · '+d.price;
-     return button((unique?'wonder:':'build:')+d.id,(art[d.id]?'<img src="'+art[d.id]+'" alt="">':'')+'<b>'+d.name+'</b><span>'+desc(d)+'</span><strong>'+label+'</strong>','bayLot'+(unique?' bayWonder':'')+(ok?' available':'')+(d.id===site?' target':''),!unique&&!ok)
+     return button(d.civic?'cvPlan:'+R.civicIds.indexOf(d.id):(unique?'wonder:':'build:')+d.id,(art[d.id]?'<img src="'+art[d.id]+'" alt="">':'')+'<b>'+d.name+'</b><span>'+desc(d)+'</span><strong>'+label+'</strong>','bayLot'+(unique?' bayWonder':'')+(ok?' available':'')+(d.id===site?' target':''),!unique&&!ok)
     }).join('')+'</div>'+(!buildings.length?row(button('available','本类暂无可建项目 · 查看全部')):''),false,toolbar)
   }
   function buildMode(id,from=-1){
-   if(!model.unlocked(C[id]))return toast('达到 Lv.'+C[id].lv+' 后开放');
+   if(!model.unlocked(C[id]))return toast(unlockText(C[id]));
    reset();tool=id;src=from;rot=src<0?0:s.lots[src].rot;
    preview()
   }
@@ -406,6 +419,7 @@
      const ns=tool==='road'?near(i):R.doors(i,tool,turn);
      if(!ns.some(j=>model.m.net.has(j)&&(tool==='road'||j!==R.hall)))continue;
      let score=R.dist(i,R.hall);
+     if(C[tool].civic&&civic.engine.fits(R.civicIds.indexOf(tool),i))score-=150;
      for(const j of Object.keys(model.m.details)){
       if(C[tool].noise&&R.dist(i,+j)<=2)score+=10;
       if(C[tool].green&&R.dist(i,+j)<=3)score-=model.m.details[j].happy<90?8:1
@@ -424,6 +438,7 @@
   }
   function select(i,twice=false){
    if(lens||page||train)return;
+   if(civic.choose(i))return;
    if(draftBeat){
     if(draftBeat.length>=8)return toast('最多选 8 站');
     if(!guard.reachable(i)||draftBeat.length&&!guard.path(draftBeat.at(-1),i).length)return toast('请选择连通的道路');
@@ -444,6 +459,7 @@
    if(!apply(()=>model.build(index,id,old,rot),true))return;
    reset();if(id==='road'&&old<0){buildMode('road');msg('道路已铺好 · 双击下一格继续铺路')}
    else if(quick===true&&id==='home'&&old<0&&s.money>=C.home.price){buildMode('home');msg('住宅已建好 · 双击下一格继续建造')}
+   else if(C[id].civic){view.focus(index);civic.plan(R.civicIds.indexOf(id))}
    else if(C[id].population){inspect(index);view.focus(index)}
    else msg(C[id].name+(old<0?'落成':'搬迁完成')+(model.m.active.has(index)?'':' · 待接通道路'))
   }
@@ -452,6 +468,15 @@
   const zoneCode=i=>'ABCD'[x(zone(i))/side]+(z(zone(i))/side+1);
   const incidentPin=$('.bayIncident');
   const streetLabel=i=>[address(i)||zoneCode(i)+' 区',(x(i)+1)+' 列 '+(z(i)+1)+' 行'].join(' · ');
+  const civic=createCivicPanel({model,view,root,foot,button,row,note,modal,actions,apply,reset,toast,buildMode,suggest,inspect,desc,shortages,textCost,streetLabel,
+   markSite(i){view.focus(i);view.mark(i,false)}
+  });
+  const hostChips=StarbayCivic.people.map((p,id)=>{
+   const el=document.createElement('button');
+   el.className='cvChip cvTone'+id;el.dataset.bay='cvFriend:'+id;el.hidden=true;
+   el.innerHTML=civicPortrait(id)+p.name;el.setAttribute('aria-label','和'+p.name+'聊天');
+   bubbles.append(el);return el
+  });
   const districtLabel=i=>names.area[i]||zoneCode(i)+' 区';
   const statusText=()=>!security.call?'街面平稳':!guard.reachable(security.call.i)?'道路中断':!guard.assigned?'待派遣':guard.assigned.service?'现场处理中':'正在赶往现场';
   const assessment=()=>security.call?statusText():guard.score>=80?'安居乐业':guard.score>=65?'街区平稳':'加强防护';
@@ -613,13 +638,14 @@
    const active=m.active.has(i);
    const details=h?'入住 '+h.people+'/'+capacity[b.lv]+' 人 · 满意度 '+h.happy+'% · 绿化 +'+h.green+' · 噪声 −'+h.noise:desc(d);
    const options=[];
+   if(d.civic)options.push(button('cvPlan:'+R.civicIds.indexOf(b.id),s.civic.projects[R.civicIds.indexOf(b.id)]?'纪念章':'共建揭幕','main'),button('cvFriend:'+d.host,'找'+StarbayCivic.people[d.host].name));
    if(b.id==='port'||i===R.hall||zone(i)===s.islet&&b.id==='road')options.push(button('harbor','游船码头','main'));
    if(d.population){
     options.push(button('museum:'+d.id,'3D 图鉴'));
     if(b.id==='eiffel'&&!b.end)options.push(button('deck:'+i,'登塔观景','main',!active))
    }
    if(BayPuzzles.ids.includes(b.id))options.push(button('puzzle:'+b.id,BayPuzzles.games[b.id][0],'main',!active));
-   if(i===R.hall)options.push(button('arcade','小游戏中心','main'));
+   if(i===R.hall)options.push(button('civic','星湾共建季','main'),button('arcade','小游戏中心','main'));
    if(u)options.push(button('upgrade','升级至 '+(b.lv+1)+' 级','main'));
    if(d.reward)options.push(button('ride:'+i,'游玩','main',!active),button('parkOffice','乐园经营'));
    if(life.roomKind(i))options.push(button('interior:'+i,d.reward?'进入候场厅':'进入室内','main'));
@@ -819,8 +845,8 @@
   }
   function tasks(){
    const t=activeTask(),m=model.m,next=levels[m.level];
-   const lead=t?card('第 '+(s.quest+1)+' 项 · '+t[0],t[1]+ '<br>奖励 '+(50+s.quest*10)+' 市政金',row(done()?button('claim','领取奖励','main'):button('guide','去完成','main'))):card('星湾市长','20 项任务已完成，继续打造你的城市吧。');
-   modal('tasks',model.mayorName+'市长任命书 · '+s.quest+'/20',row(button('arcade',icon('star')+' 小游戏中心','main paLaunch'),button('atlas','地名地图'))+(s.quest===0?note(model.mayorName+'，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
+   const lead=t?card('第 '+(s.quest+1)+' 项 · '+t[0],t[1]+ '<br>奖励 '+(50+s.quest*10)+' 市政金',row(done()?button('claim','领取奖励','main'):button('guide','去完成','main'))):card('新篇章 · 星湾共建季',civic.track()+'。三位新伙伴正在征集建设方案。');
+   modal('tasks',model.mayorName+'市长任命书 · '+s.quest+'/20',row(button('arcade',icon('star')+' 小游戏中心','main paLaunch'),button('atlas','地名地图'))+row(button('civic',civic.engine.open()?'星湾共建季 · '+civic.track():'共建工程预览 · Lv.4 开启','main'))+(s.quest===0?note(model.mayorName+'，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
     card('市长 Lv.'+m.level+(next?' → Lv.'+(m.level+1):' · 已达最高等级'),
      (next?'人口达到 '+next+' 人即可升级，还差 '+(next-m.pop)+' 人。<br>新建或升级住宅，接通道路并保证水和魔力充足。<br>':'')+
      '当前人口 '+m.pop+' 人 · 历史最高 '+s.peak+' 人<br>市长等级按历史最高人口计算，人口减少不会降级。')+
@@ -884,7 +910,7 @@
     const action=!active?(site>=0?button('locate:'+site,'查看断路处'):button('source:'+k,model.unlocked(d)?'建'+d.name+' ›':unlockText(d)+' ›')):
      !model.m.ratio?button('finance','恢复供水和魔力'):error&&!missing?button('source:'+k,'排满 · 增建工坊 ›'):
      !error?button('produce:'+k,'生产 1 批','main')+button('batch:'+k,'3 批','',!!model.orderError(k,3),g.name+'生产 3 批'):'';
-    return '<article class="bayCard bayRecipe"><div>'+cargo(k)+'<div><b>'+g.name+' ×'+g.yieldCount+'</b><small>'+d.name+(active&&model.m.ratio?' · '+Math.ceil(g.seconds/model.m.ratio)+' 秒':'')+'</small></div><span>库存 '+qty(k)+'</span></div>'+
+    return '<article class="bayCard bayRecipe"><div>'+cargo(k)+'<div><b>'+g.name+' ×'+g.yieldCount+'</b><small>'+d.name+(active&&model.m.ratio?' · '+Math.ceil(g.seconds*(100-R.partnerBonus(s,1))/100/model.m.ratio)+' 秒':'')+'</small></div><span>库存 '+qty(k)+'</span></div>'+
      (Object.keys(g.needs).length?note(textCost(g.needs)):'')+missing+(action?row(action):'')+'</article>'
    }).join('');
    modal('work','生产工坊',(lines?'<div class="bayList bayQueue">'+lines+'</div>':'')+
@@ -935,6 +961,7 @@
     const f=s.friends[a.id];return f.joined&&!f.read&&R.calendar.arrivals[a.id].population
    });
    modal('people','街坊行踪',row(button('explore','自由探索','main'),button('life','星湾生活'),button('calendar','星湾历'))+
+    (civic.engine.open()?row(button('civic','共建伙伴 · 汐禾、阿榛与绯音','main')):'')+
     note('历史人口 '+s.peak+' · '+(next?'达到 '+R.calendar.arrivals[next.id].population+' 人时，'+next.name+'将抵达。':'街坊已全部到齐。'))+
     (fresh?row(button('arrival:'+fresh.id,'欢迎新街坊 · '+fresh.name+'的来信 ›','main')):'')+
     '<div class="bayDirectory">'+list.map(a=>{
@@ -1140,7 +1167,7 @@
    const b=e.target.closest('[data-bay]');if(!b)return;
    const [key,arg]=b.dataset.bay.split(':');if(key!=='guideTap')guideTaps=0;sfx('tap');actions[key]?.(arg)
   });
-  function escape(){if(voyage)moor();else if(cinematic)cinema();else if(lens)photo();else if(deck)actions.descend();else if(train)stopTransit();else if(play.active)endRide();else if(page)dismiss();else if(exploring||watching>=0||terrainTool||tool||focus>=0||overlay)reset();else if(demoCity)actions.leaveShowcase();else if(quay)actions.returnQuay();else close()}
+  function escape(){if(voyage)moor();else if(cinematic)cinema();else if(lens)photo();else if(deck)actions.descend();else if(train)stopTransit();else if(play.active)endRide();else if(page)dismiss();else if(civic.searching||exploring||watching>=0||terrainTool||tool||focus>=0||overlay)reset();else if(demoCity)actions.leaveShowcase();else if(quay)actions.returnQuay();else close()}
   function construction(){
    return model.m.projects.map(i=>i+'-'+R.phase(s.lots[i])).join(',')
   }

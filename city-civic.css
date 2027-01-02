@@ -1,0 +1,75 @@
+/* The harbour stamp book uses the city's existing dialog and touch controls. */
+.cvBar{position:absolute;display:flex;align-items:center;gap:5px;left:0;top:100%;margin-top:6px}
+#bay .cvBar .bayTime{position:static;margin:0}
+#bay .cvLaunch{border-radius:12px;background:#1c615e;color:#fff4cc;font-size:13px;font-weight:bold;border:1px solid #fff2c3;min-height:32px;padding:4px 10px;box-shadow:0 2px 5px #25302a40}
+.cvLaunch:before{content:"✦";color:#ffd16e;margin-right:3px}
+#bay .cvLaunch.ready{background:#a44324}
+.bayPlaying .cvBar,.bayExploring .cvLaunch,.bayInside .cvLaunch,.cvSearching :is(.bayHead,.bayTip,.baySigns,.bayIncident,.bayRail [data-bay=layers],.bayRail [data-bay=overview],.bayRail [data-bay=cinema]){visibility:hidden}
+.cvTone0{--cv:#166b78;--cvPale:#e4f1ef}
+.cvTone1{--cv:#4e6c3c;--cvPale:#edf1da}
+.cvTone2{--cv:#a44438;--cvPale:#fae3d6}
+#bay .cvChip{position:absolute;left:0;top:0;display:flex;align-items:center;pointer-events:auto;padding:2px 8px 2px 2px;border-radius:20px;background:var(--cv);color:white;border:2px solid #fff7da;box-shadow:0 2px 5px #123e4159;font-size:12px;gap:4px;font-weight:bold}
+.cvChip svg{width:24px;height:24px}
+.cvChip:after{content:"";position:absolute;bottom:-7px;left:calc(50% - 5px);border-top:6px solid #fff7da;border-inline:5px solid transparent}
+#bay .cvChip[hidden]{display:none}
+.cvTabs{display:flex;flex:none;gap:4px;padding:9px 12px 0}
+#bay .cvTabs button{font-size:14px;font-weight:750;color:#72543b;background:#efdfbf;flex:1;min-height:39px;border-radius:12px;padding:6px 1px}
+#bay .cvTabs .active{background:#186963;color:white;box-shadow:inset 0 -3px #145650}
+.cvBanner{overflow:hidden;position:relative;isolation:isolate;border-radius:18px;display:flex;align-items:center;justify-content:space-between;color:#fffae2;padding:13px 16px;background:radial-gradient(circle at 83% 110%,#f6c47c 0 16%,transparent 16.5%),linear-gradient(135deg,#133b54,#187675 75%,#65aea0);margin-bottom:10px}
+.cvBanner:before{content:"✦　·　✧";position:absolute;top:0;right:12%;font-size:23px;color:#ffe19d;transform:rotate(-12deg);z-index:-1}
+.cvBanner:after{content:"";position:absolute;inset:40% 0 0 28%;background:#0f4758aa;clip-path:polygon(0 100%,30% 80%,38% 60%,46% 58%,57% 82%,71% 69%,82% 80%,100% 56%,100% 100%);z-index:-1}
+.cvBanner b{display:block;font-size:21px;color:white;margin:2px 0 6px}
+.cvBanner small{color:#ffedb9;font-size:12px}
+.cvMeter{background:#0c3b4f;border-radius:5px;overflow:hidden;height:6px;min-width:120px}
+.cvMeter i{display:block;height:100%;background:linear-gradient(90deg,#ffc563,#ffed9c)}
+#bay .cvBanner button{background:#fff6d8;color:#754517;font-size:13px;padding:10px 11px;box-shadow:0 3px 0 #a76b39;border-radius:13px;font-weight:750}
+#bay .cvBanner button.cvReady{background:#ffdb73}
+#bay .cvFriend,.cvMessage,.cvBox,.cvSite,.cvPrizes,.cvWin{display:flex;align-items:center;border-radius:17px;margin:9px 0;gap:10px;padding:12px;background:#fffcf0;box-shadow:0 2px #dbc49a;border:1px solid #ecdbb6;color:#204d50}
+#bay .cvFriend,.cvMessage{background:linear-gradient(105deg,var(--cvPale),#fffdf5 70%);color:var(--cv);text-align:left;width:100%}
+.cvFriend>div,.cvMessage>div,.cvSite>div{flex:1;min-width:0}
+.cvFriend b,.cvMessage b,.cvBox>b,.cvSite b{display:block;font-size:17px}
+.cvFriend small{font-size:12px;font-weight:500}
+.cvFriend span,.cvMessage p{font-size:13px;display:block;color:#67513b;margin:4px 0 0;line-height:1.5}
+.cvFriend strong{white-space:nowrap;font-size:12px}
+.cvFriend svg,.cvMessage svg,.cvSite svg{width:66px;height:66px;flex:none;filter:drop-shadow(0 2px 1px #6e3c1924)}
+.cvBox,.cvPrizes,.cvWin{display:block}
+.cvBox .bayNote,.cvSite .bayNote{margin:4px 0}
+.cvWin{text-align:center;padding:22px 12px}
+.cvWin>svg{width:120px;height:120px;filter:drop-shadow(0 5px 4px #7b4b232d)}
+.cvWin>b{display:block;color:#a05723;line-height:1.7;margin:10px auto}
+.cvWin h3,.bayOffice[data-page=civic] h3{margin:14px 0 8px;color:#245552;font-size:18px}
+.cvAddress{color:#196c69;font-weight:700}
+.cvBlueprints,.cvSeals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:2px 0 4px}
+#bay .cvPlan,.cvSeals button{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#735638;background:#f6e9ce;border-radius:14px;box-shadow:0 2px #d7bb8e;padding:8px 2px;gap:4px;font-size:14px}
+#bay .cvPlan.ready{background:#fffdf2;color:#175450;border:1px solid #ecdcb8}
+.cvPlan img,.cvPlan svg{display:block;width:min(100%,105px);aspect-ratio:1;object-fit:contain}
+.cvPlan small{font-size:12px}
+.cvSeals button{font-size:13px}
+.cvSeals svg{width:76%;max-width:94px}
+.cvSeals button:not(.earned) svg{filter:grayscale(1);opacity:.48}
+#bay .cvSeals .earned{background:#fffae3;color:#765120}
+@media(max-width:490px){
+ .cvBlueprints{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #bay .cvFriend,.cvMessage,.cvSite{gap:7px;padding:9px 7px}
+ .cvFriend svg,.cvMessage svg{width:52px;height:52px}
+ .cvFriend b{font-size:15px}
+ .cvFriend span,.cvFriend strong,.cvFriend small{font-size:11px}
+ .cvBanner{padding:11px}
+ .cvBanner b{font-size:18px}
+ .cvBanner small{font-size:11px}
+}
+@media(max-width:355px){
+ #bay .cvBar .bayTime{font-size:10px;padding-inline:6px}
+ #bay .cvLaunch{font-size:11px;padding-inline:6px}
+ .cvFriend small{display:none}
+ .cvPlan small{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .cvTabs{padding-top:4px}
+ #bay .cvTabs button{min-height:32px}
+}
+.cvPoster{display:flex;align-items:center;gap:12px;background:radial-gradient(circle at 90% 170%,#37798c,transparent 65%),linear-gradient(120deg,#32254f,#163951);color:#ffdf96;border-radius:17px;padding:12px;font-size:13px}
+.cvPoster>svg{width:82px;height:82px;flex:none}
+.cvPoster b{display:block;color:#fff6de;font-size:22px;margin:4px 0}
+.cvTarget{display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.45;padding:7px 0;border-bottom:1px solid #efdfbd;font-size:14px}
+.cvTarget b{white-space:nowrap;color:#12665e}

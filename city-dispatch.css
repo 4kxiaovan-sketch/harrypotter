@@ -1,0 +1,30 @@
+#bay .bayOffice[data-page=dispatch]{width:min(100%,460px)}
+#bay [data-page=dispatch] .bayBody{padding:11px 13px 14px}
+.sdGame{color:#204c4b;display:grid;gap:7px}
+.sdGoal{display:flex;align-items:center;justify-content:space-between;gap:5px;line-height:1.4}
+.sdGoal b{font-size:16px}
+.sdGoal span{background:#d8eada;color:#17584e;border-radius:15px;font-size:13px;font-weight:800;padding:4px 10px;white-space:nowrap}
+.sdChart{width:min(100%,max(244px,calc(100dvh - 280px)));aspect-ratio:1;position:relative;justify-self:center;box-sizing:border-box;border:4px solid #175d72;border-radius:13px;background:linear-gradient(132deg,#25a8b4,#3badb8 25%,#2485a3 70%,#135e83);box-shadow:0 3px #d5aa69}
+.sdChart svg,.sdCells{position:absolute;inset:0;width:100%;height:100%}
+.sdCells{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr)}
+#bay .sdCells button{padding:0;margin:0;min-width:0;min-height:0;background:transparent;border:0;box-shadow:none;border-radius:12%}
+#bay .sdCells button:focus-visible{outline:3px solid #ffdd67;outline-offset:-4px}
+#bay .sdCells button:active{background:#fff4}
+.sdText{font-size:14px;font-weight:800;line-height:1.4;margin-top:4px}
+.sdGame p{margin:0;color:#765a38;font-size:13px;line-height:1.4}
+.sdGame .bayRow{display:grid;grid-template-columns:repeat(4,1fr);margin:2px 0;gap:6px}
+#bay .sdGame .bayRow button{min-height:41px;padding:6px 2px;font-size:15px;white-space:nowrap}
+@media(max-width:365px){
+ #bay [data-page=dispatch] .bayBody{padding:8px}
+ .sdGoal b{font-size:14px}
+ .sdGoal span{padding:3px 7px;font-size:12px}
+ .sdGame{gap:5px}
+ .sdGame p,.sdText{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:530px) and (min-width:560px){
+ #bay .bayOffice[data-page=dispatch]{width:min(100%,670px)}
+ .sdGame{grid-template-columns:minmax(214px,calc(100dvh - 110px)) minmax(212px,1fr);grid-template-rows:repeat(4,auto);align-content:center;column-gap:14px}
+ .sdChart{grid-column:1;grid-row:1/5}
+ .sdGoal{align-self:end;flex-wrap:wrap}
+ .sdGame .bayRow{align-self:start}
+}

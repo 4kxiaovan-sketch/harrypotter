@@ -16,7 +16,7 @@ const img=p=>'data:image/webp;base64,'+readFileSync(path.join(root,p)).toString(
 let html=read('index.html').replace(/\?v=\d+(?=")/g,'').replaceAll('<script defer src=', '<script src=').replace('src="clips.js"','src="audio-data.js"');
 html=html.replace('<!--ISLAND MODELS-->', '<script src="assets/model-pack.js"></script><script src="assets/warm-pack.js"></script>');
 // The web game loads the city only on demand. The portable version embeds it.
-html=html.replace('<!--STAR BAY-->',()=>'<style>'+read('city.css').replace(/assets\/arcade-(?:banners|pieces)\.webp/g,img)+'</style>'+['city-rules','city-safety','city-people','city-weather','city-light','city-rooms','city-streets','city-harbor','city-wonders','city-view','city-play','city-life','city-calendar','city-puzzles','city-railway','city-arcade-art','city-arcade','city-voyage','city'].map(id=>'<script src="'+id+'.js"></script>').join(''));
+html=html.replace('<!--STAR BAY-->',()=>'<style>'+['city.css','city-civic.css','city-dispatch.css'].map(read).join('\n').replace(/assets\/arcade-(?:banners|pieces)\.webp/g,img)+'</style>'+['city-rules','city-civic-art','city-civic-people','city-civic-icons','city-civic','city-dispatch','city-safety','city-people','city-weather','city-light','city-rooms','city-streets','city-harbor','city-wonders','city-view','city-play','city-life','city-calendar','city-puzzles','city-railway','city-arcade-art','city-arcade','city-voyage','city'].map(id=>'<script src="'+id+'.js"></script>').join(''));
 html=html.replace(/<link rel="stylesheet"(?: media="print" data-island-style)? href="([^"]+)"\s*\/?>/g,(_,file)=>{
  let css=read(file);
  if(file==='style.css'||file==='wardrobe.css')css=css.replace(/url\("(assets\/[^"]+\.webp)"\)/g,(_,name)=>'url("'+img(name)+'")');
