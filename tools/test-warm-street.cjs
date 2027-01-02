@@ -14,7 +14,7 @@ const {pathToFileURL}=require('node:url');
  const input=process.argv[2]||'index.html';
  const url=input.startsWith('https://')?input:pathToFileURL(input).href;
  if(process.env.SLOW_PACK){
-  await p.route('**/model-pack.js*',async r=>{await new Promise(resolve=>setTimeout(resolve,4700));await r.continue()});
+  await p.route('**/warm-pack.js*',async r=>{await new Promise(resolve=>setTimeout(resolve,4700));await r.continue()});
   await p.addInitScript(()=>{
    window.framesWithMarket=0;
    document.addEventListener('DOMContentLoaded',()=>{
@@ -25,7 +25,7 @@ const {pathToFileURL}=require('node:url');
    })
   })
  }
- await p.goto(url,{waitUntil:'domcontentloaded'});await p.click('#sailWarm');await p.waitForSelector('#wlTime:not(:empty)');
+ await p.goto(url,{waitUntil:'domcontentloaded'});await p.click('#mayorForm [type=submit]');await p.click('#sailWarm');await p.waitForSelector('#wlTime:not(:empty)');
  if(process.env.SLOW_PACK){
   assert.equal(await p.evaluate(()=>window.framesWithMarket),0);
   await p.waitForFunction(()=>window.framesWithMarket>0);console.log('PASS delayed exterior upgrade')

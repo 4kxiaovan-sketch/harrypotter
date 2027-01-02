@@ -11,7 +11,7 @@ const assert=require('node:assert/strict');
   if(++requests===1){await slow;return r.abort()}
   return r.continue();
  });
- await p.goto(process.argv[2]||require('url').pathToFileURL('index.html').href);await p.click('#enterMist');
+ await p.goto(process.argv[2]||require('url').pathToFileURL('index.html').href);await p.click('#mayorForm [type=submit]');await p.click('#enterMist');
  const tap=s=>p.locator(s).first().tap();
  await tap('.arrival ~ .secondary');await tap('.jnode.now');await tap('.xbtn:not(.back)');
  await tap('#navmap');await p.locator('.mapSketch').waitFor();

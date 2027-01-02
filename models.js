@@ -3,15 +3,16 @@
 (()=>{
  'use strict';
  const T=THREE;
- async function prepare(){
+ const sources={},clips={};
+ async function prepare(name,url){
   if(!window.DecompressionStream)return null;
-  if(!window.mistbellPack)await new Promise((resolve,reject)=>{
+  if(!window[name])await new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='assets/model-pack.js?v=17';script.onload=resolve;script.onerror=reject;
+   script.src=url;script.onload=resolve;script.onerror=reject;
    document.head.append(script)
   });
-  const {models,payload,delta16}=window.mistbellPack;
-  delete window.mistbellPack;
+  const {models,payload,delta16}=window[name];
+  delete window[name];
   let bytes;
   if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(payload);
   else{
@@ -27,7 +28,7 @@
   const palette=Float32Array.from({length:256},(_,v)=>(v/255)**2);
   const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
   const statics=paint.clone();
-  const sources={},clips={};
+
   for(const [key,{parts,tracks,root}] of Object.entries(models)){
    const objects=parts.map(({id,mesh,p,q,s})=>{
     let o;
@@ -57,11 +58,14 @@
     return new Track(node+(rot?'.quaternion':'.position'),new Float32Array(data,...times),new Float32Array(data,...values))
    }))
   }
+  return true
+ }
+ function library(){
   const canopies=new Map();
   function tree(tone){
    const oak=sources.oak.clone(),crown=oak.getObjectByName('Crown');
    if(!canopies.has(tone)){
-    const mat=statics.clone();mat.color.setHex([0xffffff,0xffac55,0x9ef9ed,0xff9bcd][tone]);
+    const mat=crown.material.clone();mat.color.setHex([0xffffff,0xffac55,0x9ef9ed,0xff9bcd][tone]);
     if(tone===1||tone===3){
      const leaves=crown.geometry.clone(),c=leaves.attributes.color;
      for(let i=0;i<c.count;i++){
@@ -82,11 +86,18 @@
  }
  // Bound the wait for a first visit. The existing procedural assets can
  // always run the entire game without a pack, even when opened from disk.
- const ready=prepare().catch(e=>{console.warn('使用内置岛屿模型',e);return null});
- window.warmModelsReady=ready;
- window.loadIslandModels=async()=>{
+ const ready=prepare('mistbellPack','assets/model-pack.js?v=19').then(ok=>{
+  if(ok)return window.islandModels=library();
+  return null
+ }).catch(e=>{console.warn('使用内置岛屿模型',e);return null});
+ window.loadIslandModels=async(warm=false)=>{
+  if(warm&&!window.warmModelsReady){
+   const buildings=prepare('mistbellWarmPack','assets/warm-pack.js?v=1')
+    .catch(e=>{console.warn('使用内置暖灯岛模型',e);return null});
+   window.warmModelsReady=Promise.all([ready,buildings]).then(([pack])=>pack)
+  }
   let timer;
-  try{window.islandModels=await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,1600)})])}
+  try{await Promise.race([warm?window.warmModelsReady:ready,new Promise(resolve=>{timer=setTimeout(resolve,1600)})])}
   finally{clearTimeout(timer)}
  }
 })();

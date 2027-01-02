@@ -12,7 +12,7 @@ const assert=require('node:assert/strict');
  p.setDefaultTimeout(12000);
  const input=process.argv[2]||'index.html';
  await p.goto(input.startsWith('https://')?input:require('node:url').pathToFileURL(input).href);
- await p.click('#sailWarm');await p.waitForSelector('#wlTime:not(:empty)');
+ await p.click('#mayorForm [type=submit]');await p.click('#sailWarm');await p.waitForSelector('#wlTime:not(:empty)');
  assert.deepEqual(await p.evaluate(()=>WarmLife.names),['绵绵','小谷子','木子','白白']);
  assert.ok(await p.evaluate(()=>['Room','Kitchen','Lounge','Mayor','Bakery','Studio','Joiner','Workbench','Picnic'].every(n=>islandModels.geometry('haven',n)?.index.count>0)));
  await shot('island');await tap('speed');await tap('home');await tap('daily');await tap('life0');assert.equal((await state()).mushrooms,true);

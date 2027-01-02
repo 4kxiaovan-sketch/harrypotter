@@ -18,6 +18,7 @@
   else if(dev)try{raw=JSON.parse(localStorage.getItem(testKey))??raw}catch{}
   const model=R.create(raw,Date.now,{maxLevel:dev}),s=model.s;
   model.arcadePreview=arcadePreview;
+  model.mayorName=S.profile?.name||'绵绵';
   if(demoCity||quay)save=()=>{};
   else if(dev)save=()=>{try{localStorage.setItem(testKey,JSON.stringify(s))}catch{}};
   else S.city=s;
@@ -269,8 +270,9 @@
   }
   function apply(fn,refresh=false){
    const before=model.m.level,error=fn();if(error){toast(error);return false}
+   save();
    if(refresh){view.rebuild();refreshSigns()}
-   save();hud();sfx('good');if(!tool&&focus<0)dock();
+   hud();sfx('good');if(!tool&&focus<0)dock();
    if(model.m.level>before)toast('市长升到 Lv.'+model.m.level+'！解锁新建筑');
    return true
   }
@@ -712,7 +714,7 @@
   function tasks(){
    const t=activeTask(),m=model.m,next=levels[m.level];
    const lead=t?card('第 '+(s.quest+1)+' 项 · '+t[0],t[1]+ '<br>奖励 '+(50+s.quest*10)+' 市政金',row(done()?button('claim','领取奖励','main'):button('guide','去完成','main'))):card('星湾市长','20 项任务已完成，继续打造你的城市吧。');
-   modal('tasks','市长任命书 · '+s.quest+'/20',row(button('arcade',icon('star')+' 小游戏中心','main paLaunch'),button('atlas','地名地图'))+(s.quest===0?note('绵绵，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
+   modal('tasks',model.mayorName+'市长任命书 · '+s.quest+'/20',row(button('arcade',icon('star')+' 小游戏中心','main paLaunch'),button('atlas','地名地图'))+(s.quest===0?note(model.mayorName+'，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
     card('市长 Lv.'+m.level+(next?' → Lv.'+(m.level+1):' · 已达最高等级'),
      (next?'人口达到 '+next+' 人即可升级，还差 '+(next-m.pop)+' 人。<br>新建或升级住宅，接通道路并保证水和魔力充足。<br>':'')+
      '当前人口 '+m.pop+' 人 · 历史最高 '+s.peak+' 人<br>市长等级按历史最高人口计算，人口减少不会降级。')+

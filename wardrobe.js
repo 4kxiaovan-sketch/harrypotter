@@ -50,7 +50,7 @@ window.createWardrobe=function({guard,S,b,panel,sfx,mail,save,sync,goto,toast,ro
  }
  function toggleGoggles(){const look=[...state.look];look[1]=j.wear?0:1;wear(look)}
  const identity=name=>people.findIndex(p=>p[0]===name);
- const modelLook=(name,look=state.look)=>name==='绵绵'?[...look,w.bridge]:[+special(identity(name))];
+ const modelLook=(name,look=state.look)=>name==='绵绵'?[...look,w.bridge,S.profile?.avatar||0]:[+special(identity(name))];
  const dress=(model,name)=>model.userData.dress(modelLook(name));
  // A single in-flight decode per sheet, shared by dialogue portraits and wardrobe cards.
  // The offline build inlines the same files. No service worker or game-state cache.

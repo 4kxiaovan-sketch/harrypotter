@@ -6,6 +6,8 @@
     "build": "node tools/build.mjs",
     "test": "node tools/test-story.cjs",
     "test:warm": "node tools/test-warm-life.cjs && node tools/test-warm.cjs",
+    "test:city-persistence": "node tools/test-city-persistence.cjs",
+    "test:profile": "node tools/test-profile.cjs",
     "test:chart": "node tools/test-island-chart.cjs",
     "test:navigation": "node tools/test-navigation.cjs",
     "test:intro": "node tools/test-intro.cjs",

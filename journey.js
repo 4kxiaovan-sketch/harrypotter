@@ -184,7 +184,7 @@ window.createJourney=function({wardrobe,S,saved,b,panel,save,sfx,icon,face,acade
   if(tier>=3)hint=['绵绵还在车厢里','绵绵：站台边有一封信！','收好信才能交给咕噜','咕噜：我在邮局门前等你','咕噜：箱盖上有两个凹槽','再读一次信封上的地址','第一封委托在星图里'][n];
   if(travelStep&&tier===4)hint='想看示范吗？点这里让绵绵走过去';
   const title=['走下列车','捡起入学信','继续读信','去找咕噜','返回邮局调查','继续推理','点亮星图'][n];
-  cue.innerHTML=(n===3||n===4?face('咕噜'):icon(n<3?'mail':'book'))+'<span><small>'+hint+'</small><strong>'+title+'　›</strong></span>';
+  cue.innerHTML=(n===3||n===4?face('咕噜'):icon(n<3?'mail':'book'))+'<span><small>'+hint.replaceAll('绵绵',S.profile?.name||'绵绵')+'</small><strong>'+title+'　›</strong></span>';
  }
  const destinations=['找入学信','打开入学信','去找咕噜','调查邮局','修复错字','点亮星图'];
  function next(i){return [0,1,2].find(j=>!found(i,j))}

@@ -18,7 +18,7 @@ const url=input.startsWith('https:')?input:require('node:url').pathToFileURL(inp
     return b.left>=0&&b.top>=0&&b.bottom<=innerHeight&&b.right<=innerWidth&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
    })),name)
   };
-  await p.goto(url);await check('new');
+  await p.goto(url);await p.click('#mayorForm [type=submit]');await check('new');
   assert.equal(await p.locator('.chartResume').count(),0);
   await p.tap('#sailCity');await p.locator('#boot').waitFor({state:'hidden'});
   assert.equal((await state()).lastIsland,'city');assert.equal((await state()).journey.intro,0);

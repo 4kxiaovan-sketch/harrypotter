@@ -515,7 +515,7 @@ window.createStarbayPeople=function(scene,model,shapes,shadeMat,courierLook){
   const a=actors[i];if(!a||a.from<0)return false;
   if(a.f>.5)a.from=a.to;
   if(a.partner)a.partner.partner=null;
-  a.partner=null;a.to=a.from;a.f=0;a.rest=3.2;a.face=yaw;a.route=[];a.goal=null;a.status='向绵绵市长打招呼';return true
+  a.partner=null;a.to=a.from;a.f=0;a.rest=3.2;a.face=yaw;a.route=[];a.goal=null;a.status='向'+(model.mayorName||'绵绵')+'市长打招呼';return true
  }
  // Borrow the actual rigs and shared clothing batches for a separate portrait
  // pass. Never change the character's position, route or saved wardrobe.

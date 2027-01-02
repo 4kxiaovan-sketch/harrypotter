@@ -8,21 +8,64 @@ const names=['咕噜','木子','淼大爷','小谷子','白白'],hosts={M6:'淼�
 const SHOP={apple:['苹果','apple',5],shell:['彩纹贝壳','shell',12],daisy:['雏菊','daisy',4],fish:['溪鱼','fish',14],butterfly:['蝴蝶画片','butterfly',8]};
 const prizes={M1:'拆盒配对',M2:'试味小摊',M3:'失物侦探',M4:'空中邮路',M5:'花园棋局',M6:'无声小径',M7:'心愿合照',S3:'追光摄影'};
 function readSave(raw){
- return JSON.parse(raw.replaceAll('阿禾','小谷子').replaceAll('泡泡','白白').replaceAll('栗栗','咕噜').replaceAll('阿焰','木子').replaceAll('星羽','淼大爷').replaceAll('小邮差','绵绵'))
+ // Legacy cast renames must never rewrite a player's chosen name.
+ const original=JSON.parse(raw);
+ if(!/阿禾|泡泡|栗栗|阿焰|星羽|小邮差/.test(raw))return original;
+ const data=JSON.parse(raw.replaceAll('阿禾','小谷子').replaceAll('泡泡','白白').replaceAll('栗栗','咕噜').replaceAll('阿焰','木子').replaceAll('星羽','淼大爷').replaceAll('小邮差','绵绵'))
+ if(original.profile!==undefined)data.profile=original.profile;
+ return data
 }
 // Isolate even the pagehide autosave from the player's regular islands.
 const arcadePreview=new URLSearchParams(location.search).get('arcade')==='1';
 const storageKey=arcadePreview?'mistbell.arcade.preview.v1':'mistbell.save.v1';
 const init=()=>({version:1,position:[-.53,2.68],coins:30,inv:{},used:{},friends:{},quests:{},items:[],done:[],events:{},replay:{},words:{},mail:[],book:[],listened:{},garden:{},room:null,evening:false,sound:true,music:false,lastDay:'',welcomed:false,learned:[],visits:0,decor:[],worn:'teal',notes:{},collectCount:0,chapterActive:'',dayReview:0});
-let saved=false,safeStore=true,S=init();
-try{let raw=localStorage.getItem(storageKey);if(raw){const v=readSave(raw);if(v.version===1){S=Object.assign(S,v);saved=true}}}catch(e){safeStore=false}
+let saved=false,safeStore=true,S=init(),lastStored=null;
+try{lastStored=localStorage.getItem(storageKey);if(lastStored){const v=readSave(lastStored);if(v.version===1){S=Object.assign(S,v);saved=true}}}catch(e){safeStore=false}
+const tour=document.documentElement.hasAttribute('data-starbay-tour')||new URLSearchParams(location.search).get('starbay')==='tour';
+const avatars=['松林','海风','花语','星夜'];
+const validName=name=>typeof name==='string'&&/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ·_-]{0,9}$/u.test(name);
+let creating=!saved&&!arcadePreview&&!tour;
+S.profile={
+ name:validName(S.profile?.name)?S.profile.name:'绵绵',
+ avatar:Number.isInteger(S.profile?.avatar)&&avatars[S.profile.avatar]?S.profile.avatar:0
+};
+// Keep character IDs stable for animation, quests, and old saves.
+const personalize=text=>text.replaceAll('绵绵',S.profile.name);
 let world,ctx,musicTimer,themeStep=0,cleanup=null,mode='',toastID=0,bindID=0,prevFocus;
 const passage=window.islandPassage;
 let arrival=null;
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const storageOK=()=>{try{localStorage.setItem(storageKey,JSON.stringify(S));safeStore=true;return true}catch(e){safeStore=false;return false}};
-let replacingSave=false;
-function save(){if(!replacingSave){S.lastVisit=Date.now();storageOK()}}
+// Every island writes the same save. A suspended tab must never replace a
+// newer city's lots with its pre-crossing snapshot, even during pagehide.
+let replacingSave=false,stale=false;
+function currentSave(){
+ if(replacingSave||stale)return false;
+ let latest;
+ try{latest=localStorage.getItem(storageKey)}catch{return true}
+ if(latest===lastStored)return true;
+ // An idle page can write just a new visit time when it goes into the background.
+ if(latest&&lastStored&&latest.replace(/"lastVisit":\d+/, '')===lastStored.replace(/"lastVisit":\d+/, '')){
+  lastStored=latest;return true
+ }
+ stale=true;
+ const dialog=document.createElement('dialog');
+ dialog.className='saveConflict';
+ dialog.innerHTML='<strong>档案已更新</strong><p>另一个页面更改了存档。本页已暂停保存，请载入最新进度后继续。</p><button class="btn primary">载入最新进度</button>';
+ dialog.oncancel=e=>e.preventDefault();
+ dialog.querySelector('button').onclick=()=>location.reload();
+ document.body.append(dialog);dialog.showModal();
+ return false
+}
+window.addEventListener('storage',e=>{if(e.key===storageKey||e.key===null)currentSave()});
+window.addEventListener('pageshow',e=>{if(e.persisted)currentSave()});
+function save(){
+ if(creating||!currentSave())return;
+ S.lastVisit=Date.now();
+ try{
+  const next=JSON.stringify(S);
+  localStorage.setItem(storageKey,next);lastStored=next;safeStore=true
+ }catch{safeStore=false}
+}
 const dateKey=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
 function mail(from,title,text){S.mail.unshift({from,title,text,date:dateKey(),read:false});S.mail=S.mail.slice(0,80)}
 function newDay(){
@@ -35,7 +78,7 @@ function newDay(){
 }
 const previousVisit=S.lastVisit;
 newDay();
-function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastID);toastID=setTimeout(()=>t.hidden=true,2450)}
+function toast(msg){const t=$('#toast');t.textContent=personalize(String(msg));t.hidden=false;clearTimeout(toastID);toastID=setTimeout(()=>t.hidden=true,2450)}
 function makeCtx(){if(!ctx)try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch{}if(ctx?.state==='suspended')ctx.resume().catch(()=>{});return ctx}
 function sound(freq,time=.09,volume=.05,delay=0,type='sine'){
  if(!ctx||ctx.state!=='running')return;
@@ -72,11 +115,12 @@ function dispose(){if(cleanup){const f=cleanup;cleanup=null;f()}stopEnglish();wo
 function open(html,kind){
  wilds.dismiss();
  $('#toast').hidden=true;dispose();if(ov.hidden)prevFocus=document.activeElement;
- mode=kind;ov.className=kind;ov.innerHTML=html;ov.hidden=false;UI.inert=true;document.body.dataset.mode=kind;
+ mode=kind;ov.className=kind;ov.innerHTML=kind==='chart'||kind==='profile'?html:personalize(html);ov.hidden=false;UI.inert=true;document.body.dataset.mode=kind;
  wire();ov.scrollTop=0;const d=ov.querySelector('[role=dialog]');d?.focus({preventScroll:true});
 }
 function close(){
  if(mode==='chart')return;
+ if(mode==='profile'){if(!creating)$('#cancelMayor').click();return}
  if(mode==='warm'||(mode==='city'&&city))return chart();
  closePanel()
 }
@@ -111,7 +155,7 @@ const cont=(label,fn)=>b(label+icon('arrow'),fn,'btn primary');
 function toggleSound(){S.sound=!S.sound;sync();sfx();save();toast(S.sound?'岛上音效已打开':'已关音效，仍可点英文听读')}
 function toggleTime(){S.evening=!S.evening;world.refresh();sync();sfx('good');save();toast(S.evening?'切换到黄昏时光':'切换到白天时光')}
 function clock(){
- let d=new Date();$('#clock').title='见习邮差 · 绵绵';$('#date').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日  周'+'日一二三四五六'[d.getDay()];
+ let d=new Date();$('#clock').title='见习邮差 · '+S.profile.name;$('#date').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日  周'+'日一二三四五六'[d.getDay()];
  $('#hour').textContent=[d.getHours(),d.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':');
 }
 function current(){return main.find(c=>!S.done.includes(c.id))}
@@ -168,7 +212,7 @@ function hud(o){
  if(p){let l=innerWidth,h=innerHeight;const vis=p.x>17&&p.x<l-17&&p.y>65&&p.y<h-12;tag.hidden=!vis||o.auto;
    if(vis){let str='translate('+Math.round(p.x)+'px,'+Math.round(p.y-8)+'px)';if(lastPin!==str)tag.style.transform=lastPin=str}}
  if(S.journey.intro<7)journey.coach(o);
- if(lastZone!==o.zone){lastZone=o.zone;$('#zone').textContent='绵绵 · '+o.zone}
+ if(lastZone!==o.zone){lastZone=o.zone;$('#zone').textContent=S.profile.name+' · '+o.zone}
  let k=Math.round(o.player.x*3)+','+Math.round(o.player.z*3)+','+wilds.mapKey()+','+S.guard.wins+','+S.guard.skipped;if(k!==lastMini){miniature(o.player);lastMini=k}
 }
 function popText(msg){toast(msg);sync();save();world?.refresh()}
@@ -332,20 +376,57 @@ const mapSketch='<svg class="mapSketch" viewBox="0 0 450 300" aria-hidden="true"
  [[100,87],[333,87],[95,219],[360,219],[225,165],[225,255]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><path d="M-20-6V-32H20V-6" fill="#fff0ce"/><path d="M-28-29L0-50 28-29Z" fill="'+['#b55e44','#4978a0','#d29228','#327763','#b95138','#675760'][i]+'"/></g>').join('')+'</svg>';
 // No city requests on initial island load. Concurrent taps share one download.
 let city=null,crossing=0,homeStarted=false;
+function portrait(i){
+ return '<span aria-hidden="true" class="mayorArt" style="--portrait:'+i*100/3+'%"></span>'
+}
 function chart(){
- open(window.islandChart(S.lastIsland,b,enterMist,sailCity,icon,sailWarm),'chart')
+ const edit=b(portrait(S.profile.avatar)+'<span><small>'+esc(S.profile.name)+'市长</small>修改形象</span>',()=>editMayor(),'mayorBadge','aria-label="修改形象和市长名字"');
+ open(window.islandChart(S.lastIsland,b,enterMist,sailCity,icon,sailWarm)+edit,'chart')
+}
+function editMayor(back=chart){
+ const options=avatars.map((label,i)=>'<label><input type="radio" name="avatar" value="'+i+'" '+(S.profile.avatar===i?'checked':'')+'><span>'+portrait(i)+label+'</span></label>').join('');
+ open('<form id="mayorForm" role="dialog" tabindex="-1" aria-labelledby="mayorTitle">'+
+  '<header><small>✦　海岛居民登记处　✦</small><h1 id="mayorTitle">'+(creating?'欢迎，新市长！':'我的市长档案')+'</h1></header>'+
+  '<fieldset><legend>选择你的形象</legend><div>'+options+'</div></fieldset>'+
+  '<label for="mayorName">市长名字</label><input id="mayorName" name="mayorName" autocomplete="off" maxlength="10" value="'+esc(S.profile.name)+'" aria-describedby="mayorHint">'+
+  '<small id="mayorHint" role="status">最多 10 个字，可在航线图上修改。</small>'+
+  '<div class="mayorActions">'+(creating?'':b('取消',back,'btn','id="cancelMayor"'))+'<button class="btn primary" type="submit">'+(creating?'创建档案，出发！':'保存修改')+'</button></div>'+
+  '<small class="mayorStorage">进度自动保存在当前浏览器中</small></form>','profile');
+ const input=$('#mayorName'),form=$('#mayorForm');
+ input.onfocus=()=>input.select();
+ input.oninput=()=>{
+  input.removeAttribute('aria-invalid');
+  $('#mayorHint').textContent='最多 10 个字，可在航线图上修改。'
+ };
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const name=input.value.trim();
+  if(!validName(name)){
+   $('#mayorHint').textContent='请以文字或数字开头，可用空格、·、- 和 _。';
+   input.setAttribute('aria-invalid','true');input.focus();return
+  }
+  S.profile={name,avatar:Number(form.elements.avatar.value)};
+  creating=false;lastZone='';save();sync();world?.refresh();back();
+  if(!safeStore)toast('浏览器无法保存档案，本次进度仅在当前页面有效。')
+ }
 }
 let warm=null;
-function sailWarm(){
+async function sailWarm(){
  if(passage.active)return;
+ passage.begin('驶向暖灯岛','准备街区和居民…');
+ if(!await prepareScene(true))return;
  open(window.WarmIsland.html,'warm');
- warm=window.WarmIsland.start({S,save,sfx,chart,wardrobe});
+ warm=window.WarmIsland.start({S,save,sfx,chart,wardrobe,editMayor:()=>editMayor(sailWarm)});
  cleanup=()=>{warm.dispose();warm=null};
- S.lastIsland='warm';save()
+ S.lastIsland='warm';save();passage.finish()
 }
-function enterMist(){
+async function enterMist(){
  if(passage.active)return;
  passage.begin('驶向雾铃岛','沿着航线前往邮局…');
+ if(!world){
+  if(!await prepareScene())return;
+  try{world=createHome()}catch(err){return sceneError(err)}
+ }
  closePanel();arrival='home';passage.update(85,'回到邮局广场…')
 }
 const cityFiles=['city.css','city-rules.js','city-people.js','city-weather.js','city-light.js','city-rooms.js','city-streets.js','city-harbor.js','city-wonders.js','city-view.js','city-play.js','city-life.js','city-calendar.js','city-puzzles.js','city-railway.js','city-arcade-art.js','city-arcade.js','city-voyage.js','city.js'];
@@ -353,7 +434,7 @@ const bayAssets=new Map();
 function loadBay(file){
  if(!bayAssets.has(file))bayAssets.set(file,new Promise((resolve,reject)=>{
   const css=file.endsWith('.css'),el=document.createElement(css?'link':'script');
-  const url=file+'?v=38';
+  const url=file+'?v=42';
   if(css){el.rel='stylesheet';el.href=url}else el.src=url;
   const timer=setTimeout(()=>el.onerror?.(),25000);
   function settle(){clearTimeout(timer);el.onload=el.onerror=null}
@@ -390,6 +471,7 @@ async function sailCity(preview=false){
  const trip=++crossing;trigger.disabled=true;ov.inert=true;
  passage.begin('驶向星湾岛','邮船准备出发…',backToMap);
  try{
+  const models=window.loadIslandModels();
   let count=0;
   if(!window.startStarbay||bayAssets.size){
    await Promise.all(cityFiles.map(async file=>{
@@ -398,8 +480,9 @@ async function sailCity(preview=false){
    }))
   }
   if(trip!==crossing)return;
-  passage.update(74,'铺设街道与海岸…');await passage.paint();
+  passage.update(74,'铺设街道与海岸…');await Promise.all([passage.paint(),models]);
   if(trip!==crossing)return;
+  ensureRenderer();
   mountStarbay(preview===true?{quay:true,testMode:false}:undefined);arrival='city';passage.update(92,'点亮街灯，迎接街坊…')
  }catch(err){
   if(trip===crossing){console.warn('星湾岛载入失败',err);missedBoat()}
@@ -537,7 +620,7 @@ function fishing(){
  cleanup=()=>clearTimeout(timer)
 }
 function settings(){
- panel('岛上设置','<div class="list">'+b('新手指引与星图'+icon('arrow'),journey.starsPage,'listrow')+journey.coachOptions(settings)+[[S.sound?'音效已开启':'音效已关闭',()=>{toggleSound();settings()}],[S.music?'音乐已开启':'音乐已关闭',()=>{S.music=!S.music;makeCtx();tune();save();settings()}],[S.evening?'切换白天':'切换黄昏',()=>{toggleTime();settings()}],['回到邮局广场',()=>goto('咕噜')]].map(([n,fn])=>b(n+icon('arrow'),fn,'listrow')).join('')+'</div><article class="prose"><h3>绵绵的邮差指南</h3><p>点地面走动，或按住拖动。点居民、树上的苹果或花丛会自动走近。点任务卡看进度，点下方按钮带路。</p><p>电脑也可以用方向键或 WASD 移动，按住 Shift 跑步。E 互动，M 地图，B 背包，J 手帐，Esc 返回。</p><p>故事可回看，英文可点读。岛上的一天跟着设备日期走，切换光线不会影响任务。小屋里可以移动家具。</p></article><div class="row">'+b('导出存档',exportSave)+b('导入存档',importSave)+'</div><p class="note">'+(safeStore?'进度自动保存在当前浏览器。换设备前请导出存档。':'浏览器不支持本地存档，请离开前手动导出。')+'</p>','settings')
+ panel('岛上设置','<div class="list">'+b('修改形象和市长名字'+icon('arrow'),()=>editMayor(settings),'listrow')+b('新手指引与星图'+icon('arrow'),journey.starsPage,'listrow')+journey.coachOptions(settings)+[[S.sound?'音效已开启':'音效已关闭',()=>{toggleSound();settings()}],[S.music?'音乐已开启':'音乐已关闭',()=>{S.music=!S.music;makeCtx();tune();save();settings()}],[S.evening?'切换白天':'切换黄昏',()=>{toggleTime();settings()}],['回到邮局广场',()=>goto('咕噜')]].map(([n,fn])=>b(n+icon('arrow'),fn,'listrow')).join('')+'</div><article class="prose"><h3>绵绵的邮差指南</h3><p>点地面走动，或按住拖动。点居民、树上的苹果或花丛会自动走近。点任务卡看进度，点下方按钮带路。</p><p>电脑也可以用方向键或 WASD 移动，按住 Shift 跑步。E 互动，M 地图，B 背包，J 手帐，Esc 返回。</p><p>故事可回看，英文可点读。岛上的一天跟着设备日期走，切换光线不会影响任务。小屋里可以移动家具。</p></article><div class="row">'+b('导出存档',exportSave)+b('导入存档',importSave)+'</div><p class="note">'+(safeStore?'进度自动保存在当前浏览器。换设备前请导出存档。':'浏览器不支持本地存档，请离开前手动导出。')+'</p>','settings')
 }
 function exportSave(){
  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='雾铃岛存档-'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
@@ -575,20 +658,28 @@ document.addEventListener('keydown',e=>{
 });
 ov.addEventListener('click',e=>{if(e.target===ov&&mode!=='duel')close()});
 window.addEventListener('pagehide',()=>{if(world)S.position=[world.position.x,world.position.z];save()});
-function boot(){
- sync();setInterval(()=>{clock();newDay()},15000);
- world=startIsland({islandRendered:()=>landed('home'),cityFrame(...args){
+let createHome;
+function sceneError(err){
+ console.error(err);passage.fail('小岛未能载入，请检查 WebGL 和硬件加速。')
+}
+async function prepareScene(warm=false){
+ try{
+  passage.update(32,'准备岛屿模型…');
+  await Promise.all([passage.paint(),window.loadIslandModels(warm)]);
+  ensureRenderer();
+  return true
+ }catch(err){sceneError(err);return false}
+}
+function ensureRenderer(){
+ if(createHome)return;
+ createHome=startIsland({islandRendered:()=>landed('home'),cityFrame(...args){
   if(warm){warm.frame(...args);return true}
   if(!city)return false;
   if(arrival!=='city'){city.frame(...args);return true}
   try{city.frame(...args);landed('city')}
   catch(err){console.error(err);dispose();missedBoat()}
   return true
- },state:S,wilds,wardrobe,guard,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet'||mode==='chart',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。'),ready(){
-  chart();passage.finish();
-  if(arcadePreview)sailCity();
-  else if(document.documentElement.hasAttribute('data-starbay-tour')||new URLSearchParams(location.search).get('starbay')==='tour')sailCity(true)
- }});
+ },state:S,wilds,wardrobe,guard,save,toast,target:journey.target,level:journey.level,interact,hud,choiceIndex:(q,v)=>Q[q].options.indexOf(v),paused:()=>!!mode,covered:()=>mode==='sheet'||mode==='chart',step:()=>{if(S.sound)sound(137+Math.random()*49,.075,.023)},empty:()=>toast('走近居民、果树、蝴蝶或钓鱼牌，再按互动。')});
 }
 const academy=window.makeAcademy({wardrobe:()=>wardrobe,S,b,panel,save,sfx,icon,face,chat,mail,sync,friendship,toast});
 const journey=window.createJourney({wardrobe:()=>wardrobe,S,saved,b,panel,save,sfx,icon,face,academy,close,goto,mail,friendship,toast,sync,bag,sound,journal,room,guidePath:()=>world.guidePath(),refresh:()=>world?.refresh()});
@@ -599,13 +690,16 @@ const guard=window.createGuard({S,b,panel,save,sync,sfx,toast,mail,icon,room,clo
 }});
 window.islandReadingDesk=journey.reading;
 window.islandStars=journey.starsPage;
-async function startWithModels(){
+async function start(){
  try{
-  passage.update(62,'整理居民和房屋模型…');
-  await Promise.all([passage.styles(),window.loadIslandModels?.()]);if(passage.failed)return;
-  passage.update(79,'布置雾铃岛和邮局…');
-  boot();passage.update(93,'绘制第一幅岛景…')
- }catch(e){console.error(e);passage.fail('小岛未能载入，请检查 WebGL 和硬件加速。')}
+  passage.update(75,'铺开海岛地图…');
+  await passage.styles();if(passage.failed)return;
+  sync();setInterval(()=>{clock();newDay()},15000);
+  if(creating)editMayor();else chart();
+  passage.finish();
+  if(arcadePreview)sailCity();
+  else if(tour)sailCity(true)
+ }catch(err){sceneError(err)}
 }
-startWithModels();
+start();
 })();

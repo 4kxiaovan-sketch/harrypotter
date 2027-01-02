@@ -15,7 +15,7 @@ const input=process.argv[2]||'index.html',url=input.startsWith('http')?input:req
  try{
   await p.addInitScript(()=>{const now=Date.now;Date.now=()=>now()+(window.elapsed||0)});
   if(url.startsWith('file:'))await p.context().setOffline(true);
-  await p.goto(url);await p.click('#enterMist');await p.locator('#boot').waitFor({state:'hidden'});
+  await p.goto(url);await p.click('#mayorForm [type=submit]');await p.click('#enterMist');await p.locator('#boot').waitFor({state:'hidden'});
   await p.locator('button').filter({hasText:'跳过序章'}).first().tap();await tap('.jnode.now');await tap('.xbtn:not(.back)');
   assert.equal(files.length,0);const old=await save();
   await sail();assert.equal((await s()).money,520);await shot('start');

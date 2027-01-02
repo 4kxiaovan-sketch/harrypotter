@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
  const openBridge=async()=>{await tap('#wand');await pick('双铃桥')};
  try{
   if(!live)await p.context().setOffline(true);
-  await p.goto(live?input:require('url').pathToFileURL(require('path').resolve(input)).href,{timeout:55000});await p.click('#enterMist');
+  await p.goto(live?input:require('url').pathToFileURL(require('path').resolve(input)).href,{timeout:55000});await p.click('#mayorForm [type=submit]');await p.click('#enterMist');
   await p.getByText('跳过序章',{exact:false}).first().waitFor();
   assert.equal(await p.locator('#wand').isVisible(),false);
   await pick('跳过序章');await x();

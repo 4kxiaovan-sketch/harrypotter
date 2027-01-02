@@ -512,11 +512,11 @@
     block(leg,boot,0,-.253,.105,.04,.028,.007,.003);
     for(const s of [-1,1])block(leg,cream,0,-.314,.115,.094,.011,.011,.005).rotation.z=s*.61
   }
-  function costume(body,name,alt,coat,cloth){
+  function costume(body,name,alt,coat,cloth,shorts=false){
     const hero=name==='绵绵',garden=hero&&coat===3;
     const formal=name==='淼大爷'||name==='斯内普',wing=hero&&coat===1||name==='木子',post=name==='咕噜';
     const long=formal||hero&&(coat===4||coat===2)||!hero&&alt;
-    const pants=wing||post,front=name==='白白'?(alt?0xe6c9ed:0xa4dedd):hero&&coat===2?0x453034:0xf4ce99;
+    const pants=shorts||wing||post,front=name==='白白'?(alt?0xe6c9ed:0xa4dedd):hero&&coat===2?0x453034:0xf4ce99;
     const edge=name==='白白'||hero&&coat===2?'#e7e0c7':'#f8cf80';
     const print=name==='白白'?'tide':hero&&coat===0?'post':hero&&coat===4||name==='淼大爷'?'night':'foliage';
     const outer=alt&&(post||wing)?scarlet:cloth;
@@ -639,7 +639,8 @@
   function doll(root,name,look){
     const hero=name==='绵绵',alt=!hero&&look[0],elder=name==='淼大爷';
     const [hair,,daily,festive]=designs[name],[top,face,coat,hand,badge,bells]=look;
-    const cloth=hero?fabric[coat]:alt?festive:daily;
+    const style=hero?look[6]||0:0;
+    const cloth=hero?(coat?fabric[coat]:[fabric[0],0x2775ad,0xbd4667,0x644491][style]):alt?festive:daily;
     const body=group(root),head=group(body,0,1.352,.026),legs=[],arms=[];
     // Raise the hips by the added stocking length so the soles stay on the ground.
     const extraLeg=hero ? .2 : 0;
@@ -673,7 +674,7 @@
       ball(cuff,skin,-d*.045,-.101,.096,.031,.046,.036)
     }
     if(name==='小谷子')gardener(body,alt);
-    else costume(body,name,alt,coat,cloth);
+    else costume(body,name,alt,coat,cloth,!coat&&(style===1||style===3));
     if(hero){
       ribbon(body,0,.858,.286,.82,coat===4?0xb274af:0xcb4350,gold);
       for(const leg of legs){
@@ -716,7 +717,10 @@
       ball(head,skin,d*.399,-.067,.074,.072,.092,.059);
       ball(head,0xe89275,d*.412,-.072,.115,.039,.058,.023)
     }
-    if(hero)curl(head,name);
+    if(style===1)cropHair(head);
+    else if(style===2)hairdo(head,'白白',0xf3c884);
+    else if(style===3)hairdo(head,'木子',0x252337);
+    else if(hero)curl(head,name);
     else if(name==='小谷子')cropHair(head);
     else hairdo(head,name,hair);
     if(hero){

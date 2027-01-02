@@ -15,7 +15,7 @@ global.window={};require('../data/volume-one.js');
  p.setDefaultTimeout(17000);
  try{
  if(!live)await p.context().setOffline(true);
- await p.goto(live?input:require('url').pathToFileURL(require('path').resolve(input)).href,{timeout:45000});await p.click('#enterMist');
+ await p.goto(live?input:require('url').pathToFileURL(require('path').resolve(input)).href,{timeout:45000});await p.click('#mayorForm [type=submit]');await p.click('#enterMist');
  await tap('走下列车');await click('#journey');await tap('收入背包');await tap('入学信');await tap('书桌');await press('信件柜');await press('旧行李箱');await press('钥匙');await press('寄过信，但有人阻拦');await press('打开魔法星图');
  assert.equal((await load()).coins,60);await shot('sky');
  console.log('PASS prologue');

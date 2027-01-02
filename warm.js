@@ -2,10 +2,10 @@ window.WarmIsland=(()=>{
  const button=(id,label,cls='')=>'<button data-warm="'+id+'" class="'+cls+'">'+label+'</button>';
  const html='<section id="haven" role="dialog" aria-label="暖灯岛" tabindex="-1"><div id="wlPins"></div>'+
  '<div class="wlTop">'+button('exit','‹ 航线')+'<strong id="wlTime"></strong>'+button('pause','Ⅱ')+button('speed','1×')+'</div>'+
- '<div id="wlCamera">'+button('in','＋')+button('out','−')+button('rotate','↻')+button('reset','全岛')+'</div>'+
+ '<div id="wlCamera">'+button('in','＋')+button('out','−')+button('rotate','↻')+button('reset','全岛')+button('mayor','修改<br>形象')+'</div>'+
  '<div class="wlFoot"><div id="wlHint"></div><div id="wlBar"></div></div><div id="wlSheet" hidden></div></section>';
- function start({S,save,sfx,chart,wardrobe}){
-  const L=WarmLife,{names,places}=L;
+ function start({S,save,sfx,chart,wardrobe,editMayor}){
+  const L=WarmLife,{names,places}=L,mayor=S.profile?.name||names[0];
   const s=S.warm||(S.warm=L.create()),player=s.people[0];
   let view=makeWarmView(s,wardrobe),inspect=-1,disposed=false;
   if(!view.street)window.warmModelsReady?.then(pack=>{
@@ -62,7 +62,7 @@ window.WarmIsland=(()=>{
     L.shops[room]?[['leave','出门'],['order',room===10?'选购商品':'点单','main'],...common]:
     room===0?[['leave','出门'],['cook','做汤'],['eat','开饭','main'],...(view.detailed?[['daily','生活']]:[]),['edit','布置'],['sleep','睡觉'],...common]:
     [['leave','出门','main'],...common]);
-   const pins=room<0?[...L.buildings.map(i=>['door'+i,places[i],'house h'+i]),...names.map((n,i)=>['who'+i,i?n:'我','person'])]:
+   const pins=room<0?[...L.buildings.map(i=>['door'+i,places[i],'house h'+i]),...names.map((n,i)=>['who'+i,i?n:mayor,'person'])]:
     edit?s.furniture.map((n,i)=>['slot'+i,n<0?'空位':furnishings[n],selected===i?'chosen':'']):
     room===0?s.furniture.flatMap((n,i)=>n<0?[]:[['use'+n,furnishings[n],'house']]):[];
    $('Pins').innerHTML=buttons(pins)
@@ -118,6 +118,7 @@ window.WarmIsland=(()=>{
    if(id.startsWith('buy')){hint(L.order(s,i));return}
    if(id.startsWith('give')){hint(L.give(s,i));return}
    if(id==='exit')return chart();
+   if(id==='mayor')return editMayor();
    if(id==='pause'){paused=!paused;return}
    if(id==='speed'){speed=speed===1?3:1;paused=false;return}
    if(room>=0&&['in','out','reset'].includes(id))return view.closer(id==='reset'?0:id==='in'?1.35:.74);
@@ -163,7 +164,7 @@ window.WarmIsland=(()=>{
    }
    if(id==='news'||id==='album'){
     const diary=id==='news',entries=diary?s.news:s.album.slice().reverse();
-    return show(diary?'暖灯岛日报':'我的回忆册',entries.map(m=>'<p><small>第 '+m.day+' 天　'+(m.at||'')+'</small><br>'+clean(m.text)+'</p>').join('')||'<p>今天的故事才刚开始。</p>',[[diary?'album':'news',diary?'翻开回忆册':'返回日报'],...(s.sketch==='waiting'?[['sketch','木子的烦恼','main']]:[])])
+    return show(diary?'暖灯岛日报':'我的回忆册',entries.map(m=>'<p><small>第 '+m.day+' 天　'+(m.at||'')+'</small><br>'+clean(m.text).replaceAll('绵绵',mayor)+'</p>').join('')||'<p>今天的故事才刚开始。</p>',[[diary?'album':'news',diary?'翻开回忆册':'返回日报'],...(s.sketch==='waiting'?[['sketch','木子的烦恼','main']]:[])])
    }
    if(id==='daily')return show('在家过一天','<p>也可以直接点房间里的设施。放大后拖动查看细节。</p>',facilities.map(([name,verb],j)=>['life'+j,name+' · '+verb]));
    if(id.startsWith('life')){
@@ -277,7 +278,7 @@ window.WarmIsland=(()=>{
     }else{
      const q=s.people[i];b.hidden=q.room>=0;if(b.hidden)continue;
      pos=view.project(q.x,1.96,q.z);
-     label(b,i?names[i]+(q.route.length||w<520?'':' · '+q.task):'我')
+     label(b,i?names[i]+(q.route.length||w<520?'':' · '+q.task):mayor)
     }
     if(room<0){
      const wide=(id.startsWith('door')?32:Math.max(18,b.textContent.length*6.5+7));

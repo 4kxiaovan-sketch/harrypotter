@@ -47,7 +47,7 @@ const url=online?input:require('url').pathToFileURL(input).href;
  }
  try{
   if(!online)await p.context().setOffline(true);
-  await p.goto(url,{timeout:50000});await p.click('#enterMist');await p.locator('#boot').waitFor({state:'hidden'});
+  await p.goto(url,{timeout:50000});await p.click('#mayorForm [type=submit]');await p.click('#enterMist');await p.locator('#boot').waitFor({state:'hidden'});
   assert.equal(await p.locator('#guard').isVisible(),false);
   await pick('跳过序章');await tap('.jnode.now');await tap('.xbtn:not(.back)');
   await tap('#guard');await shot('hub');await pick('跟木子训练');await shot('training');

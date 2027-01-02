@@ -3,10 +3,30 @@
 'use strict';
 const T=THREE, PI=Math.PI, TAU=2*PI, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), dist=Math.hypot;
 window.startIsland=function(opt){
- const canvas=document.querySelector('#world'), S=opt.state;
+ const canvas=document.querySelector('#world');
  const gl=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false});
  const compact=matchMedia('(max-width: 760px), (pointer: coarse)').matches;gl.setPixelRatio(Math.min(devicePixelRatio,compact?1.35:1.7));
  gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;
+ let width,height,home;
+ function resize(){
+  width=innerWidth;height=innerHeight;gl.setSize(width,height,false);
+  home?.resize()
+ }
+ window.addEventListener('resize',resize);resize();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let then=0;
+ function frame(now){
+  requestAnimationFrame(frame);const t=now/1000;if(document.hidden||t-then<1/62)return;
+  const dt=clamp(t-then,.001,.049);then=t;
+  if(opt.cityFrame(gl,dt,width,height,reduced.matches))return;
+  home?.render(t,dt)
+ }
+ requestAnimationFrame(frame);
+ // All destinations share the renderer. Only Mistbell needs terrain, NPCs and controls.
+ return ()=>home??=createHome(opt,canvas,gl,compact,reduced)
+};
+function createHome(opt,canvas,gl,compact,reduced){
+ const S=opt.state;
  const sc=new T.Scene(),cam=new T.OrthographicCamera(-9,9,5,-5,.1,105);
  sc.background=new T.Color(0x88ded6);
  let width,height,span=17,tilt=.622;
@@ -516,11 +536,11 @@ window.startIsland=function(opt){
    return '邮局广场'
  }
  function resize(){
-  width=innerWidth;height=innerHeight;gl.setSize(width,height,false);
+  width=innerWidth;height=innerHeight;
   const aspect=width/height;span=Math.max(9.4,Math.min(23,aspect*10.25));
   Object.assign(cam,{left:-span/2,right:span/2,top:span/aspect/2,bottom:-span/aspect/2});cam.updateProjectionMatrix();
  }
- window.addEventListener('resize',resize);resize();refresh();
+ resize();refresh();
  // A few pooled motes connect the lantern to the silver leaves or the cloak to the clock.
  const embroidery=group(sc),glint=new T.MeshBasicMaterial({color:0xfff5a9});
  const motes=Array.from({length:10},()=>{const m=new T.Mesh(geo.berry,glint);embroidery.add(m);return m});
@@ -544,12 +564,8 @@ window.startIsland=function(opt){
    }
   }
  }
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let then=0,wasMoving=false,savedAt=0;
- function frame(now){
-  requestAnimationFrame(frame);const t=now/1000;if(document.hidden||t-then<1/62)return;
-  const dt=clamp(t-then,.001,.049);then=t;
-  if(opt.cityFrame(gl,dt,width,height,reduced.matches))return;
+ let wasMoving=false,savedAt=0;
+ function render(t,dt){
   if(opt.guard.frame(gl,dt,width,height,reduced.matches))return;
   const paused=opt.paused();
   if(paused&&!first&&opt.covered())return;
@@ -618,9 +634,9 @@ window.startIsland=function(opt){
   const ne=nearest(),tr=things.get(opt.target());
   opt.hud({near:ne,zone:zone(),player:{x:P.x,z:P.z},moving,auto:!!destination,target:tr,screen:tr&&screen(tr.x,tr.h+.12,tr.z)});
   gl.render(sc,cam);
-  if(first){first=false;opt.ready()}else opt.islandRendered?.()
+  first=false;opt.islandRendered()
  }
- setInterval(refresh,1500);requestAnimationFrame(frame);
- return {go,action,cancel,refresh,things,nearest,screen,guidePath,zone,position:P,renderInfo:()=>gl.info.render};
+ setInterval(refresh,1500);
+ return {render,resize,go,action,cancel,refresh,things,nearest,screen,guidePath,zone,position:P,renderInfo:()=>gl.info.render};
 };
 })();

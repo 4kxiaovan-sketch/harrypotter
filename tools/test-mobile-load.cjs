@@ -12,6 +12,8 @@ const url=process.argv[2]||'http://127.0.0.1:8000/';
   await c.send('Network.enable');
   await c.send('Network.emulateNetworkConditions',{offline:false,latency:100,downloadThroughput:500000,uploadThroughput:180000,connectionType:'cellular4g'});
   await c.send('Emulation.setCPUThrottlingRate',{rate:4});
+  const requests=[];
+  p.on('request',r=>requests.push(r.url()));
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
    localStorage.setItem('mistbell.save.v1',JSON.stringify({version:1,journey:{intro:7},sound:false}));
@@ -33,11 +35,13 @@ const url=process.argv[2]||'http://127.0.0.1:8000/';
      resourceKiB:Math.round(resources.reduce((sum,r)=>sum+r.transferSize,0)/1024),
      cityRequests:resources.filter(r=>/\/city[.-]/.test(r.name)).length}
    });
-   assert.equal(home.cityRequests,0);assert(home.models,'Model pack fell back during measurement');
+   assert.equal(home.cityRequests,0);
    await p.locator('#sailCity').click();
    await p.waitForFunction(()=>times.bay&&document.querySelector('#bay'));
    const cityMs=await p.evaluate(()=>Math.round(times.bay));
-   console.log(mode,{...home,cityMs})
+   assert(await p.evaluate(()=>!!window.islandModels),'Model pack fell back during measurement');
+   assert(!requests.some(url=>url.includes('warm-pack.js')),'Unrelated Warm Island download');
+   console.log(mode,{...home,cityMs,totalMs:await p.evaluate(()=>Math.round(times.sail+times.bay))})
   }
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
