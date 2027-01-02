@@ -2,7 +2,7 @@
  'use strict';
  const html=()=>'<section id="bay" role="dialog" aria-label="星湾岛 · 魔法市长" tabindex="-1">'+
   '<div class="bayField" aria-label="星湾岛城市地图"></div><div class="bayHead"></div><div class="bayRail"></div>'+
-  '<div class="bayStick" aria-hidden="true" hidden><i></i></div><div class="bayWeather" aria-hidden="true"></div><div class="bayBubbles"></div><div class="bayTargets"></div><canvas class="bayMini" width="88" height="88" role="img" aria-label="居民位置小地图" hidden></canvas><div class="bayTip" role="status"></div><div class="bayFoot"></div><div class="baySheet" hidden></div></section>';
+  '<div class="bayStick" aria-hidden="true" hidden><i></i></div><div class="bayWeather" aria-hidden="true"></div><div class="baySigns"></div><div class="bayBubbles"></div><div class="bayTargets"></div><canvas class="bayMini" width="88" height="88" role="img" aria-label="居民位置小地图" hidden></canvas><div class="bayTip" role="status"></div><div class="bayFoot"></div><div class="baySheet" hidden></div></section>';
  function start({S,save,sfx,close,toast,icon,courierLook,mount,testMode,arcadePreview=false,showTools=false,showcase=false,quay=false}){
   const R=StarbayRules,{catalog:C,goods:G,groups,missions,events,capacity,levels,near,x,z}=R;
   const params=new URLSearchParams(location.search),dev=testMode??(params.get('starbayDev')==='1');
@@ -173,6 +173,7 @@
     if(hide||first||a.from<0||atSlot>1||now%5800<620){el.hidden=true;continue}
     const [u,v,depth]=view.actorScreen(a);
     if(depth>1||u<80||u>root.clientWidth-112||v<130||v>root.clientHeight-124||
+       visibleSigns.some(([x,y,r])=>Math.abs(x-u)<92+r&&y>v-85&&y<v+12)||
        shown.some(([x,y])=>Math.abs(x-u)<174&&Math.abs(y-v)<64)){el.hidden=true;continue}
     const opinion=StarbayPlay.reaction(model,a,group+a.id);
     if(!opinion){el.hidden=true;continue}
@@ -268,7 +269,7 @@
   }
   function apply(fn,refresh=false){
    const before=model.m.level,error=fn();if(error){toast(error);return false}
-   if(refresh)view.rebuild();
+   if(refresh){view.rebuild();refreshSigns()}
    save();hud();sfx('good');if(!tool&&focus<0)dock();
    if(model.m.level>before)toast('市长升到 Lv.'+model.m.level+'！解锁新建筑');
    return true
@@ -424,6 +425,92 @@
    else if(C[id].population){inspect(index);view.focus(index)}
    else msg(C[id].name+(old<0?'落成':'搬迁完成')+(model.m.active.has(index)?'':' · 待接通道路'))
   }
+  const names=s.places,zone=R.zoneAt,side=R.zoneSize;
+  const address=i=>[...new Set([names.area[zone(i)],names.east[i],names.south[i]].filter(Boolean))].join(' · ');
+  const zoneCode=i=>'ABCD'[x(zone(i))/side]+(z(zone(i))/side+1);
+  function atlas(){
+   let tiles='';
+   for(let b=0;b<R.N;b+=side)for(let a=0;a<R.N;a+=side){
+    const i=R.at(a,b);
+    tiles+=button('district:'+i,'<small>'+zoneCode(i)+'</small><span>'+(names.area[i]||'取名')+'</span>',zone(R.hall)===i?'capital':'')
+   }
+   modal('atlas','市长 · 地名地图',note('点选地区取名，每区 12 × 12 格。金色标记是市政厅。')+
+    '<div class="bayAtlas"><canvas width="384" height="384"></canvas>'+tiles+'</div>'+
+    note('回到城市，点石板路或桥即可为整段直路取名。'));
+   const ctx=$('.bayAtlas canvas').getContext('2d');
+   for(let i=0;i<R.size;i++){
+    const b=s.lots[model.m.occupied.get(i)];
+    ctx.fillStyle=i===R.hall?'#ffb229':b?.id==='road'?'#fff4cc':b?'#ac7052':s.terrain[i]==='water'?'#64b9ce':'#86b996';
+    ctx.fillRect(x(i)*8,z(i)*8,8,8)
+   }
+  }
+  let editing;
+  function editName(i,axis){
+   const area=axis==='area',cells=area?[zone(i)]:R.streetCells(s,i,axis);
+   const existing=[...new Set(cells.map(j=>names[axis][j]).filter(Boolean))];
+   editing={i,axis};
+   const a=cells[0],last=cells.at(-1),east=axis==='east';
+   const range=area?'第 '+(x(a)+1)+'～'+(x(a)+side)+' 列，第 '+(z(a)+1)+'～'+(z(a)+side)+' 行':
+    (east?'第 '+(z(a)+1)+' 行，横向':'第 '+(x(a)+1)+' 列，纵向')+cells.length+' 格 · 第 '+((east?x(a):z(a))+1)+'～'+((east?x(last):z(last))+1)+(east?' 列':' 行');
+   modal('naming',area?'地区命名 · '+zoneCode(a):'街道命名',
+    (!area?row(...['east','south'].map(k=>button('axis:'+k,(k==='east'?'横向':'纵向')+' · '+R.streetCells(s,i,k).length+' 格',axis===k?'main':''))):'')+
+    note(range)+(existing.length>1?note('保存或清除将同时替换这段路上的地名：'+existing.join('、')):'')+
+    '<input class="bayPlaceInput" aria-label="地名" autocomplete="off" placeholder="例如 '+(area?'星光港区':'海风路')+'">'+
+    '<p class="bayNote bayNameHelp" role="status">最多 12 个字，取名和改名免费。</p>'+
+    row(area?button('atlas','分区地图'):'',existing.length?button('clearName','清除名称'):'',button('saveName','保存地名','main')));
+   const input=$('.bayPlaceInput');
+   input.value=names[axis][a]||existing[0]||'';
+   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();commitName(false)}};
+   input.focus();input.select()
+  }
+  function commitName(clear){
+   const {i,axis}=editing,input=$('.bayPlaceInput');
+   if(!clear&&!input.value.trim()){$('.bayNameHelp').textContent='请先输入地名';return}
+   const error=model.namePlace(i,axis,clear?'':input.value);
+   if(error){$('.bayNameHelp').textContent=error;return}
+   save();refreshSigns();dismiss();
+   if(focus>=0&&!tool&&s.lots[focus])renderInspection(focus);
+   if(axis==='area'){reset();view.focus(zone(i)+6*R.N+6)}
+   toast(clear?'已清除地名':'地名已保存 · '+input.value.trim())
+  }
+  const signLayer=$('.baySigns'),signs=[],visibleSigns=[];
+  function refreshSigns(){
+   signs.length=0;signLayer.replaceChildren();
+   for(const axis of ['area','east','south']){
+    const map=names[axis],step=axis==='east'?1:R.N;
+    for(const key of Object.keys(map)){
+     let i=+key;
+     const area=axis==='area',same=j=>map[j]===map[key]&&(step!==1||z(j)===z(+key));
+     if(area)i+=6*R.N+6;
+     else{
+      if(same(i-step))continue;
+      let end=i;
+      while(same(end+step))end+=step;
+      i+=Math.floor((end-i)/step/2)*step
+     }
+     const el=document.createElement('span');
+     el.textContent=map[key];el.className=axis;el.hidden=true;
+     signLayer.append(el);signs.push({el,i,area,axis})
+    }
+   }
+  }
+  refreshSigns();
+  function drawSigns(){
+   visibleSigns.length=0;
+   if(!signs.length)return;
+   signLayer.hidden=!!(page||tool||exploring||watching>=0||train||lens||cinematic||deck||play.active||terrainTool||overlay||voyage);
+   if(signLayer.hidden)return;
+   const shown=visibleSigns,w=root.clientWidth,h=root.clientHeight;
+   for(const {el,i,area,axis} of signs){
+    const [u,v,depth]=view.project(i,area?1.45:.22+R.streetRise(s,x(i),z(i)));
+    const y=v+(axis==='south'?14:axis==='east'?-14:0),pad=el.textContent.length*7+12;
+    el.hidden=depth>1||depth< -1||u<pad||u>w-pad||y<112||y>h-104||shown.some(([a,b,r])=>Math.abs(a-u)<pad+r&&Math.abs(b-y)<28);
+    if(!el.hidden){
+     el.style.transform='translate('+Math.round(u)+'px,'+Math.round(y)+'px) translate(-50%,-50%)';
+     shown.push([u,y,pad])
+    }
+   }
+  }
   function inspect(i){
    reset();focus=i;renderInspection(i)
   }
@@ -447,13 +534,14 @@
    if(i===R.hall)options.push(button('tasks','市长任务','main'),button('finance','财政'),button('orders','居民委托'),button('life','星湾生活'));
    else{
     if(!b.end&&(d.noise||d.green||d.care||d.ride||d.safety||d.study))options.push(button('range','范围'));
+    if(b.id==='road')options.push(button('streetName','街道命名','main'));
     if(b.id!=='road')options.push(button('rotate','转向'));
     options.push(button('relocate','搬迁'),button('remove','回收'))
    }
-   options.push(button('cancel','收起'));
+   options.push(button('district:'+i,'地区命名'),button('cancel','收起'));
    view.mark(i,false);
    foot.innerHTML='<section class="bayPlan"><b>'+d.name+' · '+d.en+(b.id==='home'||d.outputs?' Lv.'+b.lv:'')+'</b>'+
-    note(!active?(d.reward?'设施入口尚未接通市政厅。':'尚未连通，铺路连接市政厅。'):details|| (i===R.hall?'从这里向外修建石板路。':'道路已连接市政厅。'))+
+    (address(i)?note(address(i)):'')+note(!active?(d.reward?'设施入口尚未接通市政厅。':'尚未连通，铺路连接市政厅。'):details|| (i===R.hall?'从这里向外修建石板路。':'道路已连接市政厅。'))+
     (d.population?note('<span class="bayProgress">'+progress(b)+'</span>'):'')+
     (d.outputs?note((['water','energy'].includes(d.service)?'供应':'服务半径 '+d.radius+' 格 · 效果')+' '+d[d.service]+(u?' → '+d.outputs[b.lv]:' · 已满级')):'')+
     (active&&s.arcade[b.id]?.boost===s.day?note('三星加成 · 今日实际效果 '+Math.ceil(d[d.service]*1.2)):'')+
@@ -624,7 +712,7 @@
   function tasks(){
    const t=activeTask(),m=model.m,next=levels[m.level];
    const lead=t?card('第 '+(s.quest+1)+' 项 · '+t[0],t[1]+ '<br>奖励 '+(50+s.quest*10)+' 市政金',row(done()?button('claim','领取奖励','main'):button('guide','去完成','main'))):card('星湾市长','20 项任务已完成，继续打造你的城市吧。');
-   modal('tasks','市长任命书 · '+s.quest+'/20',row(button('arcade',icon('star')+' 小游戏中心','main paLaunch'))+(s.quest===0?note('绵绵，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
+   modal('tasks','市长任命书 · '+s.quest+'/20',row(button('arcade',icon('star')+' 小游戏中心','main paLaunch'),button('atlas','地名地图'))+(s.quest===0?note('绵绵，风暴后的星湾岛只剩一个街区。请把旧路接起来，让每一扇窗重新亮灯。'):'')+lead+
     card('市长 Lv.'+m.level+(next?' → Lv.'+(m.level+1):' · 已达最高等级'),
      (next?'人口达到 '+next+' 人即可升级，还差 '+(next-m.pop)+' 人。<br>新建或升级住宅，接通道路并保证水和魔力充足。<br>':'')+
      '当前人口 '+m.pop+' 人 · 历史最高 '+s.peak+' 人<br>市长等级按历史最高人口计算，人口减少不会降级。')+
@@ -830,7 +918,7 @@
    exploring=true;root.classList.add('bayExploring');explorePanel();updateExplore();hint()
   }
   function explorePanel(){
-   foot.innerHTML='<section class="bayPlan bayWalk"><b>自由探索</b>'+
+   foot.innerHTML='<section class="bayPlan bayWalk"><b>自由探索</b> <span class="bayHeading"></span>'+
     note(matchMedia('(pointer: coarse)').matches?'摇杆移动 · 拖动街景环顾':'WASD 或方向键移动 · Shift 快跑 · 拖动环顾 · E 互动')+
     '<div class="bayRow bayContact"></div>'+row(button('photo','拍照'),button('cancel','回到建设'))+'</section>';
    nearWalker=null
@@ -841,6 +929,11 @@
    if(!exploring||page||play.active||train)return;
    const target=view.walkingTarget(),a=target?.a,i=target?.lot;
    const building=target?.building,ruin=target?.ruin;
+   const heading=$('.bayHeading'),p=view.walker;
+   if(heading&&p){
+    const label=address(R.at(Math.round(p.x),Math.round(p.z)));
+    if(heading.textContent!==label)heading.textContent=label
+   }
    const key=[a?.id??-1,i??-1,building??-1,ruin].join(':');
    if(key===nearWalker)return;
    nearWalker=key;
@@ -928,6 +1021,9 @@
    quality:q=>{view.lighting.grade(+q);finance()},
    layers:()=>{overlay=overlay===''?'roads':overlay==='roads'?'mood':'';view.mark(focus,!!tool,overlay,tool?{id:tool,src,rot}:null);hint()},
    range:()=>{overlay=overlay==='zone'?'':'zone';view.mark(focus,false,overlay);hint()},
+   atlas,district:i=>editName(+i,'area'),axis:k=>editName(editing.i,k),
+   streetName:()=>editName(focus,R.streetCells(s,focus,'east').length>=R.streetCells(s,focus,'south').length?'east':'south'),
+   saveName:()=>commitName(false),clearName:()=>commitName(true),
    overview:()=>{reset();view.overview()},
    zin:()=>view.ease(1.25),zout:()=>view.ease(.8),turn:()=>view.ease(1,Math.PI/2),center:()=>{if(watching>=0)reset();view.focus(-1)}
   });
@@ -1046,7 +1142,7 @@
    if(view.room.active||exploring&&!page&&!play.active&&!train)(view.room.active?view.room.move:view.walk)(dt,
     axisX+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),
     axisY+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),pressed('ShiftLeft','ShiftRight'));
-   play.pose(dt);transitFrame(dt);if(deck)liftFrame(dt,reduced);view.frame(gl,dt,width,height,reduced);play.projectTargets();
+   play.pose(dt);transitFrame(dt);if(deck)liftFrame(dt,reduced);view.frame(gl,dt,width,height,reduced);play.projectTargets();drawSigns();
    if(capture){capture=false;exportPhoto(gl.domElement)}
    bubbleTime+=dt;if(bubbleTime>=.08){bubbleTime=0;updateBubbles(performance.now());drawMini();updateExplore()}
   },escape,dispose(){

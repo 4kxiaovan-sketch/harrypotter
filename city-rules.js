@@ -339,6 +339,17 @@ window.StarbayRules=(()=>{
  }
  const calendar={tailor,arrivals,welcomeReady,welcome,date,seasons,birthdays,festivals,feast,party,progress,celebrate,milestones};
  const num=(n,def=0,max=1e12)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:def;
+ const zoneSize=12,zoneAt=i=>at(x(i)-x(i)%zoneSize,z(i)-z(i)%zoneSize);
+ const cleanPlace=v=>typeof v==='string'&&/^[\p{L}\p{N}\p{M} ·・-]{1,12}$/u.test(v.trim())?v.trim():'';
+ function streetCells(s,i,axis){
+  if(!valid(i)||s.lots[i]?.id!=='road'||!['east','south'].includes(axis))return [];
+  const step=axis==='east'?1:N,road=j=>valid(j)&&s.lots[j]?.id==='road'&&(step===N||z(j)===z(i));
+  let start=i;
+  while(road(start-step))start-=step;
+  const cells=[];
+  for(let j=start;road(j);j+=step)cells.push(j);
+  return cells
+ }
  function load(raw,now=Date.now()){
   const old=raw?.lots?.length===400&&raw.lots[190]?.id==='hall';
   if(old){
@@ -374,7 +385,9 @@ window.StarbayRules=(()=>{
   const arr=key=>goods.map((_,i)=>num(r[key]?.[i]));
   const keyed=(value,read)=>Object.fromEntries(Object.entries(value||{}).filter(([i])=>/^(0|[1-9]\d*)$/.test(i)&&valid(+i))
    .map(([i,v])=>[i,read(v,+i)]).filter(([,v])=>v!=null));
-  const s={lots,terrain:keyed(r.terrain,(v,i)=>!reserved.has(i)&&(!lots[i]||v==='water'&&lots[i].id==='road')&&ground.includes(v)?v:null),
+  const streets=axis=>keyed(r.places?.[axis],(v,i)=>lots[i]?.id==='road'&&cleanPlace(v)||null);
+  const places={area:keyed(r.places?.area,(v,i)=>zoneAt(i)===i&&cleanPlace(v)||null),east:streets('east'),south:streets('south')};
+  const s={lots,places,terrain:keyed(r.terrain,(v,i)=>!reserved.has(i)&&(!lots[i]||v==='water'&&lots[i].id==='road')&&ground.includes(v)?v:null),
    rooms:keyed(r.rooms,(v,i)=>lots[i]?.id==='home'&&['花窗','书柜','壁炉'].includes(v)?v:null),
    rides:keyed(r.rides,(v,i)=>catalog[lots[i]?.id]?.reward?{fee:num(v?.fee,0,20),visitors:num(v?.visitors),wear:num(v?.wear,0,100)}:null),
    friends:Array.from({length:8},(_,i)=>({score:num(r.friends?.[i]?.score,0,12),met:num(r.friends?.[i]?.met,0,100000),gift:num(r.friends?.[i]?.gift,0,100000)})),
@@ -514,11 +527,24 @@ window.StarbayRules=(()=>{
    if(src<0&&s.money<d.price)return '市政金不足，可到财政页领税或申请补助';
    return ''
   }
+  function namePlace(i,axis,value){
+   const cells=axis==='area'&&valid(i)?[zoneAt(i)]:streetCells(s,i,axis);
+   if(!cells.length)return '请先选中道路';
+   const name=cleanPlace(value);
+   if(value!==''&&!name)return '请输入 1～12 个字，可用文字、数字、空格、间隔号和短横线';
+   for(const j of cells){
+    if(name)s.places[axis][j]=name;
+    else delete s.places[axis][j]
+   }
+   return ''
+  }
+  function forgetStreet(i){delete s.places.east[i];delete s.places.south[i]}
   function build(i,id,src=-1,rot=0){
    const err=validate(i,id,src,rot);if(err)return err;
    tick();
    if(src>=0){
     if(src!==i&&catalog[id].population)s.money-=Math.ceil(catalog[id].price*.05);
+    if(src!==i)forgetStreet(src);
     const b=s.lots[src];s.lots[src]=null;s.lots[i]={...b,rot};
     if(src!==i)for(const list of [s.rooms,s.rides])if(list[src]!=null){list[i]=list[src];delete list[src]}
    }
@@ -562,7 +588,7 @@ window.StarbayRules=(()=>{
   function remove(i){
    const b=s.lots[i];if(!b||i===hall)return '市政厅不可回收';
    if(busy(i))return '请先完成生产并收货';
-   tick();s.money+=refund(i);s.lots[i]=null;delete s.rooms[i];delete s.rides[i];update();return ''
+   tick();s.money+=refund(i);forgetStreet(i);s.lots[i]=null;delete s.rooms[i];delete s.rides[i];update();return ''
   }
   function refund(i){
    const b=s.lots[i];return Math.floor((catalog[b.id].price+(catalog[b.id].costs||upgrades).slice(1,b.lv).reduce((n,u)=>n+u[0],0))*.8)
@@ -624,7 +650,7 @@ window.StarbayRules=(()=>{
    const options=events.map((ev,i)=>i).filter(i=>i!==s.event&&catalog[goods[events[i][3]].site].lv<=m.level);
    s.event=options[Math.floor(Math.random()*options.length)];return ''
   }
-  return {s,get m(){return m},refreshServices:update,tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,orderError:(g,n)=>order(g,n,true),collect,sell,tax,aid,claim,exchange,busy}
+  return {s,namePlace,get m(){return m},refreshServices:update,tick,existing,requirements,build,validate,roadDraft,buildRoads,rotate,rewardRide,unlocked,remove,refund,upgrade,order,orderError:(g,n)=>order(g,n,true),collect,sell,tax,aid,claim,exchange,busy}
  }
  // A fresh, editable reference town. Coordinates are street positions, not
  // building centres, so every stop can also be used as a walking spawn.
@@ -777,5 +803,5 @@ window.StarbayRules=(()=>{
    made:goods.map(()=>50),friends:Array.from({length:8},(_,j)=>({score:3+j%6})),
    minute:580,day:12,tax:1200,collected:3600,orders:30,quest:missions.length,last:now}
  }
- return {calendar,cost,facility,stages,phase,bridgeProfile,streetRise,quayDistrict,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,ferrisAxis,coasterFrame,coasterTrain,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
+ return {zoneSize,zoneAt,streetCells,calendar,cost,facility,stages,phase,bridgeProfile,streetRise,quayDistrict,referenceCity,districts,N,size,hall,x,z,at,near,dist,roadLine,testPier,ruinGate,weather,ground,ferrisAxis,coasterFrame,coasterTrain,coasterTrack,coasterProgress,coasterDuration,coasterCues,doors,footprint,legacyLot,catalog,groups,goods,upgrades,capacity,levels,missions,events,routine,create}
 })();
